@@ -54,12 +54,11 @@ class EditorSettings extends Component {
       optionsLabels.push({label: options[i], value: options[i]});
     }
 
-<<<<<<< HEAD
     const clipboardOptions = [
       { label: 'Wick Clipboard Only',     value: 'wick'   },
       { label: 'Device & Wick Clipboard', value: 'device' },
     ];
-=======
+
     let outsideClipStyleContent;
     switch (this.props.getToolSetting('outsideClipStyle')) {
       case 'standard':
@@ -90,7 +89,6 @@ class EditorSettings extends Component {
       default:
         outsideClipStyleContent = (<></>);
     }
->>>>>>> 968a8e08 (Merge pull request #19 from StickmanRed/clip-view-parent)
 
     return (
       <div className="editor-settings-modal-body">
