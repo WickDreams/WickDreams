@@ -569,7 +569,6 @@ Wick.Tools.Brush = class extends Wick.Tool {
 
             // Done! Add the path to the project
             this.addPathToProject(result, this._currentDrawingFrame);
-            
 
             // We're done potracing using the current croquis canvas, reset the stroke bounds
             this._resetStrokeBounds(point);
