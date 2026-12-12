@@ -87,7 +87,7 @@ class MenuBar extends Component {
                   padding: "20px 24px",
                   width: "340px",
                   maxWidth: "90vw",
-                  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6)",
+                  boxShadow: "none",
                   display: "flex",
                   flexDirection: "column",
                   gap: "12px",
