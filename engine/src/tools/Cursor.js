@@ -288,6 +288,9 @@ Wick.Tools.Cursor = class extends Wick.Tool {
 				this.project.tryToAutoCreateTween();
 
 				this._widget.finishTransformation();
+                                if (this.project && this.project.activeTimeline) {
+                                        this.project.activeTimeline.layers.forEach(l => l.applyDeltaToChildLayers && l.applyDeltaToChildLayers());
+                                }
 
 				this.fireEvent({
 					eventName: 'canvasModified',

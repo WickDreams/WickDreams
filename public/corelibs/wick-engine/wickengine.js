@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.42.0";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.51.1";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -59813,6 +59813,9 @@ Wick.Tools.Cursor = class extends Wick.Tool {
         this.__isDragging = false;
         this.project.tryToAutoCreateTween();
         this._widget.finishTransformation();
+        if (this.project && this.project.activeTimeline) {
+          this.project.activeTimeline.layers.forEach(l => l.applyDeltaToChildLayers && l.applyDeltaToChildLayers());
+        }
         this.fireEvent({
           eventName: 'canvasModified',
           actionName: 'cursorDrag'
