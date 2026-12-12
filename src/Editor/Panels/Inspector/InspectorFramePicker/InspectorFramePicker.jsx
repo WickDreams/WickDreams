@@ -22,8 +22,7 @@ class InspectorFramePicker extends Component {
     fetchSVGs() {
         let selectClip = this.project.selection.getSelectedObject();
         let layers = selectClip.timeline.layers;
-        let visibleLayers = layers.filter(layer => !layer.hidden);
-        visibleLayers.reverse();
+        let visibleLayers = [...layers].filter(layer => !layer.hidden).reverse();
         
         let frameBounds = [];
         visibleLayers.forEach(layer => {
@@ -40,7 +39,8 @@ class InspectorFramePicker extends Component {
             let svgBounds;
             visibleLayers.forEach(layer => {
                 let frame = layer.getFrameAtPlayheadPosition(index);
-                if (!frame) return;
+                if (!frame || !frame.view) return;
+                if (typeof frame.view.render === "function") frame.view.render();
                 let framePath = frame.view.objectsLayer;
                 if (!svgBounds) svgBounds = framePath.bounds;
                 else svgBounds = svgBounds.unite(framePath.bounds);
