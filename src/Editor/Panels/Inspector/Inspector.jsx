@@ -800,8 +800,7 @@ class Inspector extends Component {
   renderFrame = () => {
     return (
         <div className="inspector-content">
-          {this.renderIdentifier()}
-        {(() => {
+          {(() => {
           const proj = this.props.project || (window.editor && window.editor.project);
           const sel = proj && proj.selection && proj.selection.getSelectedObjects();
           const obj = Array.isArray(sel) ? sel.at(0) : sel;
@@ -814,7 +813,7 @@ class Inspector extends Component {
               .map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
           );
           return (
-            <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px" }}>
+            <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
               <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer:</span>
               <select
                 className="wick-input"
@@ -843,6 +842,7 @@ class Inspector extends Component {
             </div>
           );
         })()}
+        {this.renderIdentifier()}
           {this.renderFrameLength()}
           {this.renderSoundContent()}
         </div>
