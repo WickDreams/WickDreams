@@ -871,13 +871,19 @@ class Inspector extends Component {
             const sel = this.props.project?.selection?.getSelectedObjects?.();
             const obj = Array.isArray(sel) ? sel.at(0) : sel;
             const frame = obj?.parentFrame;
+            const layer = obj?.parentLayer || frame?.parent;
+            const clipIndex = frame?.clips ? frame.clips.indexOf(obj) : 0;
             if (frame && typeof frame.cut === "function" && frame.start < this.props.project.activeTimeline.playheadPosition) {
               frame.cut();
-              const newFrame = frame.parentLayer?.getFrameAtPlayheadPosition?.();
-              const newClip = newFrame?.clips?.at(0);
+              const newFrame = layer?.activeFrame;
+              const newClip = newFrame?.clips?.at(clipIndex >= 0 ? clipIndex : 0) || newFrame?.clips?.at(0);
               if (newClip) {
                 this.props.project.selection.clear();
                 this.props.project.selection.select(newClip);
+                newClip.animationType = "single";
+                newClip.singleFrameNumber = val;
+                if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                return;
               }
             }
             this.setSelectionAttribute('singleFrameNumber', val);
