@@ -61,6 +61,7 @@ class Inspector extends Component {
       selectedBrushIndex: null,
       customShapes: [],
       removedShapes: [],
+      showLayerParenting: false,
     };
 
     this.handleConsoleLog = (log) => {
@@ -930,6 +931,45 @@ class Inspector extends Component {
                 });
               }
             }} />
+        </div>
+        <div className="inspector-item" style={{ backgroundColor: "#262626", borderRadius: "4px", padding: "6px", margin: "4px 8px" }}>
+          <ActionButton
+            color="inspectorgreen"
+            text="Toggle Layer Parenting"
+            action={() => this.setState({ showLayerParenting: !this.state.showLayerParenting })} />
+          {this.state.showLayerParenting && (() => {
+            const proj = this.props.project || (window.editor && window.editor.project);
+            const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+            const clip = Array.isArray(sel) ? sel.at(0) : sel;
+            const currentLayer = clip && clip.parentLayer;
+            const allLayers = (currentLayer && currentLayer.parent && currentLayer.parent.layers) || [];
+            const options = [{ label: "None", value: "" }].concat(
+              allLayers
+                .filter(l => l !== currentLayer)
+                .map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
+            );
+            return (
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "6px", padding: "4px 2px 2px 2px" }}>
+                <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer:</span>
+                <select
+                  className="wick-input"
+                  style={{ flex: 1, padding: "5px 6px", fontSize: "13px", backgroundColor: "#4F4F4F", color: "#ffffff", border: "1px solid #191919", borderRadius: "3px" }}
+                  value={(currentLayer && currentLayer.parentLayerUUID) || ""}
+                  onChange={(e) => {
+                    if (currentLayer) {
+                      const target = allLayers.find(l => l.uuid === e.target.value) || null;
+                      currentLayer.parentLayer = target;
+                      if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                      this.forceUpdate();
+                    }
+                  }}>
+                  {options.map(opt => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+            );
+          })()}
         </div>
         {this.renderGroupContent()}
       </React.Fragment>
