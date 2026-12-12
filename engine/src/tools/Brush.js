@@ -569,6 +569,15 @@ Wick.Tools.Brush = class extends Wick.Tool {
 
             // Done! Add the path to the project
             this.addPathToProject(result, this._currentDrawingFrame);
+            if (window.localStorage && localStorage.getItem('wickAnimatePaintBehind') === 'true' && this._currentDrawingFrame) {
+                const paths = this._currentDrawingFrame.paths;
+                if (paths && paths.length > 1) {
+                    const lastPath = paths[paths.length - 1];
+                    this._currentDrawingFrame.removeChild(lastPath);
+                    this._currentDrawingFrame._children.unshift(lastPath);
+                    if (this._currentDrawingFrame.view) this._currentDrawingFrame.view.render();
+                }
+            }
 
             // We're done potracing using the current croquis canvas, reset the stroke bounds
             this._resetStrokeBounds(point);

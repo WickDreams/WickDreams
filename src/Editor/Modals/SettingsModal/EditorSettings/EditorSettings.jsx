@@ -44,6 +44,7 @@ class EditorSettings extends Component {
         return legacy === 'small' ? 50 : legacy === 'large' ? 150 : 100;
       })(),
       fillGapsMethod: localStorage.getItem('wickEditorFillGapsMethod') || 'auto_extend',
+      paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
     }
   }
 
@@ -262,6 +263,22 @@ class EditorSettings extends Component {
               }
             }}
           />
+        </div>
+        <div className="editor-settings-group">
+          <div className="editor-settings-group-title">Experimental</div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-paint-behind-checkbox"
+              label="Paint Behind (Brush)"
+              checked={this.state.paintBehind}
+              onChange={() => {
+                const next = !this.state.paintBehind;
+                this.setState({ paintBehind: next });
+                localStorage.setItem('wickAnimatePaintBehind', String(next));
+              }} />
+          </div>
         </div>
       </div>
     )
