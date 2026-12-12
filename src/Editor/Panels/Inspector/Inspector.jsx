@@ -958,7 +958,15 @@ class Inspector extends Component {
                   onChange={(e) => {
                     if (currentLayer) {
                       const target = allLayers.find(l => l.uuid === e.target.value) || null;
-                      currentLayer.parentLayer = target;
+                      let curr = target;
+                      let isCycle = false;
+                      while (curr) {
+                        if (curr === currentLayer) { isCycle = true; break; }
+                        curr = allLayers.find(l => l.uuid === curr.parentLayerUUID) || null;
+                      }
+                      if (!isCycle) {
+                        currentLayer.parentLayerUUID = target ? target.uuid : null;
+                      }
                       if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
                       this.forceUpdate();
                     }
