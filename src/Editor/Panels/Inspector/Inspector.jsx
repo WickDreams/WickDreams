@@ -883,6 +883,9 @@ class Inspector extends Component {
                 this.props.project.selection.select(newClip);
                 newClip.animationType = "single";
                 newClip.singleFrameNumber = val;
+                if (newClip.timeline) newClip.timeline.playheadPosition = val;
+                if (newFrame && newFrame.updateClipTimelinesForAnimationType) newFrame.updateClipTimelinesForAnimationType();
+                if (this.props.project && this.props.project.view) this.props.project.view.render();
                 if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
                 return;
               }
