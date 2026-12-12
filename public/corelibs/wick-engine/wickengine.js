@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.40.53";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.42.0";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -59780,13 +59780,6 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     }
   }
   onMouseUp(e) {
-    setTimeout(() => {
-      if (this.project && this.project.activeTimeline) {
-        this.project.activeTimeline.layers.forEach(l => l.applyDeltaToChildLayers && l.applyDeltaToChildLayers());
-        if (this.project.view) this.project.view.render();
-      }
-    }, 0);
-
     // (LAST) GESTURE CHECK . . . can never be too safe -H.A.
     // this is more useful for two finger undo gesture
     if (window.Wick && Wick.gesture && Wick.gesture.active) {
