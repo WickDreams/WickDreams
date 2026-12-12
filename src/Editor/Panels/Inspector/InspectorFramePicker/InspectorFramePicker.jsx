@@ -13,7 +13,7 @@ class InspectorFramePicker extends Component {
     constructor(props) {
         super(props);
         this.state = {
-            showFramePicker: false
+            showFramePicker: !!window._wickFramePickerOpen
         };
         this.project = this.props.project;
         this.getActive = this.props.getActive;
@@ -61,7 +61,9 @@ class InspectorFramePicker extends Component {
 
     render() {
         let switchFramePicker = previous => {
-            return {showFramePicker: !previous.showFramePicker};
+            const next = !previous.showFramePicker;
+            window._wickFramePickerOpen = next;
+            return {showFramePicker: next};
         }
 
         let frameButtons = this.fetchSVGs().map((item) => {
