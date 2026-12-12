@@ -45,6 +45,7 @@ class EditorSettings extends Component {
       })(),
       fillGapsMethod: localStorage.getItem('wickEditorFillGapsMethod') || 'auto_extend',
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
+      vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
     }
   }
 
@@ -277,6 +278,19 @@ class EditorSettings extends Component {
                 const next = !this.state.paintBehind;
                 this.setState({ paintBehind: next });
                 localStorage.setItem('wickAnimatePaintBehind', String(next));
+              }} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-vector-trim-checkbox"
+              label="Vector Trimming (Eraser)"
+              checked={this.state.vectorTrim}
+              onChange={() => {
+                const next = !this.state.vectorTrim;
+                this.setState({ vectorTrim: next });
+                localStorage.setItem('wickAnimateVectorTrim', String(next));
               }} />
           </div>
         </div>

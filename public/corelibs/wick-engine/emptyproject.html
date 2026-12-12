@@ -14,7 +14,7 @@
         <!-- The Wick Engine build is injected here during the engine build step (see gulpfile.js) -->
         <script>
             /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.40.4";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.45.32";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -60330,6 +60330,116 @@ Wick.Tools.Eraser = class extends Wick.Tool {
       return;
     }
     if (!this.path) return;
+    if (window.localStorage && localStorage.getItem('wickAnimateVectorTrim') === 'true') {
+      const eraserSwipe = this.path;
+      const activeLayer = this.paper.project.activeLayer;
+      const candidates = activeLayer.children.filter(c => c !== eraserSwipe && (c instanceof this.paper.Path || c instanceof this.paper.CompoundPath));
+      let trimmedAny = false;
+      const isTouchedBySwipe = item => {
+        if (!item || !item.bounds || !item.bounds.intersects(eraserSwipe.bounds)) return false;
+        if (item.getIntersections(eraserSwipe).length > 0) return true;
+        for (let i = 0; i < eraserSwipe.segments.length; i++) {
+          const pt = eraserSwipe.segments[i].point;
+          if (item.contains(pt) || item.getNearestPoint && item.getNearestPoint(pt).getDistance(pt) <= eraserSwipe.strokeWidth) {
+            return true;
+          }
+        }
+        return false;
+      };
+      candidates.forEach(target => {
+        if (!isTouchedBySwipe(target)) return;
+
+        // Collect all intersection points between target and every other path on the layer
+        const otherPaths = candidates.filter(o => o !== target);
+        let cutPoints = [];
+        otherPaths.forEach(other => {
+          target.getIntersections(other).forEach(ix => cutPoints.push(ix.point));
+        });
+        if (cutPoints.length === 0) {
+          // No intersections on this stroke: delete the whole stray stroke if touched
+          target.remove();
+          trimmedAny = true;
+          return;
+        }
+        if (target instanceof this.paper.Path && !target.closed) {
+          // Open vector stroke (Pencil / Line): split at sorted intersection offsets and delete touched sub-segment
+          const offsets = cutPoints.map(pt => target.getOffsetOf(target.getNearestPoint(pt))).filter(off => off > 0.01 && off < target.length - 0.01).sort((a, b) => b - a);
+          const uniqueOffsets = offsets.filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > 0.5);
+          let pieces = [target];
+          uniqueOffsets.forEach(off => {
+            const loc = target.getLocationAt(off);
+            if (loc) {
+              const rightPiece = target.splitAt(loc);
+              if (rightPiece) pieces.push(rightPiece);
+            }
+          });
+          pieces.forEach(piece => {
+            if (isTouchedBySwipe(piece)) {
+              piece.remove();
+              trimmedAny = true;
+            }
+          });
+        } else {
+          // Filled / Brush stroke: build a cutter blade across nearest intersection pair(s) and subtract touched tail
+          let cutBlades = [];
+          if (cutPoints.length >= 2) {
+            for (let i = 0; i < cutPoints.length; i++) {
+              for (let j = i + 1; j < cutPoints.length; j++) {
+                const dist = cutPoints[i].getDistance(cutPoints[j]);
+                if (dist > 0.5 && dist < 120) {
+                  const dir = cutPoints[j].subtract(cutPoints[i]).normalize();
+                  const perp = new this.paper.Point(-dir.y, dir.x).multiply(0.4);
+                  const p1 = cutPoints[i].subtract(dir.multiply(2));
+                  const p2 = cutPoints[j].add(dir.multiply(2));
+                  const blade = new this.paper.Path([p1.add(perp), p2.add(perp), p2.subtract(perp), p1.subtract(perp)]);
+                  blade.closed = true;
+                  cutBlades.push(blade);
+                }
+              }
+            }
+          }
+          if (cutBlades.length > 0) {
+            let sliced = target.clone({
+              insert: false
+            });
+            cutBlades.forEach(b => {
+              const next = sliced.subtract(b, {
+                insert: false
+              });
+              sliced.remove();
+              b.remove();
+              sliced = next;
+            });
+            const parts = sliced instanceof this.paper.CompoundPath ? sliced.children.slice() : [sliced];
+            let keptAny = false;
+            parts.forEach(part => {
+              part.fillColor = target.fillColor;
+              part.strokeColor = target.strokeColor;
+              part.strokeWidth = target.strokeWidth;
+              if (!isTouchedBySwipe(part)) {
+                activeLayer.addChild(part);
+                keptAny = true;
+              } else {
+                part.remove();
+              }
+            });
+            if (keptAny) {
+              target.remove();
+              trimmedAny = true;
+            }
+          }
+        }
+      });
+      eraserSwipe.remove();
+      this.path = null;
+      if (trimmedAny) {
+        this.fireEvent({
+          eventName: 'canvasModified',
+          actionName: 'eraser'
+        });
+      }
+      return;
+    }
     var potraceResolution = 0.7;
     this.path.potrace({
       done: tracedPath => {
