@@ -303,6 +303,9 @@ Wick.Tool = class {
                This is signifigantly faster than creating the Wick path, as this
                method does not require a re-render of the canvas. */
             this.paper.project.activeLayer.addChild(path);
+            if (this.name === 'brush' && window.localStorage && localStorage.getItem('wickAnimatePaintBehind') === 'true' && this.paper.OrderingUtils) {
+                this.paper.OrderingUtils.sendToBack([path]);
+            }
         }
     }
 }

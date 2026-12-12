@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.35.48";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.40.4";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -58848,6 +58848,9 @@ Wick.Tool = class {
          This is signifigantly faster than creating the Wick path, as this
          method does not require a re-render of the canvas. */
       this.paper.project.activeLayer.addChild(path);
+      if (this.name === 'brush' && window.localStorage && localStorage.getItem('wickAnimatePaintBehind') === 'true' && this.paper.OrderingUtils) {
+        this.paper.OrderingUtils.sendToBack([path]);
+      }
     }
   }
 };
@@ -59575,20 +59578,6 @@ Wick.Tools.Brush = class extends Wick.Tool {
 
       // Clear croquis canvas
       this.croquis.clearLayer();
-      if (window.localStorage && localStorage.getItem('wickAnimatePaintBehind') === 'true') {
-        const targetFrame = this._currentDrawingFrame || this.project && this.project.activeLayer && this.project.activeLayer.activeFrame;
-        const paths = targetFrame && targetFrame.paths;
-        if (paths && paths.length > 1) {
-          const lastPath = paths[paths.length - 1];
-          const siblings = targetFrame._children;
-          const idx = siblings.indexOf(lastPath);
-          if (idx > -1) {
-            siblings.splice(idx, 1);
-            siblings.unshift(lastPath);
-          }
-          if (this.project && this.project.view) this.project.view.render();
-        }
-      }
       this.fireEvent({
         eventName: 'canvasModified',
         actionName: 'brush'

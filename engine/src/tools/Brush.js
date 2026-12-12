@@ -575,20 +575,6 @@ Wick.Tools.Brush = class extends Wick.Tool {
 
             // Clear croquis canvas
             this.croquis.clearLayer();
-            if (window.localStorage && localStorage.getItem('wickAnimatePaintBehind') === 'true') {
-                const targetFrame = this._currentDrawingFrame || (this.project && this.project.activeLayer && this.project.activeLayer.activeFrame);
-                const paths = targetFrame && targetFrame.paths;
-                if (paths && paths.length > 1) {
-                    const lastPath = paths[paths.length - 1];
-                    const siblings = targetFrame._children;
-                    const idx = siblings.indexOf(lastPath);
-                    if (idx > -1) {
-                        siblings.splice(idx, 1);
-                        siblings.unshift(lastPath);
-                    }
-                    if (this.project && this.project.view) this.project.view.render();
-                }
-            }
             this.fireEvent({eventName: 'canvasModified', actionName: 'brush'});
         }, Wick.Tools.Brush.CROQUIS_WAIT_AMT_MS);
     }
