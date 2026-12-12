@@ -127,7 +127,7 @@ class MenuBar extends Component {
                     padding: "0 10px",
                     backgroundColor: "#4F4F4F",
                     color: "#ffffff",
-                    border: "1px solid #191919",
+                    border: "1px solid #ffffff",
                     borderRadius: "4px",
                     fontSize: "13px",
                     outline: "none"
