@@ -660,6 +660,14 @@ class Inspector extends Component {
         {this.renderOrigin()}
         {this.renderSize()}
         {this.renderScale()}
+        <InspectorCheckbox
+          tooltip="Uniform"
+          checked={localStorage.getItem('wickAnimateUniformTransform') === 'true'}
+          onChange={() => {
+            const next = localStorage.getItem('wickAnimateUniformTransform') !== 'true';
+            localStorage.setItem('wickAnimateUniformTransform', String(next));
+            this.forceUpdate();
+          }} />
         {this.renderRotation()}
         {this.renderShear()}
         {this.renderPivot()}

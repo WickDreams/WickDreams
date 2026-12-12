@@ -14,7 +14,7 @@
         <!-- The Wick Engine build is injected here during the engine build step (see gulpfile.js) -->
         <script>
             /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.20.17.42";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.20.33.26";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -62907,14 +62907,15 @@ class SelectionWidget {
       }
       this._ghost.rotate(rotateDelta, this._truePivot);
     } else if (this.currentTransformation === 'scale-corner') {
+      const isUniform = !!(modifiers.constrain || window.localStorage && localStorage.getItem('wickAnimateUniformTransform') === 'true');
       var deltaLocal = this._shearPoint(e.point.subtract(this._initialPoint).rotate(-this.boxRotation), -this.boxShear, 0),
         cornerLocal = this._shearPoint(item.position.rotate(-this.boxRotation, this.pivot), -this.boxShear, 0, this.pivot),
         distCorner = cornerLocal.subtract(unrotatedPivot),
         distMovedCorner = distCorner.add(deltaLocal);
       var scaleFactor = distMovedCorner.divide(distCorner);
-      if (Math.abs(distCorner.x) < 1e-4) scaleFactor.x = modifiers.constrain ? Number.MIN_VALUE : 1;
-      if (Math.abs(distCorner.y) < 1e-4) scaleFactor.y = modifiers.constrain ? Number.MIN_VALUE : 1;
-      if (modifiers.constrain) {
+      if (Math.abs(distCorner.x) < 1e-4) scaleFactor.x = isUniform ? Number.MIN_VALUE : 1;
+      if (Math.abs(distCorner.y) < 1e-4) scaleFactor.y = isUniform ? Number.MIN_VALUE : 1;
+      if (isUniform) {
         if (Math.abs(scaleFactor.x) < Math.abs(scaleFactor.y)) {
           scaleFactor.x = Math.sign(scaleFactor.x) * Math.abs(scaleFactor.y);
         } else {
