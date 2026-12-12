@@ -151,6 +151,7 @@ Wick.View.Clip = class extends Wick.View {
     }
 
     render () {
+        this._applyParentLayerTransform && this._applyParentLayerTransform();
         // Prevent an unselectable object from being rendered
         // due to a clip having no content on the first frame.
         this.model.ensureActiveFrameIsContentful();
@@ -253,4 +254,15 @@ Wick.View.Clip = class extends Wick.View {
         });
         return frameImages;
     }
+
+    _applyParentLayerTransform () {
+        const layer = this.model && this.model.parentLayer;
+        const m = layer && layer.getParentTransformMatrix && layer.getParentTransformMatrix();
+        const item = this.group || this.path || this.item;
+        if (!item) return;
+        if (m) {
+            item.matrix.append(m);
+        }
+    }
+
 }

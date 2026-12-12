@@ -42,6 +42,7 @@ Wick.View.Path = class extends Wick.View {
      *
      */
     render () {
+        this._applyParentLayerTransform && this._applyParentLayerTransform();
         if(!this.model.json) {
             console.warn('Path ' + this.model.uuid + ' is missing path JSON.');
             return;
@@ -192,4 +193,15 @@ Wick.View.Path = class extends Wick.View {
             if(this.item.strokeColor) this.item.strokeColor = Wick.Color.average(new Wick.Color(this.item.strokeColor.toCSS()), new Wick.Color(onionTintColor)).rgba;
         }
     }
+
+    _applyParentLayerTransform () {
+        const layer = this.model && this.model.parentLayer;
+        const m = layer && layer.getParentTransformMatrix && layer.getParentTransformMatrix();
+        const item = this.group || this.path || this.item;
+        if (!item) return;
+        if (m) {
+            item.matrix.append(m);
+        }
+    }
+
 }

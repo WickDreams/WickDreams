@@ -191,7 +191,8 @@ Wick.Tools.Cursor = class extends Wick.Tool {
 		}
 	}
 
-	onMouseDrag(e) {
+	onMouseDrag (e) {
+        this._syncChildLayers && this._syncChildLayers();
 
 		// GESTURE CHECK — cancel selection -H.A.
 		if (window.Wick && Wick.gesture && Wick.gesture.active) {
@@ -242,7 +243,8 @@ Wick.Tools.Cursor = class extends Wick.Tool {
 		}
 	}
 
-	onMouseUp(e) {
+	onMouseUp (e) {
+        this._syncChildLayers && this._syncChildLayers();
 
 		// (LAST) GESTURE CHECK . . . can never be too safe -H.A.
 		// this is more useful for two finger undo gesture

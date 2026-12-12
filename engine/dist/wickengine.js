@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.37.9";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.38.9";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -59672,6 +59672,8 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     }
   }
   onMouseDrag(e) {
+    this._syncChildLayers && this._syncChildLayers();
+
     // GESTURE CHECK — cancel selection -H.A.
     if (window.Wick && Wick.gesture && Wick.gesture.active) {
       // undo selection box
@@ -59714,6 +59716,8 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     }
   }
   onMouseUp(e) {
+    this._syncChildLayers && this._syncChildLayers();
+
     // (LAST) GESTURE CHECK . . . can never be too safe -H.A.
     // this is more useful for two finger undo gesture
     if (window.Wick && Wick.gesture && Wick.gesture.active) {
@@ -65050,6 +65054,7 @@ Wick.View.Clip = class extends Wick.View {
     return val;
   }
   render() {
+    this._applyParentLayerTransform && this._applyParentLayerTransform();
     // Prevent an unselectable object from being rendered
     // due to a clip having no content on the first frame.
     this.model.ensureActiveFrameIsContentful();
@@ -65156,6 +65161,15 @@ Wick.View.Clip = class extends Wick.View {
       });
     });
     return frameImages;
+  }
+  _applyParentLayerTransform() {
+    const layer = this.model && this.model.parentLayer;
+    const m = layer && layer.getParentTransformMatrix && layer.getParentTransformMatrix();
+    const item = this.group || this.path || this.item;
+    if (!item) return;
+    if (m) {
+      item.matrix.append(m);
+    }
   }
 };
 /*
@@ -65495,6 +65509,7 @@ Wick.View.Path = class extends Wick.View {
    *
    */
   render() {
+    this._applyParentLayerTransform && this._applyParentLayerTransform();
     if (!this.model.json) {
       console.warn('Path ' + this.model.uuid + ' is missing path JSON.');
       return;
@@ -65637,6 +65652,15 @@ Wick.View.Path = class extends Wick.View {
     } else if (onionSkinStyle === 'tint') {
       if (this.item.fillColor) this.item.fillColor = Wick.Color.average(new Wick.Color(this.item.fillColor.toCSS()), new Wick.Color(onionTintColor)).rgba;
       if (this.item.strokeColor) this.item.strokeColor = Wick.Color.average(new Wick.Color(this.item.strokeColor.toCSS()), new Wick.Color(onionTintColor)).rgba;
+    }
+  }
+  _applyParentLayerTransform() {
+    const layer = this.model && this.model.parentLayer;
+    const m = layer && layer.getParentTransformMatrix && layer.getParentTransformMatrix();
+    const item = this.group || this.path || this.item;
+    if (!item) return;
+    if (m) {
+      item.matrix.append(m);
     }
   }
 };
