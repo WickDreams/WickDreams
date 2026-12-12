@@ -611,12 +611,12 @@ Wick.Frame = class extends Wick.Tickable {
         if (!this.parentTimeline) return;
 
         // Also cut active frames on any child layers parented to this frame's layer
-        if (!this._isCuttingChild && this.parentLayer && this.parentTimeline.layers) {
-            const pLayerUUID = this.parentLayer.uuid;
+        if (!this._isCuttingChild && this.parent && this.parentTimeline.layers) {
+            const pLayerUUID = this.parent.uuid;
             const playheadPos = this.parentTimeline.playheadPosition;
             this.parentTimeline.layers.forEach(childLayer => {
                 if (childLayer.parentLayerUUID === pLayerUUID) {
-                    const childFrame = childLayer.getFrameAtPlayheadPosition();
+                    const childFrame = childLayer.activeFrame;
                     if (childFrame && childFrame.length > 1 && childFrame.inPosition(playheadPos)) {
                         childFrame._isCuttingChild = true;
                         try {
