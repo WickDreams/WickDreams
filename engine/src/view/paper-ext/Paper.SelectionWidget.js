@@ -474,6 +474,45 @@ class SelectionWidget {
     /**
      *
      */
+    
+    _getDescendantPaperItems() {
+        const items = [];
+        const seenLayers = new Set();
+        const selectedLayerUUIDs = new Set();
+        this._itemsInSelection.forEach(item => {
+            const uuid = item && item.data && item.data.wickUUID;
+            const wickObj = uuid && window.Wick && window.Wick.ObjectCache && window.Wick.ObjectCache.getObjectByUUID(uuid);
+            if (wickObj && wickObj.parentLayer) {
+                selectedLayerUUIDs.add(wickObj.parentLayer.uuid);
+            }
+        });
+        if (selectedLayerUUIDs.size === 0) return items;
+
+        const firstUUID = this._itemsInSelection[0] && this._itemsInSelection[0].data && this._itemsInSelection[0].data.wickUUID;
+        const firstObj = firstUUID && window.Wick && window.Wick.ObjectCache && window.Wick.ObjectCache.getObjectByUUID(firstUUID);
+        const timeline = firstObj && firstObj.parentLayer && firstObj.parentLayer.parent;
+        if (!timeline || !timeline.layers) return items;
+
+        const collectChildren = (parentUUID) => {
+            timeline.layers.forEach(l => {
+                if (l.parentLayerUUID === parentUUID && !seenLayers.has(l.uuid)) {
+                    seenLayers.add(l.uuid);
+                    const frame = l.activeFrame;
+                    if (frame && frame.view && frame.view.objectsLayer) {
+                        frame.view.objectsLayer.children.forEach(childItem => {
+                            if (!this._itemsInSelection.includes(childItem)) {
+                                items.push(childItem);
+                            }
+                        });
+                    }
+                    collectChildren(l.uuid);
+                }
+            });
+        };
+        selectedLayerUUIDs.forEach(uuid => collectChildren(uuid));
+        return items;
+    }
+
     finishTransformation(item) {
         if (!this._currentTransformation) return;
         if(this.currentTransformation.substring(0,8) === 'gradient') {
@@ -487,14 +526,34 @@ class SelectionWidget {
             if (this._itemsInSelection.length === 1 && this._itemsInSelection[0] instanceof paper.Group)
                 this._itemsInSelection[0].pivot = this._itemsInSelection[0].globalToLocal(this._newPivot);
         } else if (this.currentTransformation === 'translate') {
-            this.translateSelection(this._ghost.data.offset);
+            const delta = this._ghost.data.offset;
+            const childItems = this._getDescendantPaperItems();
+            this.translateSelection(delta);
+            childItems.forEach(ci => { ci.position = ci.position.add(delta); });
         } else if (this.currentTransformation === 'rotate') {
-            this.boxRotation += this._ghost.rotation;
-            this.rotateSelection(this._ghost.rotation, this._truePivot);
+            const angle = this._ghost.rotation;
+            const piv = this._truePivot;
+            const childItems = this._getDescendantPaperItems();
+            this.boxRotation += angle;
+            this.rotateSelection(angle, piv);
+            childItems.forEach(ci => { ci.rotate(angle, piv); });
         } else if (this.currentTransformation === 'scale-corner') {
-            this.scaleSelection(this._ghost.data.scale, this._truePivot);
+            const sc = this._ghost.data.scale;
+            const piv = this._truePivot;
+            const childItems = this._getDescendantPaperItems();
+            this.scaleSelection(sc, piv);
+            childItems.forEach(ci => { ci.scale(sc, piv); });
         } else {
-            this.transformSelection(this._ghost.data.transform, this._truePivot);
+            const tr = this._ghost.data.transform;
+            const piv = this._truePivot;
+            const childItems = this._getDescendantPaperItems();
+            this.transformSelection(tr, piv);
+            childItems.forEach(ci => {
+                var unrotatedPivot = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
+                ci.rotate(-this.boxRotation, piv).shear(-this.boxShear, 0, piv);
+                ci.translate(unrotatedPivot.multiply(-1)).transform(tr).translate(unrotatedPivot);
+                ci.shear(this.boxShear, 0, piv).rotate(this.boxRotation, piv);
+            });
 
             // Paper.js matrix transforms are reversed.
             var mat = (new paper.Matrix()).rotate(this.boxRotation).shear(this.boxShear, 0).append(this._ghost.data.transform);

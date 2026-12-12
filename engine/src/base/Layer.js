@@ -35,6 +35,7 @@ Wick.Layer = class extends Wick.Base {
         this.opacity = args.opacity === undefined ? 1 : args.opacity;
         this.name = args.name || null;
         this.parentLayerUUID = args.parentLayerUUID || null;
+        this.parentLayerUUID = args.parentLayerUUID || null;
     }
 
     _serialize (args) {
@@ -43,6 +44,7 @@ Wick.Layer = class extends Wick.Base {
         data.locked = this.locked;
         data.hidden = this.hidden;
         data.opacity = this.opacity;
+        data.parentLayerUUID = this.parentLayerUUID;
         data.parentLayerUUID = this.parentLayerUUID;
 
         return data;
@@ -55,6 +57,7 @@ Wick.Layer = class extends Wick.Base {
         this.hidden = data.hidden;
         this.opacity = data.opacity;
         this.parentLayerUUID = data.parentLayerUUID || null;
+        this.parentLayerUUID = data.parentLayerUUID || null;
     }
 
     
@@ -66,7 +69,7 @@ Wick.Layer = class extends Wick.Base {
     _getPrimaryTransform () {
         const frame = this.activeFrame;
         if (!frame) return null;
-        const obj = (frame.clips && frame.clips[0]) || (frame.paths && frame.paths[0]) || (frame.images && frame.images[0]) || (frame.texts && frame.texts[0]);
+        const obj = (frame.clips && frame.clips[0]) || (frame.paths && frame.paths[0]);
         if (!obj) return null;
         return {
             x: obj.x || 0,
@@ -106,7 +109,7 @@ Wick.Layer = class extends Wick.Base {
             if (childLayer.parentLayerUUID !== this.uuid) return;
             const cFrame = childLayer.activeFrame;
             if (!cFrame) return;
-            const items = [].concat(cFrame.clips || [], cFrame.paths || [], cFrame.images || [], cFrame.texts || []);
+            const items = [].concat(cFrame.clips || [], cFrame.paths || []);
             items.forEach(item => {
                 // Position relative to parent pivot
                 let rx = (item.x || 0) - prev.x;
