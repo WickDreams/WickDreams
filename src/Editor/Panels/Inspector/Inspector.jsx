@@ -877,6 +877,7 @@ class Inspector extends Component {
             const clipIndex = frame?.clips ? frame.clips.indexOf(obj) : 0;
             if (frame && typeof frame.cut === "function" && playheadPos && frame.start < playheadPos) {
               frame.cut();
+              if (proj.view) proj.view.render();
               const rightFrame = layer?.frames?.find(f => f.start === playheadPos) || layer?.activeFrame;
               const newClip = rightFrame?.clips?.at(clipIndex >= 0 ? clipIndex : 0) || rightFrame?.clips?.at(0);
               if (newClip) {
