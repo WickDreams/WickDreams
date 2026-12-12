@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.16.0.55";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.13.2";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -53167,8 +53167,67 @@ Wick.Timeline = class extends Wick.Base {
 
     // Automatically apply tween transforms on child frames when playhead moves
     this.activeFrames.forEach(frame => {
+      // Snapshot pre-tween transforms so we can compute the exact tween offset for child layers
+      const items = [].concat(frame.clips || [], frame.paths || [], frame.images || [], frame.texts || []);
+      items.forEach(item => {
+        if (item._preTweenX === undefined) {
+          item._preTweenX = item.x || 0;
+          item._preTweenY = item.y || 0;
+          item._preTweenRot = item.rotation || 0;
+          item._preTweenSX = item.scaleX || 1;
+          item._preTweenSY = item.scaleY || 1;
+        } else {
+          // Reset back to base keyframe position before re-applying tween + parent offset
+          item.x = item._preTweenX;
+          item.y = item._preTweenY;
+          if (item.rotation !== undefined) item.rotation = item._preTweenRot;
+          if (item.scaleX !== undefined) item.scaleX = item._preTweenSX;
+          if (item.scaleY !== undefined) item.scaleY = item._preTweenSY;
+        }
+      });
       frame.applyTweenTransforms();
       frame.updateClipTimelinesForAnimationType();
+    });
+
+    // Propagate parent layer tween offsets to any child layers
+    const layers = this.layers || [];
+    const applyChildTween = parentLayer => {
+      const pFrame = parentLayer.activeFrame;
+      if (!pFrame) return;
+      const pObj = pFrame.clips && pFrame.clips[0] || pFrame.paths && pFrame.paths[0] || pFrame.images && pFrame.images[0] || pFrame.texts && pFrame.texts[0];
+      if (!pObj || pObj._preTweenX === undefined) return;
+      const dx = (pObj.x || 0) - pObj._preTweenX;
+      const dy = (pObj.y || 0) - pObj._preTweenY;
+      const dRot = (pObj.rotation || 0) - pObj._preTweenRot;
+      const dSX = pObj._preTweenSX ? (pObj.scaleX || 1) / pObj._preTweenSX : 1;
+      const dSY = pObj._preTweenSY ? (pObj.scaleY || 1) / pObj._preTweenSY : 1;
+      if (Math.abs(dx) < 0.0001 && Math.abs(dy) < 0.0001 && Math.abs(dRot) < 0.0001 && Math.abs(dSX - 1) < 0.0001 && Math.abs(dSY - 1) < 0.0001) return;
+      const rad = dRot * Math.PI / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      layers.forEach(childLayer => {
+        if (childLayer.parentLayerUUID !== parentLayer.uuid) return;
+        const cFrame = childLayer.activeFrame;
+        if (!cFrame) return;
+        const cItems = [].concat(cFrame.clips || [], cFrame.paths || [], cFrame.images || [], cFrame.texts || []);
+        cItems.forEach(ci => {
+          let rx = (ci.x || 0) - pObj._preTweenX;
+          let ry = (ci.y || 0) - pObj._preTweenY;
+          rx *= dSX;
+          ry *= dSY;
+          const rotX = rx * cos - ry * sin;
+          const rotY = rx * sin + ry * cos;
+          ci.x = (pObj.x || 0) + rotX;
+          ci.y = (pObj.y || 0) + rotY;
+          if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + dRot;
+          if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * dSX;
+          if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * dSY;
+        });
+        applyChildTween(childLayer);
+      });
+    };
+    layers.forEach(l => {
+      if (!l.parentLayerUUID) applyChildTween(l);
     });
     if (changed && this.parentClip) {
       this.parentClip._onVisualDirty();
