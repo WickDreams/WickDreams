@@ -35,6 +35,7 @@ import InspectorImagePreview from './InspectorPreview/InspectorPreviewTypes/Insp
 import InspectorSoundPreview from './InspectorPreview/InspectorPreviewTypes/InspectorSoundPreview';
 import InspectorScriptWindow from './InspectorScriptWindow/InspectorScriptWindow';
 import InspectorCheckbox from './InspectorRow/InspectorRowTypes/InspectorCheckbox';
+import InspectorFramePicker from './InspectorFramePicker/InspectorFramePicker';
 
 import localForage from 'localforage';
 import { toast } from 'react-toastify';
@@ -754,6 +755,11 @@ class Inspector extends Component {
           tooltip="Synced" 
           checked={this.getSelectionAttribute('isSynced')}
           onChange={(val) => this.setSelectionAttribute('isSynced', !this.getSelectionAttribute('isSynced'))}/>}
+        <InspectorFramePicker
+          selectedObject={this.props.selection[0]}
+          isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
+          getActiveFrame={() => this.getSelectionAttribute('singleFrameNumber')}
+          onChange={(val) => this.setSelectionAttribute('singleFrameNumber', val)} />
       </div>
     )
   }
