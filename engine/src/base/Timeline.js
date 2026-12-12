@@ -77,8 +77,13 @@ Wick.Timeline = class extends Wick.Base {
     set playheadPosition(playheadPosition) {
         let changed = this._playheadPosition !== playheadPosition;// Automatically clear selection when any playhead in the project moves
         if(this.project && this._playheadPosition !== playheadPosition && this.parentClip.isFocus) {
+            const prevSel = this.project.selection.getSelectedObjects();
+            const prevClip = Array.isArray(prevSel) ? prevSel.find(o => o && o.classname === "Clip") : (prevSel && prevSel.classname === "Clip" ? prevSel : null);
+            const prevLayer = prevClip && prevClip.parentLayer;
+            const prevId = prevClip && prevClip.identifier;
             this.project.selection.clear('Canvas');
             this.project.resetTools();
+            this._reselectAfterMove = prevLayer ? { layer: prevLayer, identifier: prevId } : null;
         }
 
         this._playheadPosition = playheadPosition;
@@ -157,6 +162,15 @@ Wick.Timeline = class extends Wick.Base {
 
         if (changed && this.parentClip) {
             this.parentClip._onVisualDirty();
+        }
+        if (changed && this._reselectAfterMove) {
+            const { layer, identifier } = this._reselectAfterMove;
+            this._reselectAfterMove = null;
+            const newFrame = layer && layer.activeFrame;
+            const matchClip = newFrame && newFrame.clips && (newFrame.clips.find(c => c.identifier === identifier) || newFrame.clips[0]);
+            if (matchClip && this.project && this.project.selection) {
+                this.project.selection.select(matchClip);
+            }
         }
     }
 
