@@ -879,6 +879,7 @@ class Inspector extends Component {
               const newClip = newFrame?.clips?.at(clipIndex >= 0 ? clipIndex : 0) || newFrame?.clips?.at(0);
               if (newClip) {
                 this.props.project.selection.clear();
+                if (newFrame) this.props.project.selection.deselect(newFrame);
                 this.props.project.selection.select(newClip);
                 newClip.animationType = "single";
                 newClip.singleFrameNumber = val;
