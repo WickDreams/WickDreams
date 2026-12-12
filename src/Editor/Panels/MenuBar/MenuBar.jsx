@@ -81,7 +81,7 @@ class MenuBar extends Component {
                 onSubmit={this.jumpToFrame}
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                  backgroundColor: "#333333",
+                  backgroundColor: "#3D3D3D",
                   color: "#ffffff",
                   borderRadius: "6px",
                   padding: "20px 24px",
@@ -125,9 +125,9 @@ class MenuBar extends Component {
                     boxSizing: "border-box",
                     height: "32px",
                     padding: "0 10px",
-                    backgroundColor: "#4F4F4F",
+                    backgroundColor: "#555555",
                     color: "#ffffff",
-                    border: "1px solid #ffffff",
+                    border: "none",
                     borderRadius: "4px",
                     fontSize: "13px",
                     outline: "none"
