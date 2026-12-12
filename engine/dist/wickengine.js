@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.45.32";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.47.30";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -60371,9 +60371,9 @@ Wick.Tools.Eraser = class extends Wick.Tool {
             for (let i = 0; i < cutPoints.length; i++) {
               for (let j = i + 1; j < cutPoints.length; j++) {
                 const dist = cutPoints[i].getDistance(cutPoints[j]);
-                if (dist > 0.5 && dist < 120) {
+                if (dist > 0.5 && dist < 120 && !target.contains(cutPoints[i].add(cutPoints[j]).divide(2))) {
                   const dir = cutPoints[j].subtract(cutPoints[i]).normalize();
-                  const perp = new this.paper.Point(-dir.y, dir.x).multiply(0.4);
+                  const perp = new this.paper.Point(-dir.y, dir.x).multiply(0.01);
                   const p1 = cutPoints[i].subtract(dir.multiply(2));
                   const p2 = cutPoints[j].add(dir.multiply(2));
                   const blade = new this.paper.Path([p1.add(perp), p2.add(perp), p2.subtract(perp), p1.subtract(perp)]);
