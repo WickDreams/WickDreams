@@ -204,7 +204,7 @@ Wick.Tools.Eraser = class extends Wick.Tool {
                         for (let i = 0; i < cutPoints.length; i++) {
                             for (let j = i + 1; j < cutPoints.length; j++) {
                                 const dist = cutPoints[i].getDistance(cutPoints[j]);
-                                if (dist > 0.5 && dist < 120 && !target.contains(cutPoints[i].add(cutPoints[j]).divide(2))) {
+                                if (dist > 0.5 && dist < 120 && target.contains(cutPoints[i].add(cutPoints[j]).divide(2))) {
                                     const dir = cutPoints[j].subtract(cutPoints[i]).normalize();
                                     const perp = new this.paper.Point(-dir.y, dir.x).multiply(0.01);
                                     const p1 = cutPoints[i].subtract(dir.multiply(2));
