@@ -318,6 +318,7 @@ class SelectionWidget {
 
         this._initialPoint = e.point;
         this._truePivot = this.pivot;
+        this._detectEdgeSkew = 'scale';
         this._ghost.data.offset = new paper.Point(0, 0);
         this._ghost.data.scale = new paper.Point(1, 1);
         this._ghost.data.transform = new paper.Matrix();
@@ -431,29 +432,37 @@ class SelectionWidget {
             var scaleFactor = distMovedEdge.divide(distEdge);
             var shearFactor = deltaLocal.divide(distEdge.y, distEdge.x);
             this._ghost.data.transform.reset();
-
-            if (Math.abs(distEdge.x) < 1e-4) {
-                var distOpposite = this._strokeBoundingBox[topLeft ? 'right' : 'left'] - this._strokeBoundingBox.center.x + this._ghost.bounds.center.x - unrotatedPivot.x;
-                var distCenter = edgeLocal.x - this._ghost.bounds.center.x;
-                scaleFactor.x = (distOpposite + deltaLocal.x) / distOpposite;
-                shearFactor.y = (Math.abs(distCenter) < 1e-4) ? 0 : deltaLocal.y / distCenter;
+            if (this._detectEdgeSkew) {
+                if (e.modifiers.command || e.modifiers.alt || e.modifiers.shift)
+                    this._detectEdgeSkew = false;
+                else {
+                    const SKEW_SWITCH_DISTANCE = 10 / paper.view.zoom;
+                    let tangent = vertical ? new paper.Point(1,0) : new paper.Point(0,1);
+                    tangent = this._shearPoint(tangent, this.boxShear, 0).rotate(this.boxRotation).normalize();
+                    let initialDelta = e.point.subtract(this._initialPoint);
+                    let skewComp = initialDelta.project(tangent), scaleComp = initialDelta.project([tangent.y, -tangent.x]);
+                    if (this._detectEdgeSkew === 'scale' && scaleComp.length <= SKEW_SWITCH_DISTANCE && skewComp.length >= SKEW_SWITCH_DISTANCE)
+                        this._detectEdgeSkew = 'skew';
+                    else if (this._detectEdgeSkew === 'skew' && scaleComp.length >= SKEW_SWITCH_DISTANCE)
+                        this._detectEdgeSkew = 'scale';
+                }
             }
-            if (Math.abs(distEdge.y) < 1e-4) {
-                var distOpposite = this._strokeBoundingBox[topLeft ? 'bottom' : 'top'] - this._strokeBoundingBox.center.y + this._ghost.bounds.center.y - unrotatedPivot.y;
-                var distCenter = edgeLocal.y - this._ghost.bounds.center.y;
-                scaleFactor.y = (distOpposite + deltaLocal.y) / distOpposite;
-                shearFactor.x = (Math.abs(distCenter) < 1e-4) ? 0 : deltaLocal.x / distCenter;
-            }
-            
-            if (!modifiers.skew || (modifiers.skew && e.modifiers.shift)) {
+            if ((!modifiers.skew || (modifiers.skew && e.modifiers.shift)) && this._detectEdgeSkew !== 'skew') {
+                var scaleFactor = distMovedEdge.divide(distEdge);
                 if (vertical) scaleFactor.x = 1;
                 else scaleFactor.y = 1;
                 
                 this._ghost.data.transform.scale(scaleFactor);
             }
-            if (modifiers.skew) {
-                if (vertical) shearFactor.y = 0;
-                else shearFactor.x = 0;
+            if (modifiers.skew || this._detectEdgeSkew === 'skew') {
+                var shearFactor = deltaLocal.divide(this._ghost.bounds.height, this._ghost.bounds.width);
+                if (vertical) {
+                    shearFactor.y = 0;
+                    shearFactor.x *= this._ghost.bounds.height / distEdge.y;
+                } else {
+                    shearFactor.x = 0;
+                    shearFactor.y *= this._ghost.bounds.width / distEdge.x;
+                }
 
                 this._ghost.data.transform.shear(shearFactor);
             }
