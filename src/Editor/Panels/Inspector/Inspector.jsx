@@ -896,7 +896,7 @@ class Inspector extends Component {
           );
           return (
             <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-              <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer:</span>
+              <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer Parent:</span>
               <select
                 className="wick-input"
                 style={{ flex: 1, padding: "5px 6px", fontSize: "13px", backgroundColor: "#4F4F4F", color: "#ffffff", border: "1px solid #191919", borderRadius: "3px" }}
