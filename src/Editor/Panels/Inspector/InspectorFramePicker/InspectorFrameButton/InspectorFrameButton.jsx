@@ -1,19 +1,26 @@
-import React from 'react';
+/*
+ * Copyright I don't know
+ */
+
+import React, { Component } from 'react';
 
 import './_inspectorframebutton.scss';
 
 import WickInput from 'Editor/Util/WickInput/WickInput';
 
-function InspectorFrameButton (props) {
-    let className = "wick-frame-picker-button" + (props.isActive ? " wick-frame-picker-button-active" : "");
-    return (
-        <WickInput className={className} type="button" onClick={props.onClick}>
-            <div className="wick-frame-picker-button-image">
-                <img src={props.image} alt="Frame SVG" />
-            </div>
-            <div className="wick-frame-picker-button-text" title={props.label}>{props.label}</div>
-        </WickInput>
-    );
+
+
+class InspectorFrameButton extends Component {
+    render() {
+        return (
+            <WickInput type="button" className={this.props.isActive ? "frameButton frameButton-active" : "frameButton"} onClick={this.props.onClick}>
+                <div className="frameButton-image">
+                    {this.props.children}
+                </div>
+                <span className="frameButton-text">{this.props.label}</span>
+            </WickInput>
+        );
+    }
 }
 
 export default InspectorFrameButton

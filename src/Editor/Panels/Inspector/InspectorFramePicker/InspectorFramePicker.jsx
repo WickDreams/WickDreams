@@ -1,72 +1,92 @@
-import React, {useState} from 'react';
+/*
+ * Copyright I don't know
+ */
+
+import React, { Component } from 'react';
 
 import './_inspectorframepicker.scss';
 
 import WickInput from 'Editor/Util/WickInput/WickInput';
 import InspectorFrameButton from './InspectorFrameButton/InspectorFrameButton';
-import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 
-function InspectorFramePicker (props) {
-    const [open, setOpen] = useState(false);
-    const [layoutIsList, setLayoutIsList] = useState(true);
-
-    function renderFrameButtons () {
-        if (!props.selectedObject) return;
-        let clipImages = props.selectedObject.view.fetchSVGs();
-        return clipImages.map(item => {
-            return (
-                <InspectorFrameButton
-                    image={item.image}
-                    label={`${item.index}${item.name !== item.index ? (" " + item.name) : ""}`}
-                    key={`frame-${item.index}`}
-                    onClick={() => props.onChange(item.index)}
-                    isActive={props.getActiveFrame() === item.index} />
-            );
+class InspectorFramePicker extends Component {
+    constructor(props) {
+        super(props);
+        this.state = {
+            showFramePicker: false
+        };
+        this.project = this.props.project;
+        this.getActive = this.props.getActive;
+        this.onChange = this.props.onChange;
+    }
+    fetchSVGs() {
+        let selectClip = this.project.selection.getSelectedObject();
+        let layers = selectClip.timeline.layers;
+        let visibleLayers = layers.filter(layer => !layer.hidden);
+        visibleLayers.reverse();
+        
+        let frameBounds = [];
+        visibleLayers.forEach(layer => {
+            layer.frames.forEach(frame => {
+                frameBounds[frame.start] = true;
+                frameBounds[frame.end + 1] = true;
+            });
         });
+        frameBounds.pop();
+
+        let clipFrameImages = [];
+        frameBounds.forEach((isFrameChange, index) => {
+            let layerFrameSVGContent = '';
+            let svgBounds;
+            visibleLayers.forEach(layer => {
+                let frame = layer.getFrameAtPlayheadPosition(index);
+                if (!frame) return;
+                let framePath = frame.view.objectsLayer;
+                if (!svgBounds) svgBounds = framePath.bounds;
+                else svgBounds = svgBounds.unite(framePath.bounds);
+
+                let frameSVG = framePath.exportSVG({asString: true});
+                layerFrameSVGContent += frameSVG;
+            });
+
+            let viewBox = `viewBox="${svgBounds.x} ${svgBounds.y} ${svgBounds.width} ${svgBounds.height}"`;
+            let layerFrameSVG = `<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${viewBox}>${layerFrameSVGContent}</svg>`
+
+            let encodedFrame = window.btoa(layerFrameSVG);
+            clipFrameImages.push([`data:image/svg+xml;base64,${encodedFrame}`, index]);
+        });
+
+        return clipFrameImages.map(item => [(<img src={item[0]} alt="" />), item[1]]);
     }
 
-    const layoutClass = layoutIsList ? 'wick-frame-picker-list' : 'wick-frame-picker-grid';
-    return (
-        <div className="wick-frame-picker">
-            <WickInput className="wick-frame-picker-switch"
-                type="button"
-                onClick={() => setOpen(!open)}>
-                Use Frame Picker
-            </WickInput>
-            {open &&
-            <>
-                <div className="wick-frame-picker-layout-buttons">
-                    <div className="wick-frame-picker-action-button">
-                        <ActionButton
-                            color="tool"
-                            id="wick-frame-picker-grid-button"
-                            tooltip="Grid"
-                            action={() => {setLayoutIsList(false)}}
-                            isActive={() => !layoutIsList}
-                            icon="framePickerGrid" />
-                    </div>
-                    <div className="wick-frame-picker-action-button">
-                        <ActionButton
-                            color="tool"
-                            id="wick-frame-picker-list-button"
-                            tooltip="List"
-                            action={() => {setLayoutIsList(true)}}
-                            isActive={() => layoutIsList}
-                            icon="framePickerList" />
-                    </div>
-                </div>
-                <div className={`wick-frame-picker-button-container ${layoutClass}`}>
-                    {renderFrameButtons()}
-                    {!props.isSingleFrame &&
-                    <div className="wick-frame-picker-disabled">
+    render() {
+        let switchFramePicker = previous => {
+            return {showFramePicker: !previous.showFramePicker};
+        }
+
+        let frameButtons = this.fetchSVGs().map((item) => {
+            return (<InspectorFrameButton label={item[1]} key={item[1]} onClick={() => this.onChange(item[1])} isActive={this.getActive() === item[1]}>{item[0]}</InspectorFrameButton>);
+        });
+        return (
+            <div className="inspector-item">
+                <WickInput type="button" className="wick-frame-picker-switch"
+                onClick={
+                    () => this.setState(switchFramePicker)
+                }>
+                    Toggle Frame Picker
+                </WickInput>
+                {this.state.showFramePicker &&
+                <div className="wick-frame-picker-button-container">
+                    {frameButtons}
+                    <div className="wick-frame-picker-disabled"
+                        style={{display: this.props.isSingleFrame ? "none" : ""}}>
                         Requires Animation set to "Single Frame"
                     </div>
-                    }
                 </div>
-            </>
-            }
-        </div>
-    );
+                }
+            </div>
+        );
+    }
 }
 
 export default InspectorFramePicker

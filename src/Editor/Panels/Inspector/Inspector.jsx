@@ -755,12 +755,7 @@ class Inspector extends Component {
           tooltip="Synced" 
           checked={this.getSelectionAttribute('isSynced')}
           onChange={(val) => this.setSelectionAttribute('isSynced', !this.getSelectionAttribute('isSynced'))}/>}
-        <InspectorFramePicker
-          selectedObject={this.props.selection?.[0]}
-          isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
-          getActiveFrame={() => this.getSelectionAttribute('singleFrameNumber')}
-          onChange={(val) => this.setSelectionAttribute('singleFrameNumber', val)} />
-      </div>
+              </div>
     )
   }
 
@@ -866,6 +861,25 @@ class Inspector extends Component {
   renderGroupContent = () => {
     return (
       <div className="inspector-content">
+        <InspectorFramePicker
+          project={this.props.project}
+          isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
+          getActive={() => this.getSelectionAttribute('singleFrameNumber')}
+          onChange={(val) => {
+            const sel = this.props.project?.selection?.getSelectedObjects?.();
+            const obj = Array.isArray(sel) ? sel.at(0) : sel;
+            const frame = obj?.parentFrame;
+            if (frame && typeof frame.cut === "function" && frame.start < this.props.project.activeTimeline.playheadPosition) {
+              frame.cut();
+              const newFrame = frame.parentLayer?.getFrameAtPlayheadPosition?.();
+              const newClip = newFrame?.clips?.at(0);
+              if (newClip) {
+                this.props.project.selection.clear();
+                this.props.project.selection.select(newClip);
+              }
+            }
+            this.setSelectionAttribute('singleFrameNumber', val);
+          }} />
         {this.renderIdentifier()}
         {this.renderSelectionTransformProperties()}
       </div>
