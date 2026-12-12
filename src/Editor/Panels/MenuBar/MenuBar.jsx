@@ -40,6 +40,13 @@ class MenuBar extends Component {
       const proj = this.props.project || (window.editor && window.editor.project);
       if (proj && proj.activeTimeline) {
         proj.activeTimeline.playheadPosition = num;
+        if (proj.guiElement) {
+          const gui = proj.guiElement;
+          const visibleWidth = (gui.canvas ? gui.canvas.width : 800) - 220;
+          const targetX = (num - 1) * (gui.gridCellWidth || 24) - visibleWidth / 2;
+          gui.scrollX = Math.max(0, targetX);
+          gui.draw();
+        }
         if (proj.view) proj.view.render();
         if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
       }
