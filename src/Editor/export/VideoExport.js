@@ -148,9 +148,12 @@ class VideoExport {
 
     onProgress && onProgress('Loading video encoder...', EXPORT_VIDEO_START)
 
+    const wasmBlobURL = await fetch("https://jsdelivr.net@ffmpeg/core@0.12.9/dist/esm/ffmpeg-core.wasm")
+      .then(r => r.blob())
+      .then(b => URL.createObjectURL(new Blob([b], { type: "application/wasm" })));
     await ffmpeg.load({
-      coreURL: baseURL + '/corelibs/ffmpeg/ffmpeg-core.js',
-      wasmURL: baseURL + '/corelibs/ffmpeg/ffmpeg-core.wasm',
+      coreURL: baseURL + "/corelibs/ffmpeg/ffmpeg-core.js",
+      wasmURL: wasmBlobURL,
     })
 
     onProgress && onProgress('Writing frames...', EXPORT_VIDEO_START + 3)
