@@ -36,12 +36,7 @@ class MenuBar extends Component {
             icon="mascotmark"
             />
 
-          {<MenuBarSupportButton
-            icon="redheart"
-            text="Discord! "
-            id="support-us-button"
-            action={() => window.open("https://discord.gg/5esxxWxd7Z")}
-            /> }
+          
           </div>
 
         <div className="menu-bar-project-name" role="button" onClick={() => this.props.openModal("SimpleProjectSettings")}>
