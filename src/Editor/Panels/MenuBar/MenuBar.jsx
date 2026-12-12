@@ -24,6 +24,27 @@ import MenuBarIconButton from './MenuBarIconButton/MenuBarIconButton';
 import MenuBarSupportButton from './MenuBarSupportButton/MenuBarSupportButton';
 
 class MenuBar extends Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      showFrameNav: false,
+      targetFrame: ""
+    };
+  }
+
+  jumpToFrame = (e) => {
+    if (e) e.preventDefault();
+    const num = parseInt(this.state.targetFrame, 10);
+    if (!isNaN(num) && num >= 1) {
+      const proj = this.props.project || (window.editor && window.editor.project);
+      if (proj && proj.activeTimeline) {
+        proj.activeTimeline.playheadPosition = num;
+        if (proj.view) proj.view.render();
+        if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+      }
+      this.setState({ showFrameNav: false, targetFrame: "" });
+    }
+  };
 
   renderDesktop = () => {
     return(
@@ -35,6 +56,50 @@ class MenuBar extends Component {
             action={() => this.props.openModal('EditorInfo')}
             icon="mascotmark"
             />
+          <MenuBarButton
+            text="frame navigator"
+            color="save"
+            action={() => this.setState({ showFrameNav: !this.state.showFrameNav })}
+          />
+          {this.state.showFrameNav && (
+            <form onSubmit={this.jumpToFrame} style={{ display: "inline-flex", alignItems: "center", gap: "4px", marginLeft: "6px" }}>
+              <input
+                type="number"
+                min="1"
+                autoFocus
+                placeholder="Frame #"
+                value={this.state.targetFrame}
+                onChange={(e) => this.setState({ targetFrame: e.target.value })}
+                onKeyDown={(e) => { if (e.key === "Escape") this.setState({ showFrameNav: false }); }}
+                style={{
+                  width: "76px",
+                  height: "24px",
+                  padding: "0 6px",
+                  backgroundColor: "#262626",
+                  color: "#ffffff",
+                  border: "1px solid #1EE39A",
+                  borderRadius: "4px",
+                  fontSize: "12px",
+                  outline: "none"
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  height: "24px",
+                  padding: "0 8px",
+                  backgroundColor: "#1EE39A",
+                  color: "#191919",
+                  border: "none",
+                  borderRadius: "4px",
+                  fontWeight: "700",
+                  fontSize: "11px",
+                  cursor: "pointer"
+                }}>
+                Go
+              </button>
+            </form>
+          )}
 
           
           </div>
