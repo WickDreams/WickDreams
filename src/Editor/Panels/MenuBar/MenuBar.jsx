@@ -22,6 +22,7 @@ import './_menubar.scss';
 import MenuBarButton from './MenuBarButton/MenuBarButton';
 import MenuBarIconButton from './MenuBarIconButton/MenuBarIconButton';
 import MenuBarSupportButton from './MenuBarSupportButton/MenuBarSupportButton';
+import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 
 class MenuBar extends Component {
   constructor(props) {
@@ -62,48 +63,85 @@ class MenuBar extends Component {
             action={() => this.setState({ showFrameNav: !this.state.showFrameNav })}
           />
           {this.state.showFrameNav && (
-            <form
-              onSubmit={this.jumpToFrame}
+            <div
+              onClick={() => this.setState({ showFrameNav: false })}
               style={{
-                position: "absolute",
-                top: "42px",
-                left: "44px",
-                zIndex: 1000,
-                backgroundColor: "#262626",
-                border: "1px solid #191919",
-                borderRadius: "6px",
-                padding: "12px 14px",
-                boxShadow: "0 6px 18px rgba(0, 0, 0, 0.55)",
+                position: "fixed",
+                top: 0,
+                left: 0,
+                width: "100vw",
+                height: "100vh",
+                backgroundColor: "rgba(0, 0, 0, 0.5)",
                 display: "flex",
-                flexDirection: "column",
-                gap: "8px",
-                minWidth: "230px"
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999
               }}>
-              <label style={{ color: "#ffffff", fontSize: "13px", fontWeight: "600", margin: 0 }}>
-                Select a number to navigate to timeline:
-              </label>
-              <input
-                type="number"
-                min="1"
-                autoFocus
-                placeholder="Type frame number..."
-                value={this.state.targetFrame}
-                onChange={(e) => this.setState({ targetFrame: e.target.value })}
-                onKeyDown={(e) => { if (e.key === "Escape") this.setState({ showFrameNav: false }); }}
+              <form
+                onSubmit={this.jumpToFrame}
+                onClick={(e) => e.stopPropagation()}
                 style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  height: "30px",
-                  padding: "0 8px",
-                  backgroundColor: "#4F4F4F",
+                  backgroundColor: "#333333",
                   color: "#ffffff",
-                  border: "1px solid #1EE39A",
-                  borderRadius: "4px",
-                  fontSize: "13px",
-                  outline: "none"
-                }}
-              />
-            </form>
+                  borderRadius: "6px",
+                  padding: "20px 24px",
+                  width: "340px",
+                  maxWidth: "90vw",
+                  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                  position: "relative"
+                }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: "16px", fontWeight: "700" }}>Frame Navigator</span>
+                  <button
+                    type="button"
+                    onClick={() => this.setState({ showFrameNav: false })}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "#aaaaaa",
+                      fontSize: "18px",
+                      cursor: "pointer",
+                      lineHeight: 1
+                    }}>
+                    ×
+                  </button>
+                </div>
+                <label style={{ color: "#ffffff", fontSize: "13px", margin: 0 }}>
+                  Select a number to navigate to that frame
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  autoFocus
+                  placeholder="Type frame number..."
+                  value={this.state.targetFrame}
+                  onChange={(e) => this.setState({ targetFrame: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === "Escape") this.setState({ showFrameNav: false }); }}
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    height: "32px",
+                    padding: "0 10px",
+                    backgroundColor: "#4F4F4F",
+                    color: "#ffffff",
+                    border: "1px solid #191919",
+                    borderRadius: "4px",
+                    fontSize: "13px",
+                    outline: "none"
+                  }}
+                />
+                <div style={{ marginTop: "2px" }}>
+                  <ActionButton
+                    color="inspectorgreen"
+                    text="Enter"
+                    action={() => this.jumpToFrame()}
+                  />
+                </div>
+              </form>
+            </div>
           )}
 
           
