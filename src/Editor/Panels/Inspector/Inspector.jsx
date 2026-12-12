@@ -801,6 +801,48 @@ class Inspector extends Component {
     return (
         <div className="inspector-content">
           {this.renderIdentifier()}
+        {(() => {
+          const proj = this.props.project || (window.editor && window.editor.project);
+          const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+          const obj = Array.isArray(sel) ? sel.at(0) : sel;
+          if (!obj || obj.classname !== "Clip") return null;
+          const currentLayer = obj.parentLayer;
+          const allLayers = (currentLayer && currentLayer.parent && currentLayer.parent.layers) || [];
+          const options = [{ label: "None", value: "" }].concat(
+            allLayers
+              .filter(l => l !== currentLayer)
+              .map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
+          );
+          return (
+            <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px" }}>
+              <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer:</span>
+              <select
+                className="wick-input"
+                style={{ flex: 1, padding: "5px 6px", fontSize: "13px", backgroundColor: "#4F4F4F", color: "#ffffff", border: "1px solid #191919", borderRadius: "3px" }}
+                value={(currentLayer && currentLayer.parentLayerUUID) || ""}
+                onChange={(e) => {
+                  if (currentLayer) {
+                    const target = allLayers.find(l => l.uuid === e.target.value) || null;
+                    let curr = target;
+                    let isCycle = false;
+                    while (curr) {
+                      if (curr === currentLayer) { isCycle = true; break; }
+                      curr = allLayers.find(l => l.uuid === curr.parentLayerUUID) || null;
+                    }
+                    if (!isCycle) {
+                      currentLayer.parentLayerUUID = target ? target.uuid : null;
+                    }
+                    if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                    this.forceUpdate();
+                  }
+                }}>
+                {options.map(opt => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          );
+        })()}
           {this.renderFrameLength()}
           {this.renderSoundContent()}
         </div>
