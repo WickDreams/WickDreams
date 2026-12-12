@@ -72,6 +72,7 @@ class MenuBar extends Component {
                 width: "100vw",
                 height: "100vh",
                 backgroundColor: "rgba(0, 0, 0, 0.5)",
+                animation: "frameNavFadeIn 0.16s ease-out",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
