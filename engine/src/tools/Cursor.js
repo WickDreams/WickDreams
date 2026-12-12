@@ -226,7 +226,7 @@ Wick.Tools.Cursor = class extends Wick.Tool {
 		if (this.hitResult.item && this.hitResult.item.data.isSelectionBoxGUI) {
 			// Update selection drag
 			if (!this._widget.currentTransformation) {
-				this._widget.startTransformation(this.hitResult.item, e);
+				if (this.project && this.project.activeTimeline) { this.project.activeTimeline.layers.forEach(l => l.syncLastKnownTransform && l.syncLastKnownTransform()); } this._widget.startTransformation(this.hitResult.item, e);
 			}
 
 			this._widget.updateTransformation(this.hitResult.item, e);
@@ -236,7 +236,7 @@ Wick.Tools.Cursor = class extends Wick.Tool {
 		} else if (this.hitResult.item && this.hitResult.type === 'fill') {
 			// We're dragging the selection itself, so move the whole item.
 			if (!this._widget.currentTransformation) {
-				this._widget.startTransformation(this.hitResult.item, e);
+				if (this.project && this.project.activeTimeline) { this.project.activeTimeline.layers.forEach(l => l.syncLastKnownTransform && l.syncLastKnownTransform()); } this._widget.startTransformation(this.hitResult.item, e);
 			}
 
 			this._widget.updateTransformation(this.hitResult.item, e);

@@ -37,9 +37,9 @@ class WelcomeModal extends Component {
     this.forumPost = "https://forum.wickeditor.com/t/scratch-like-cursor/18102";
     this.updates = [
       "UPDATED Frame Picker",
-      "Outside-Clip Viewer",
-      "Audio Scrubbing",
-      "Mobile support"
+      "Mobile support",
+      "Layer Parenting",
+      "Clip Library",
     ] // No More than 100
 
     /*let t1 = ["Guy de Bree", "Dimp", "Hyun's Dojo"]

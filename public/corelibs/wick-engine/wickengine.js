@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.51.1";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.54.3";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -49575,7 +49575,7 @@ Wick.Layer = class extends Wick.Base {
   _getPrimaryTransform() {
     const frame = this.activeFrame;
     if (!frame) return null;
-    const obj = frame.clips && frame.clips[0] || frame.paths && frame.paths[0];
+    const obj = frame.clips && frame.clips[0] || frame.paths && frame.paths[0] || frame.images && frame.images[0] || frame.texts && frame.texts[0];
     if (!obj) return null;
     return {
       x: obj.x || 0,
@@ -49609,7 +49609,7 @@ Wick.Layer = class extends Wick.Base {
       if (childLayer.parentLayerUUID !== this.uuid) return;
       const cFrame = childLayer.activeFrame;
       if (!cFrame) return;
-      const items = [].concat(cFrame.clips || [], cFrame.paths || []);
+      const items = [].concat(cFrame.clips || [], cFrame.paths || [], cFrame.images || [], cFrame.texts || []);
       items.forEach(item => {
         // Position relative to parent pivot
         let rx = (item.x || 0) - prev.x;
@@ -59763,6 +59763,9 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     if (this.hitResult.item && this.hitResult.item.data.isSelectionBoxGUI) {
       // Update selection drag
       if (!this._widget.currentTransformation) {
+        if (this.project && this.project.activeTimeline) {
+          this.project.activeTimeline.layers.forEach(l => l.syncLastKnownTransform && l.syncLastKnownTransform());
+        }
         this._widget.startTransformation(this.hitResult.item, e);
       }
       this._widget.updateTransformation(this.hitResult.item, e);
@@ -59772,6 +59775,9 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     } else if (this.hitResult.item && this.hitResult.type === 'fill') {
       // We're dragging the selection itself, so move the whole item.
       if (!this._widget.currentTransformation) {
+        if (this.project && this.project.activeTimeline) {
+          this.project.activeTimeline.layers.forEach(l => l.syncLastKnownTransform && l.syncLastKnownTransform());
+        }
         this._widget.startTransformation(this.hitResult.item, e);
       }
       this._widget.updateTransformation(this.hitResult.item, e);
