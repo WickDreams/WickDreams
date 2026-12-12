@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.36.4";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.37.9";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -65268,6 +65268,15 @@ Wick.View.Layer = class extends Wick.View {
 
     // Add onion skinning, if necessary.
     this.onionSkinnedFramesLayers = [];
+
+    // Re-render any child layers parented to this layer so they follow immediately
+    if (this.model.parent && this.model.parent.layers) {
+      this.model.parent.layers.forEach(l => {
+        if (l.parentLayerUUID === this.model.uuid && l.view) {
+          l.view.render();
+        }
+      });
+    }
     if (this.model.project && this.model.project.onionSkinEnabled && !this.model.project.playing && this.model.parentClip.isFocus) {
       this.addOnionSkin();
     }
