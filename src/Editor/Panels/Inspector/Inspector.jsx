@@ -18,6 +18,7 @@
  */
 
 import React, { Component } from 'react';
+import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 import './_inspector.scss';
 import './_inspectorselector.scss';
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -904,7 +905,35 @@ class Inspector extends Component {
    * Renders the inspector view for all properties of a clip selection.
    */
   renderClip = () => {
-    return ( this.renderGroupContent() );
+    return (
+      <React.Fragment>
+        <div className="inspector-item">
+          <ActionButton
+            color="inspectorgreen"
+            text="Save to Clip Library"
+            action={() => {
+              const proj = this.props.project || (window.editor && window.editor.project);
+              const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+              const clip = Array.isArray(sel) ? sel.at(0) : sel;
+              if (clip && clip.classname === "Clip") {
+                const cloned = clip.clone();
+                cloned.identifier = clip.identifier || "Clip";
+                window.Wick.ClipAsset.fromClip(cloned, proj, (clipAsset) => {
+                  proj.addAsset(clipAsset);
+                  if (typeof clipAsset.load === "function") {
+                    clipAsset.load(() => {
+                      if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                    });
+                  }
+                  if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                  if (window.editor && window.editor.toast) window.editor.toast("Saved \"" + cloned.identifier + "\" to Clip Library!", "info");
+                });
+              }
+            }} />
+        </div>
+        {this.renderGroupContent()}
+      </React.Fragment>
+    );
   }
 
   /**

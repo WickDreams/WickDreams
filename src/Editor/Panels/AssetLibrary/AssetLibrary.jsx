@@ -33,6 +33,7 @@ class AssetLibrary extends Component {
 
     this.state = {
       filterText: '',
+      clipsOnly: false,
     }
   }
 
@@ -53,6 +54,7 @@ class AssetLibrary extends Component {
   filterArray = (array) => {
     let filterText = this.state.filterText.toLowerCase();
     return array.filter( item => {
+        if (this.state.clipsOnly && item.classname !== 'ClipAsset') return false;
         return !item.isGifImage && item.name.toLowerCase().includes(filterText);
     });
   }
@@ -142,6 +144,13 @@ class AssetLibrary extends Component {
             {sortedFilteredAssets.map(this.makeNode)}
           </div>
         </div>
+          <div style={{padding: "4px 6px"}}>
+            <ActionButton
+              color={this.state.clipsOnly ? "inspectorgreen" : "gray"}
+              textColor="white"
+              text={this.state.clipsOnly ? "Showing: Clips Only" : "Filter: Clips Library"}
+              action={() => this.setState({ clipsOnly: !this.state.clipsOnly })} />
+          </div>
       </div>
     )
   }
