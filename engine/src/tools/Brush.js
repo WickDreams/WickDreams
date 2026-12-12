@@ -573,8 +573,15 @@ Wick.Tools.Brush = class extends Wick.Tool {
                 const paths = this._currentDrawingFrame.paths;
                 if (paths && paths.length > 1) {
                     const lastPath = paths[paths.length - 1];
-                    this._currentDrawingFrame.removeChild(lastPath);
-                    this._currentDrawingFrame._children.unshift(lastPath);
+                    if (typeof lastPath.sendToBack === "function") {
+                        lastPath.sendToBack();
+                    } else {
+                        const idx = this._currentDrawingFrame._children.indexOf(lastPath);
+                        if (idx > -1) {
+                            this._currentDrawingFrame._children.splice(idx, 1);
+                            this._currentDrawingFrame._children.unshift(lastPath);
+                        }
+                    }
                     if (this._currentDrawingFrame.view) this._currentDrawingFrame.view.render();
                 }
             }

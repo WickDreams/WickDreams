@@ -14,7 +14,7 @@
         <!-- The Wick Engine build is injected here during the engine build step (see gulpfile.js) -->
         <script>
             /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.28.27";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.18.30.28";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -59588,8 +59588,15 @@ Wick.Tools.Brush = class extends Wick.Tool {
         const paths = this._currentDrawingFrame.paths;
         if (paths && paths.length > 1) {
           const lastPath = paths[paths.length - 1];
-          this._currentDrawingFrame.removeChild(lastPath);
-          this._currentDrawingFrame._children.unshift(lastPath);
+          if (typeof lastPath.sendToBack === "function") {
+            lastPath.sendToBack();
+          } else {
+            const idx = this._currentDrawingFrame._children.indexOf(lastPath);
+            if (idx > -1) {
+              this._currentDrawingFrame._children.splice(idx, 1);
+              this._currentDrawingFrame._children.unshift(lastPath);
+            }
+          }
           if (this._currentDrawingFrame.view) this._currentDrawingFrame.view.render();
         }
       }
