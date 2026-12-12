@@ -62,42 +62,47 @@ class MenuBar extends Component {
             action={() => this.setState({ showFrameNav: !this.state.showFrameNav })}
           />
           {this.state.showFrameNav && (
-            <form onSubmit={this.jumpToFrame} style={{ display: "inline-flex", alignItems: "center", gap: "4px", marginLeft: "6px" }}>
+            <form
+              onSubmit={this.jumpToFrame}
+              style={{
+                position: "absolute",
+                top: "42px",
+                left: "44px",
+                zIndex: 1000,
+                backgroundColor: "#262626",
+                border: "1px solid #191919",
+                borderRadius: "6px",
+                padding: "12px 14px",
+                boxShadow: "0 6px 18px rgba(0, 0, 0, 0.55)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+                minWidth: "230px"
+              }}>
+              <label style={{ color: "#ffffff", fontSize: "13px", fontWeight: "600", margin: 0 }}>
+                Select a number to navigate to timeline:
+              </label>
               <input
                 type="number"
                 min="1"
                 autoFocus
-                placeholder="Frame #"
+                placeholder="Type frame number..."
                 value={this.state.targetFrame}
                 onChange={(e) => this.setState({ targetFrame: e.target.value })}
                 onKeyDown={(e) => { if (e.key === "Escape") this.setState({ showFrameNav: false }); }}
                 style={{
-                  width: "76px",
-                  height: "24px",
-                  padding: "0 6px",
-                  backgroundColor: "#262626",
+                  width: "100%",
+                  boxSizing: "border-box",
+                  height: "30px",
+                  padding: "0 8px",
+                  backgroundColor: "#4F4F4F",
                   color: "#ffffff",
                   border: "1px solid #1EE39A",
                   borderRadius: "4px",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   outline: "none"
                 }}
               />
-              <button
-                type="submit"
-                style={{
-                  height: "24px",
-                  padding: "0 8px",
-                  backgroundColor: "#1EE39A",
-                  color: "#191919",
-                  border: "none",
-                  borderRadius: "4px",
-                  fontWeight: "700",
-                  fontSize: "11px",
-                  cursor: "pointer"
-                }}>
-                Go
-              </button>
             </form>
           )}
 
