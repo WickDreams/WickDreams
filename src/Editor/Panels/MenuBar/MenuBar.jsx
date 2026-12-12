@@ -94,7 +94,7 @@ class MenuBar extends Component {
                   position: "relative"
                 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "16px", fontWeight: "700" }}>Frame Navigator</span>
+                  <span style={{ fontSize: "18px", fontWeight: "700" }}>Frame Navigator</span>
                   <button
                     type="button"
                     onClick={() => this.setState({ showFrameNav: false })}
@@ -109,7 +109,7 @@ class MenuBar extends Component {
                     ×
                   </button>
                 </div>
-                <label style={{ color: "#ffffff", fontSize: "13px", margin: 0 }}>
+                <label style={{ color: "#ffffff", fontSize: "14px", margin: 0 }}>
                   Select a number to navigate to that frame
                 </label>
                 <input
@@ -129,7 +129,7 @@ class MenuBar extends Component {
                     color: "#ffffff",
                     border: "none",
                     borderRadius: "4px",
-                    fontSize: "13px",
+                    fontSize: "14px",
                     outline: "none"
                   }}
                 />
