@@ -34,6 +34,7 @@ Wick.Layer = class extends Wick.Base {
         this.hidden = args.hidden === undefined ? false : args.hidden;
         this.opacity = args.opacity === undefined ? 1 : args.opacity;
         this.name = args.name || null;
+        this.parentLayerUUID = args.parentLayerUUID || null;
     }
 
     _serialize (args) {
@@ -42,6 +43,7 @@ Wick.Layer = class extends Wick.Base {
         data.locked = this.locked;
         data.hidden = this.hidden;
         data.opacity = this.opacity;
+        data.parentLayerUUID = this.parentLayerUUID;
 
         return data;
     }
@@ -52,6 +54,77 @@ Wick.Layer = class extends Wick.Base {
         this.locked = data.locked;
         this.hidden = data.hidden;
         this.opacity = data.opacity;
+        this.parentLayerUUID = data.parentLayerUUID || null;
+    }
+
+    
+    get linkedParentLayer () {
+        if (!this.parentLayerUUID || !this.parent) return null;
+        return this.parent.layers.find(l => l.uuid === this.parentLayerUUID) || null;
+    }
+
+    _getPrimaryTransform () {
+        const frame = this.activeFrame;
+        if (!frame) return null;
+        const obj = (frame.clips && frame.clips[0]) || (frame.paths && frame.paths[0]);
+        if (!obj) return null;
+        return {
+            x: obj.x || 0,
+            y: obj.y || 0,
+            rotation: obj.rotation || 0,
+            scaleX: obj.scaleX || 1,
+            scaleY: obj.scaleY || 1
+        };
+    }
+
+    syncLastKnownTransform () {
+        this._lastParentTransform = this._getPrimaryTransform();
+    }
+
+    applyDeltaToChildLayers () {
+        if (!this.parent || !this.parent.layers) return;
+        const curr = this._getPrimaryTransform();
+        const prev = this._lastParentTransform;
+        this._lastParentTransform = curr;
+        if (!curr || !prev) return;
+
+        const dx = curr.x - prev.x;
+        const dy = curr.y - prev.y;
+        const dRot = curr.rotation - prev.rotation;
+        const dSX = prev.scaleX ? (curr.scaleX / prev.scaleX) : 1;
+        const dSY = prev.scaleY ? (curr.scaleY / prev.scaleY) : 1;
+
+        if (Math.abs(dx) < 0.0001 && Math.abs(dy) < 0.0001 && Math.abs(dRot) < 0.0001 && Math.abs(dSX - 1) < 0.0001 && Math.abs(dSY - 1) < 0.0001) {
+            return;
+        }
+
+        const rad = (dRot * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+
+        this.parent.layers.forEach(childLayer => {
+            if (childLayer.parentLayerUUID !== this.uuid) return;
+            const cFrame = childLayer.activeFrame;
+            if (!cFrame) return;
+            const items = [].concat(cFrame.clips || [], cFrame.paths || []);
+            items.forEach(item => {
+                // Position relative to parent pivot
+                let rx = (item.x || 0) - prev.x;
+                let ry = (item.y || 0) - prev.y;
+                rx *= dSX;
+                ry *= dSY;
+                const rotX = rx * cos - ry * sin;
+                const rotY = rx * sin + ry * cos;
+
+                item.x = curr.x + rotX;
+                item.y = curr.y + rotY;
+                if (item.rotation !== undefined) item.rotation = (item.rotation || 0) + dRot;
+                if (item.scaleX !== undefined) item.scaleX = (item.scaleX || 1) * dSX;
+                if (item.scaleY !== undefined) item.scaleY = (item.scaleY || 1) * dSY;
+            });
+            if (childLayer.view) childLayer.view.render();
+            childLayer.applyDeltaToChildLayers();
+        });
     }
 
     get classname () {

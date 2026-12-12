@@ -86,7 +86,10 @@ Wick.Tools.Cursor = class extends Wick.Tool {
         }
 	}
 
-	onMouseDown(e) {
+	onMouseDown (e) {
+        if (this.project && this.project.activeTimeline) {
+            this.project.activeTimeline.layers.forEach(l => l.syncLastKnownTransform && l.syncLastKnownTransform());
+        }
 		super.onMouseDown(e);
 		// GESTURES CHECK before running tool -H.A.
 		if (window.Wick && Wick.gesture && Wick.gesture.active)
@@ -191,8 +194,7 @@ Wick.Tools.Cursor = class extends Wick.Tool {
 		}
 	}
 
-	onMouseDrag (e) {
-        this._syncChildLayers && this._syncChildLayers();
+	onMouseDrag(e) {
 
 		// GESTURE CHECK — cancel selection -H.A.
 		if (window.Wick && Wick.gesture && Wick.gesture.active) {
@@ -244,7 +246,12 @@ Wick.Tools.Cursor = class extends Wick.Tool {
 	}
 
 	onMouseUp (e) {
-        this._syncChildLayers && this._syncChildLayers();
+        setTimeout(() => {
+            if (this.project && this.project.activeTimeline) {
+                this.project.activeTimeline.layers.forEach(l => l.applyDeltaToChildLayers && l.applyDeltaToChildLayers());
+                if (this.project.view) this.project.view.render();
+            }
+        }, 0);
 
 		// (LAST) GESTURE CHECK . . . can never be too safe -H.A.
 		// this is more useful for two finger undo gesture

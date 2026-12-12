@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.38.9";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.12.15.40.53";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -49551,12 +49551,14 @@ Wick.Layer = class extends Wick.Base {
     this.hidden = args.hidden === undefined ? false : args.hidden;
     this.opacity = args.opacity === undefined ? 1 : args.opacity;
     this.name = args.name || null;
+    this.parentLayerUUID = args.parentLayerUUID || null;
   }
   _serialize(args) {
     var data = super._serialize(args);
     data.locked = this.locked;
     data.hidden = this.hidden;
     data.opacity = this.opacity;
+    data.parentLayerUUID = this.parentLayerUUID;
     return data;
   }
   _deserialize(data) {
@@ -49564,6 +49566,67 @@ Wick.Layer = class extends Wick.Base {
     this.locked = data.locked;
     this.hidden = data.hidden;
     this.opacity = data.opacity;
+    this.parentLayerUUID = data.parentLayerUUID || null;
+  }
+  get linkedParentLayer() {
+    if (!this.parentLayerUUID || !this.parent) return null;
+    return this.parent.layers.find(l => l.uuid === this.parentLayerUUID) || null;
+  }
+  _getPrimaryTransform() {
+    const frame = this.activeFrame;
+    if (!frame) return null;
+    const obj = frame.clips && frame.clips[0] || frame.paths && frame.paths[0];
+    if (!obj) return null;
+    return {
+      x: obj.x || 0,
+      y: obj.y || 0,
+      rotation: obj.rotation || 0,
+      scaleX: obj.scaleX || 1,
+      scaleY: obj.scaleY || 1
+    };
+  }
+  syncLastKnownTransform() {
+    this._lastParentTransform = this._getPrimaryTransform();
+  }
+  applyDeltaToChildLayers() {
+    if (!this.parent || !this.parent.layers) return;
+    const curr = this._getPrimaryTransform();
+    const prev = this._lastParentTransform;
+    this._lastParentTransform = curr;
+    if (!curr || !prev) return;
+    const dx = curr.x - prev.x;
+    const dy = curr.y - prev.y;
+    const dRot = curr.rotation - prev.rotation;
+    const dSX = prev.scaleX ? curr.scaleX / prev.scaleX : 1;
+    const dSY = prev.scaleY ? curr.scaleY / prev.scaleY : 1;
+    if (Math.abs(dx) < 0.0001 && Math.abs(dy) < 0.0001 && Math.abs(dRot) < 0.0001 && Math.abs(dSX - 1) < 0.0001 && Math.abs(dSY - 1) < 0.0001) {
+      return;
+    }
+    const rad = dRot * Math.PI / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    this.parent.layers.forEach(childLayer => {
+      if (childLayer.parentLayerUUID !== this.uuid) return;
+      const cFrame = childLayer.activeFrame;
+      if (!cFrame) return;
+      const items = [].concat(cFrame.clips || [], cFrame.paths || []);
+      items.forEach(item => {
+        // Position relative to parent pivot
+        let rx = (item.x || 0) - prev.x;
+        let ry = (item.y || 0) - prev.y;
+        rx *= dSX;
+        ry *= dSY;
+        const rotX = rx * cos - ry * sin;
+        const rotY = rx * sin + ry * cos;
+        item.x = curr.x + rotX;
+        item.y = curr.y + rotY;
+        if (item.rotation !== undefined) item.rotation = (item.rotation || 0) + dRot;
+        if (item.scaleX !== undefined) item.scaleX = (item.scaleX || 1) * dSX;
+        if (item.scaleY !== undefined) item.scaleY = (item.scaleY || 1) * dSY;
+      });
+      if (childLayer.view) childLayer.view.render();
+      childLayer.applyDeltaToChildLayers();
+    });
   }
   get classname() {
     return 'Layer';
@@ -59580,6 +59643,9 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     }
   }
   onMouseDown(e) {
+    if (this.project && this.project.activeTimeline) {
+      this.project.activeTimeline.layers.forEach(l => l.syncLastKnownTransform && l.syncLastKnownTransform());
+    }
     super.onMouseDown(e);
     // GESTURES CHECK before running tool -H.A.
     if (window.Wick && Wick.gesture && Wick.gesture.active) return;
@@ -59672,8 +59738,6 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     }
   }
   onMouseDrag(e) {
-    this._syncChildLayers && this._syncChildLayers();
-
     // GESTURE CHECK — cancel selection -H.A.
     if (window.Wick && Wick.gesture && Wick.gesture.active) {
       // undo selection box
@@ -59716,7 +59780,12 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     }
   }
   onMouseUp(e) {
-    this._syncChildLayers && this._syncChildLayers();
+    setTimeout(() => {
+      if (this.project && this.project.activeTimeline) {
+        this.project.activeTimeline.layers.forEach(l => l.applyDeltaToChildLayers && l.applyDeltaToChildLayers());
+        if (this.project.view) this.project.view.render();
+      }
+    }, 0);
 
     // (LAST) GESTURE CHECK . . . can never be too safe -H.A.
     // this is more useful for two finger undo gesture
@@ -65054,7 +65123,6 @@ Wick.View.Clip = class extends Wick.View {
     return val;
   }
   render() {
-    this._applyParentLayerTransform && this._applyParentLayerTransform();
     // Prevent an unselectable object from being rendered
     // due to a clip having no content on the first frame.
     this.model.ensureActiveFrameIsContentful();
@@ -65161,15 +65229,6 @@ Wick.View.Clip = class extends Wick.View {
       });
     });
     return frameImages;
-  }
-  _applyParentLayerTransform() {
-    const layer = this.model && this.model.parentLayer;
-    const m = layer && layer.getParentTransformMatrix && layer.getParentTransformMatrix();
-    const item = this.group || this.path || this.item;
-    if (!item) return;
-    if (m) {
-      item.matrix.append(m);
-    }
   }
 };
 /*
@@ -65282,15 +65341,6 @@ Wick.View.Layer = class extends Wick.View {
 
     // Add onion skinning, if necessary.
     this.onionSkinnedFramesLayers = [];
-
-    // Re-render any child layers parented to this layer so they follow immediately
-    if (this.model.parent && this.model.parent.layers) {
-      this.model.parent.layers.forEach(l => {
-        if (l.parentLayerUUID === this.model.uuid && l.view) {
-          l.view.render();
-        }
-      });
-    }
     if (this.model.project && this.model.project.onionSkinEnabled && !this.model.project.playing && this.model.parentClip.isFocus) {
       this.addOnionSkin();
     }
@@ -65509,7 +65559,6 @@ Wick.View.Path = class extends Wick.View {
    *
    */
   render() {
-    this._applyParentLayerTransform && this._applyParentLayerTransform();
     if (!this.model.json) {
       console.warn('Path ' + this.model.uuid + ' is missing path JSON.');
       return;
@@ -65652,15 +65701,6 @@ Wick.View.Path = class extends Wick.View {
     } else if (onionSkinStyle === 'tint') {
       if (this.item.fillColor) this.item.fillColor = Wick.Color.average(new Wick.Color(this.item.fillColor.toCSS()), new Wick.Color(onionTintColor)).rgba;
       if (this.item.strokeColor) this.item.strokeColor = Wick.Color.average(new Wick.Color(this.item.strokeColor.toCSS()), new Wick.Color(onionTintColor)).rgba;
-    }
-  }
-  _applyParentLayerTransform() {
-    const layer = this.model && this.model.parentLayer;
-    const m = layer && layer.getParentTransformMatrix && layer.getParentTransformMatrix();
-    const item = this.group || this.path || this.item;
-    if (!item) return;
-    if (m) {
-      item.matrix.append(m);
     }
   }
 };

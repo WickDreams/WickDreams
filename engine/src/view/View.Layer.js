@@ -58,15 +58,6 @@ Wick.View.Layer = class extends Wick.View {
         // Add onion skinning, if necessary.
         this.onionSkinnedFramesLayers = [];
 
-        // Re-render any child layers parented to this layer so they follow immediately
-        if (this.model.parent && this.model.parent.layers) {
-            this.model.parent.layers.forEach(l => {
-                if (l.parentLayerUUID === this.model.uuid && l.view) {
-                    l.view.render();
-                }
-            });
-        }
-
         if (this.model.project &&
             this.model.project.onionSkinEnabled &&
             !this.model.project.playing &&
