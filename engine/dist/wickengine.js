@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.13.6.59.22";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.13.7.6.0";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -56338,7 +56338,7 @@ Wick.Frame = class extends Wick.Tickable {
    */
   get sound() {
     var uuid = this._soundAssetUUID;
-    return uuid ? this.project.getAssetByUUID(uuid) : null;
+    return uuid && this.project ? this.project.getAssetByUUID(uuid) : null;
   }
   set sound(soundAsset) {
     if (!soundAsset) {

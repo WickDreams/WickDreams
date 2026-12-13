@@ -113,7 +113,7 @@ Wick.Frame = class extends Wick.Tickable {
      */
     get sound() {
         var uuid = this._soundAssetUUID;
-        return uuid ? this.project.getAssetByUUID(uuid) : null;
+        return (uuid && this.project) ? this.project.getAssetByUUID(uuid) : null;
     }
 
     set sound(soundAsset) {
