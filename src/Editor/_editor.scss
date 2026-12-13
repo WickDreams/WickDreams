@@ -355,3 +355,56 @@ body.flash-layout #animation-timeline {
   border-top: $editor-outline-padding solid $editor-primary-outline;
   border-bottom: none;
 }
+
+/* Light Appearance Theme */
+body.light-appearance .docked-pane,
+body.light-appearance .tool-box,
+body.light-appearance .menu-bar,
+body.light-appearance .inspector,
+body.light-appearance .asset-library,
+body.light-appearance .outliner,
+body.light-appearance .modal-body {
+  background-color: #F2F2F2 !important;
+  color: #1E1E1E !important;
+  border-color: #CCCCCC !important;
+}
+
+body.light-appearance .inspector-title,
+body.light-appearance .asset-library-title,
+body.light-appearance .menu-bar-project-name,
+body.light-appearance .menu-bar-button,
+body.light-appearance .inspector-item,
+body.light-appearance .inspector-row,
+body.light-appearance label,
+body.light-appearance span {
+  color: #1E1E1E !important;
+}
+
+body.light-appearance .menu-bar-button.save {
+  color: #111111 !important;
+}
+
+body.light-appearance input,
+body.light-appearance select,
+body.light-appearance .wick-input,
+body.light-appearance .wick-numeric-input {
+  background-color: #FFFFFF !important;
+  color: #1E1E1E !important;
+  border-color: #BDBDBD !important;
+}
+
+body.light-appearance .canvas-container,
+body.light-appearance #flexible-container {
+  background-color: #DCDCDC !important;
+}
+
+body.light-appearance .tool-button-icon,
+body.light-appearance .menu-bar-icon-button img,
+body.light-appearance .inspector img {
+  filter: invert(0.85);
+}
+
+body.light-appearance .tool-button-icon.active,
+body.light-appearance #tool-information-button img {
+  filter: none;
+}
