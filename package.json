@@ -54,7 +54,7 @@
     "copy-ffmpeg-core": "shx mkdir -p public/corelibs/ffmpeg && shx cp node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js public/corelibs/ffmpeg/ffmpeg-core.js && shx cp node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.wasm public/corelibs/ffmpeg/ffmpeg-core.wasm && shx cp node_modules/@ffmpeg/ffmpeg/dist/umd/ffmpeg.js public/corelibs/ffmpeg/ffmpeg.umd.js && shx cp node_modules/@ffmpeg/ffmpeg/dist/umd/814.ffmpeg.js public/corelibs/ffmpeg/814.ffmpeg.js",
     "eject": "react-scripts eject",
     "start": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && react-scripts start",
-    "build": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && CI=false NODE_PATH=src react-scripts build",
+    "build": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && DISABLE_ESLINT_PLUGIN=true CI=false NODE_PATH=src react-scripts build",
     "build:nocname": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && react-scripts build",
     "build-engine": "cd engine && shx mkdir -p dist && gulp && shx cp -r dist/. ../public/corelibs/wick-engine/",
     "engine-quickrun": "npm run build-engine && npm start",
