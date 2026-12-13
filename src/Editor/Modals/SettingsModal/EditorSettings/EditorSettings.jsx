@@ -46,6 +46,7 @@ class EditorSettings extends Component {
       fillGapsMethod: localStorage.getItem('wickEditorFillGapsMethod') || 'auto_extend',
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
+      flashLayout: localStorage.getItem('wickAnimateFlashLayout') === 'true',
     }
   }
 
@@ -291,6 +292,21 @@ class EditorSettings extends Component {
                 const next = !this.state.vectorTrim;
                 this.setState({ vectorTrim: next });
                 localStorage.setItem('wickAnimateVectorTrim', String(next));
+              }} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-flash-layout-checkbox"
+              label="Flash / Legacy Layout (Timeline on Top)"
+              checked={this.state.flashLayout}
+              onChange={() => {
+                const next = !this.state.flashLayout;
+                this.setState({ flashLayout: next });
+                localStorage.setItem('wickAnimateFlashLayout', String(next));
+                document.body.classList.toggle("flash-layout", next);
+                window.dispatchEvent(new Event("resize"));
               }} />
           </div>
         </div>

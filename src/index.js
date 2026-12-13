@@ -1,3 +1,4 @@
+if (window.localStorage && localStorage.getItem("wickAnimateFlashLayout") === "true") { document.body.classList.add("flash-layout"); }
 /*
  * Copyright 2020 WICKLETS LLC
  *
