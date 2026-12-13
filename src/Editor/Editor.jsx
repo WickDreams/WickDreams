@@ -299,7 +299,7 @@ class Editor extends EditorCore {
     }
 
     UNSAFE_componentWillMount = () => {
-        document.title = `Wick Animate ${this.editorVersion}`;
+        document.title = `Candlestick ${this.editorVersion}`;
         // Initialize "live" engine state
         this.project = new window.Wick.Project();
         this.attachErrorHandlers();
@@ -1223,11 +1223,9 @@ class Editor extends EditorCore {
                                         </DockedPanel>
                                     </div>
                                     <div className={classNames("editor-canvas-timeline-panel", { 'editor-canvas-timeline-panel-medium': renderSize === 'medium' }, { 'editor-canvas-timeline-panel-small': renderSize === 'small' })}>
-                                        {(() => {
-                                        const isFlash = localStorage.getItem("wickAnimateFlashLayout") === "true";
-                                        const canvasEl = (
+                                        <ReflexContainer windowResizeAware={true} orientation="horizontal">
                                             {/* Canvas and Popout Outliner */}
-                                            <ReflexElement key="canvas-pane">
+                                            <ReflexElement>
                                                 <ReflexContainer windowResizeAware={true} orientation="vertical">
                                                     {/*Canvas*/}
                                                     <ReflexElement {...this.resizeProps}>
@@ -1301,13 +1299,12 @@ class Editor extends EditorCore {
                                                         </ReflexElement>}
                                                 </ReflexContainer>
                                             </ReflexElement>
-                                        );
-                                        const splitterEl = renderSize === "small"
-                                            ? <ReflexSplitter key="splitter-pane" {...this.resizeProps} className="mobile-reflex-splitter" />
-                                            : <ReflexSplitter key="splitter-pane" {...this.resizeProps} />;
-                                        const timelineEl = (
+
+                                            {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}
+                                            {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
+
                                             {/*Timeline*/}
-                                            <ReflexElement key="timeline-pane"
+                                            <ReflexElement
                                                 minSize={100}
                                                 size={this.state.timelineSize}
                                                 onResize={this.resizeProps.onResize}
@@ -1377,13 +1374,7 @@ class Editor extends EditorCore {
                                                         />}
                                                 </DockedPanel>
                                             </ReflexElement>
-                                        );
-                                        return (
-                                            <ReflexContainer key={isFlash ? "flash" : "modern"} windowResizeAware={true} orientation="horizontal">
-                                                {isFlash ? [timelineEl, splitterEl, canvasEl] : [canvasEl, splitterEl, timelineEl]}
-                                            </ReflexContainer>
-                                        );
-                                    })()}
+                                        </ReflexContainer>
                                     </div>
                                 </ReflexElement>
 
