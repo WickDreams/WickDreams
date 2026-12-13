@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.13.5.50.34";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.13.6.59.22";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -60073,7 +60073,15 @@ Wick.Tools.Cursor = class extends Wick.Tool {
     return this._selection.view.widget;
   }
   _clearSelection() {
+    const hadTimelineSel = this._selection.location === "Timeline" || this._selection.getSelectedObjects("Timeline").length > 0;
     this._selection.clear();
+    if (hadTimelineSel) {
+      if (this.project && this.project.guiElement) this.project.guiElement.draw();
+      this.fireEvent({
+        eventName: "canvasModified",
+        actionName: "deselect"
+      });
+    }
   }
   _selectItem(item) {
     var object = this._wickObjectFromPaperItem(item);
