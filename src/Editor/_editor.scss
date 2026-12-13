@@ -356,55 +356,119 @@ body.flash-layout #animation-timeline {
   border-bottom: none;
 }
 
+
 /* Light Appearance Theme */
 body.light-appearance .docked-pane,
 body.light-appearance .tool-box,
 body.light-appearance .menu-bar,
 body.light-appearance .inspector,
+body.light-appearance .inspector-body,
+body.light-appearance .inspector-content,
 body.light-appearance .asset-library,
+body.light-appearance .asset-library-body,
 body.light-appearance .outliner,
-body.light-appearance .modal-body {
+body.light-appearance .modal-body,
+body.light-appearance .editor-settings-modal-body,
+body.light-appearance .settings-modal-body {
   background-color: #F2F2F2 !important;
   color: #1E1E1E !important;
   border-color: #CCCCCC !important;
 }
 
+body.light-appearance .docked-pane-title,
 body.light-appearance .inspector-title,
 body.light-appearance .asset-library-title,
 body.light-appearance .menu-bar-project-name,
-body.light-appearance .menu-bar-button,
 body.light-appearance .inspector-item,
 body.light-appearance .inspector-row,
+body.light-appearance .editor-settings-group-title,
 body.light-appearance label,
-body.light-appearance span {
+body.light-appearance span,
+body.light-appearance h1,
+body.light-appearance h2,
+body.light-appearance h3,
+body.light-appearance p {
   color: #1E1E1E !important;
 }
 
-body.light-appearance .menu-bar-button.save {
+/* MenuBar buttons (new, open, export, save, frame navigator) */
+body.light-appearance .menu-bar-button {
+  background-color: #E0E0E0 !important;
+  color: #1E1E1E !important;
+  border: 1px solid #C4C4C4 !important;
+}
+
+body.light-appearance .menu-bar-button:hover {
+  background-color: #D2D2D2 !important;
+}
+
+body.light-appearance .menu-bar-button.save,
+body.light-appearance .menu-bar-button[color="save"] {
+  background-color: #1EE39A !important;
+  color: #111111 !important;
+  border: none !important;
+}
+
+/* Asset Library filter button & Add (+) buttons */
+body.light-appearance .asset-library button,
+body.light-appearance .asset-library-footer button,
+body.light-appearance .inspector button,
+body.light-appearance .wick-input-button {
+  background-color: #E2E2E2 !important;
+  color: #1E1E1E !important;
+  border-color: #BDBDBD !important;
+}
+
+body.light-appearance .wick-frame-picker-switch,
+body.light-appearance .action-button.inspectorgreen {
+  background-color: #1EE39A !important;
   color: #111111 !important;
 }
 
+/* Inputs & Dropdowns */
 body.light-appearance input,
 body.light-appearance select,
 body.light-appearance .wick-input,
 body.light-appearance .wick-numeric-input {
   background-color: #FFFFFF !important;
   color: #1E1E1E !important;
-  border-color: #BDBDBD !important;
+  border: 1px solid #BDBDBD !important;
 }
 
+/* Canvas surround & splitters */
 body.light-appearance .canvas-container,
-body.light-appearance #flexible-container {
-  background-color: #DCDCDC !important;
+body.light-appearance #flexible-container,
+body.light-appearance .center-container,
+body.light-appearance #editor-body {
+  background-color: #DFDFDF !important;
 }
 
-body.light-appearance .tool-button-icon,
+body.light-appearance .reflex-splitter {
+  background-color: #CCCCCC !important;
+  border-color: #CCCCCC !important;
+}
+
+/* Toolbox tool buttons & icons */
+body.light-appearance .toolbox-item,
+body.light-appearance .tool-button {
+  background-color: #E4E4E4 !important;
+  border-color: #CCCCCC !important;
+}
+
+body.light-appearance .toolbox-item.active,
+body.light-appearance .tool-button.active {
+  background-color: #1EE39A !important;
+}
+
+body.light-appearance .tool-box img,
 body.light-appearance .menu-bar-icon-button img,
-body.light-appearance .inspector img {
-  filter: invert(0.85);
+body.light-appearance .inspector img,
+body.light-appearance .asset-library img {
+  filter: invert(0.88);
 }
 
-body.light-appearance .tool-button-icon.active,
-body.light-appearance #tool-information-button img {
-  filter: none;
+body.light-appearance #tool-information-button img,
+body.light-appearance .asset-item-thumbnail img,
+body.light-appearance .wick-frame-picker-button img {
+  filter: none !important;
 }
