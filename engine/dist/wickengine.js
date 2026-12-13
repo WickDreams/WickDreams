@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.12.20.33.26";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.13.5.33.38";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -68488,7 +68488,8 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
    * @type {number}
    */
   get horizontalScrollSpace() {
-    return this.model.activeTimeline.length * this.gridCellWidth * 3 + 500;
+    const maxFrame = Math.max(this.model.activeTimeline.length, (this.model.activeTimeline.playheadPosition || 1) + 25);
+    return maxFrame * this.gridCellWidth * 3 + 500;
   }
 
   /**

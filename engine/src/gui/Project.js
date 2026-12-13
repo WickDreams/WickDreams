@@ -275,7 +275,8 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
      * @type {number}
      */
     get horizontalScrollSpace () {
-        return (this.model.activeTimeline.length * this.gridCellWidth * 3) + 500;
+        const maxFrame = Math.max(this.model.activeTimeline.length, (this.model.activeTimeline.playheadPosition || 1) + 25);
+        return (maxFrame * this.gridCellWidth * 3) + 500;
     }
 
     /**
