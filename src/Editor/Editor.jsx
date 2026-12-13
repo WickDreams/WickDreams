@@ -299,7 +299,7 @@ class Editor extends EditorCore {
     }
 
     UNSAFE_componentWillMount = () => {
-        document.title = `Candlestick ${this.editorVersion}`;
+        document.title = `Wick Animate ${this.editorVersion}`;
         // Initialize "live" engine state
         this.project = new window.Wick.Project();
         this.attachErrorHandlers();
