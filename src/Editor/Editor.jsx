@@ -1223,8 +1223,83 @@ class Editor extends EditorCore {
                                         </DockedPanel>
                                     </div>
                                     <div className={classNames("editor-canvas-timeline-panel", { 'editor-canvas-timeline-panel-medium': renderSize === 'medium' }, { 'editor-canvas-timeline-panel-small': renderSize === 'small' })}>
-                                        <ReflexContainer windowResizeAware={true} orientation="horizontal">
-                                            {/* Canvas and Popout Outliner */}
+                                        <ReflexContainer key={localStorage.getItem("wickAnimateFlashLayout") === "true" ? "flash" : "modern"} windowResizeAware={true} orientation="horizontal">
+                                            {localStorage.getItem("wickAnimateFlashLayout") === "true" ? (
+                                              <>
+                                                {/*Timeline*/}
+                                            <ReflexElement
+                                                minSize={100}
+                                                size={this.state.timelineSize}
+                                                onResize={this.resizeProps.onResize}
+                                                onStopResize={this.resizeProps.onStopTimelineResize}>
+                                                <DockedPanel showOverlay={this.state.previewPlaying}>
+                                                    {renderSize === "small"
+                                                        && <MobileContainer
+                                                            activeTool={this.getActiveTool().name}
+                                                            setActiveTool={this.setActiveTool}
+                                                            getToolSettingRestrictions={this.getToolSettingRestrictions}
+                                                            project={this.project}
+                                                            projectDidChange={this.projectDidChange}
+                                                            projectData={this.state.project}
+                                                            getSelectedTimelineObjects={this.getSelectedTimelineObjects}
+                                                            setOnionSkinOptions={this.setOnionSkinOptions}
+                                                            getOnionSkinOptions={this.getOnionSkinOptions}
+                                                            setFocusObject={this.setFocusObject}
+                                                            addTweenKeyframe={this.addTweenKeyframe}
+                                                            onRef={ref => this.timelineComponent = ref}
+                                                            dragSoundOntoTimeline={this.dragSoundOntoTimeline}
+
+                                                            getToolSetting={this.getToolSetting}
+                                                            setToolSetting={this.setToolSetting}
+                                                            getSelectionType={this.getSelectionType}
+                                                            getAllSoundAssets={this.getAllSoundAssets}
+                                                            getAllSelectionAttributes={this.getAllSelectionAttributes}
+                                                            setSelectionAttribute={this.setSelectionAttribute}
+                                                            editorActions={this.actionMapInterface.editorActions}
+                                                            selectionIsScriptable={this.selectionIsScriptable}
+                                                            script={this.getSelectedObjectScript()}
+                                                            scriptInfoInterface={this.scriptInfoInterface}
+                                                            deleteScript={this.deleteScript}
+                                                            editScript={this.editScript}
+                                                            fontInfoInterface={this.fontInfoInterface}
+
+                                                            importFileAsAsset={this.importFileAsAsset}
+                                                            colorPickerType={this.state.colorPickerType}
+                                                            changeColorPickerType={this.changeColorPickerType}
+                                                            updateLastColors={this.updateLastColors}
+                                                            lastColorsUsed={this.state.lastColorsUsed}
+                                                            getClipAnimationTypes={this.getClipAnimationTypes}
+
+                                                            assets={this.project.getAssets()}
+                                                            openModal={this.openModal}
+                                                            openImportAssetFileDialog={this.openImportAssetFileDialog}
+                                                            selectObjects={this.selectObjects}
+                                                            clearSelection={this.clearSelection}
+                                                            isObjectSelected={this.isObjectSelected}
+                                                            createAssets={this.createAssets}
+                                                            importProjectAsWickFile={this.importProjectAsWickFile}
+                                                            createImageFromAsset={this.createImageFromAsset}
+                                                            toast={this.toast}
+                                                            deleteSelectedObjects={this.deleteSelectedObjects}
+                                                            addSoundToActiveFrame={this.addSoundToActiveFrame} />}
+                                                    {renderSize !== "small" &&
+                                                        <Timeline
+                                                            project={this.project}
+                                                            projectDidChange={this.projectDidChange}
+                                                            projectData={this.state.project}
+                                                            getSelectedTimelineObjects={this.getSelectedTimelineObjects}
+                                                            setOnionSkinOptions={this.setOnionSkinOptions}
+                                                            getOnionSkinOptions={this.getOnionSkinOptions}
+                                                            setFocusObject={this.setFocusObject}
+                                                            addTweenKeyframe={this.addTweenKeyframe}
+                                                            onRef={ref => this.timelineComponent = ref}
+                                                            dragSoundOntoTimeline={this.dragSoundOntoTimeline}
+                                                        />}
+                                                </DockedPanel>
+                                            </ReflexElement>
+                                                {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}
+                                            {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
+                                                {/* Canvas and Popout Outliner */}
                                             <ReflexElement>
                                                 <ReflexContainer windowResizeAware={true} orientation="vertical">
                                                     {/*Canvas*/}
@@ -1299,11 +1374,87 @@ class Editor extends EditorCore {
                                                         </ReflexElement>}
                                                 </ReflexContainer>
                                             </ReflexElement>
+                                              </>
+                                            ) : (
+                                              <>
+                                                {/* Canvas and Popout Outliner */}
+                                            <ReflexElement>
+                                                <ReflexContainer windowResizeAware={true} orientation="vertical">
+                                                    {/*Canvas*/}
+                                                    <ReflexElement {...this.resizeProps}>
+                                                        <DockedPanel>
+                                                            <ResizeTrigger onResize={() => this.project.view.render()}>
+                                                                <Canvas
+                                                                    editor={this}
+                                                                    project={this.project}
+                                                                    projectDidChange={this.projectDidChange}
+                                                                    projectData={this.state.project}
+                                                                    paper={this.paper}
+                                                                    previewPlaying={this.state.previewPlaying}
+                                                                    createImageFromAsset={this.createImageFromAsset}
+                                                                    toast={this.toast}
+                                                                    onEyedropperPickedColor={this.onEyedropperPickedColor}
+                                                                    createAssets={this.createAssets}
+                                                                    importProjectAsWickFile={this.importProjectAsWickFile}
+                                                                    openProjectFile={(file) => this.handleWickFileLoad({ target: { files: [file] } })}
+                                                                    onRef={ref => this.canvasComponent = ref}
+                                                                />
+                                                            </ResizeTrigger>
 
-                                            {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}
+                                                            <CanvasTransforms
+                                                                onionSkinEnabled={this.project.onionSkinEnabled}
+                                                                toggleOnionSkin={this.toggleOnionSkin}
+                                                                zoomIn={this.zoomIn}
+                                                                zoomOut={this.zoomOut}
+                                                                recenterCanvas={this.recenterCanvas}
+                                                                activeToolName={this.getActiveTool().name}
+                                                                setActiveTool={this.setActiveTool}
+                                                                previewPlaying={this.state.previewPlaying}
+                                                                togglePreviewPlaying={this.togglePreviewPlaying}
+                                                                renderSize={renderSize}
+                                                                keyMap={this.getKeyMap()}
+                                                            />
+                                                            {renderSize === "small" &&
+                                                                <DeleteCopyPaste
+                                                                    previewPlaying={this.state.previewPlaying}
+                                                                    selectionEmpty={this.project.selection.getSelectedObjects().length === 0}
+                                                                    editorActions={this.actionMapInterface.editorActions}
+                                                                />}
+                                                            {renderSize === "large" &&
+                                                                <OutlinerExpandButton
+                                                                    expanded={this.state.outlinerPoppedOut}
+                                                                    toggleOutliner={this.toggleOutliner}
+                                                                />}
+                                                        </DockedPanel>
+                                                    </ReflexElement>
+
+                                                    {/* Popout Outliner */}
+                                                    {renderSize === "large" && this.state.outlinerPoppedOut && <ReflexSplitter {...this.resizeProps} />}
+                                                    {renderSize === "large" && this.state.outlinerPoppedOut &&
+                                                        <ReflexElement
+                                                            size={250}
+                                                            maxSize={300} minSize={200}
+                                                            onResize={this.resizeProps.onResize}
+                                                            onStopResize={this.resizeProps.onStopPopoutOutlinerResize}>
+                                                            <Outliner
+                                                                className="popout-outliner"
+                                                                project={this.project}
+                                                                selectObjects={this.selectObjects}
+                                                                deselectObjects={this.deselectObjects}
+                                                                clearSelection={this.clearSelection}
+                                                                editScript={this.editScript}
+                                                                setFocusObject={this.setFocusObject}
+                                                                setActiveLayerIndex={this.setActiveLayerIndex}
+                                                                moveSelection={this.moveSelection}
+                                                                toggleHidden={this.toggleHidden}
+                                                                toggleLocked={this.toggleLocked}
+                                                            />
+                                                        </ReflexElement>}
+                                                </ReflexContainer>
+                                            </ReflexElement>
+                                                {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}
                                             {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
-
-                                            {/*Timeline*/}
+                                                {/*Timeline*/}
                                             <ReflexElement
                                                 minSize={100}
                                                 size={this.state.timelineSize}
@@ -1374,6 +1525,8 @@ class Editor extends EditorCore {
                                                         />}
                                                 </DockedPanel>
                                             </ReflexElement>
+                                              </>
+                                            )}
                                         </ReflexContainer>
                                     </div>
                                 </ReflexElement>

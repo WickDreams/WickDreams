@@ -347,10 +347,6 @@ body.flash-layout .color-container {
   float: none !important;
 }
 
-body.flash-layout .editor-canvas-timeline-panel > .reflex-container.horizontal {
-  flex-direction: column-reverse !important;
-}
-
 body.flash-layout #animation-timeline {
   border-top: $editor-outline-padding solid $editor-primary-outline;
   border-bottom: none;

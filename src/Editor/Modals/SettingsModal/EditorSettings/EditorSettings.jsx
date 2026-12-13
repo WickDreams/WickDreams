@@ -307,6 +307,7 @@ class EditorSettings extends Component {
                 this.setState({ flashLayout: next });
                 localStorage.setItem('wickAnimateFlashLayout', String(next));
                 document.body.classList.toggle("flash-layout", next);
+                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
                 window.dispatchEvent(new Event("resize"));
               }} />
           </div>
