@@ -55,7 +55,7 @@
     "eject": "react-scripts eject",
     "start": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && react-scripts start",
     "build": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && DISABLE_ESLINT_PLUGIN=true CI=false NODE_PATH=src react-scripts build",
-    "build:nocname": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && react-scripts build",
+    "build:nocname": "npm run copy-pdf-worker && npm run copy-ffmpeg-core && DISABLE_ESLINT_PLUGIN=true CI=false NODE_PATH=src react-scripts build",
     "build-engine": "cd engine && shx mkdir -p dist && gulp && shx cp -r dist/. ../public/corelibs/wick-engine/",
     "engine-quickrun": "npm run build-engine && npm start",
     "test": "react-scripts test",
