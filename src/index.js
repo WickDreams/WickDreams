@@ -1,4 +1,3 @@
-if (window.localStorage && localStorage.getItem("wickAnimateAppearance") === "light") { document.body.classList.add("light-appearance"); }
 if (window.localStorage && localStorage.getItem("wickAnimateFlashLayout") === "true") { document.body.classList.add("flash-layout"); }
 /*
  * Copyright 2020 WICKLETS LLC

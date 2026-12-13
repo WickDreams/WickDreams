@@ -47,7 +47,6 @@ class EditorSettings extends Component {
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
       flashLayout: localStorage.getItem('wickAnimateFlashLayout') === 'true',
-      appearance: localStorage.getItem('wickAnimateAppearance') || 'dark',
     }
   }
 
@@ -107,25 +106,6 @@ class EditorSettings extends Component {
 
     return (
       <div className="editor-settings-modal-body">
-        <div className="editor-settings-group">
-          <label htmlFor="appearance-mode" className="editor-settings-group-title">Appearance</label>
-          Theme:
-          <WickInput
-            type="select"
-            id="appearance-mode"
-            value={this.state.appearance}
-            options={[
-              { label: 'Dark', value: 'dark' },
-              { label: 'Light', value: 'light' },
-            ]}
-            onChange={(val) => {
-              const mode = val.value;
-              this.setState({ appearance: mode });
-              localStorage.setItem('wickAnimateAppearance', mode);
-              document.body.classList.toggle("light-appearance", mode === "light");
-            }}
-          />
-        </div>
 
         <div className="editor-settings-group">
           <label htmlFor="clipboard-mode" className="editor-settings-group-title">Clipboard</label>
