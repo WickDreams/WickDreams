@@ -1224,7 +1224,7 @@ class Editor extends EditorCore {
                                     </div>
                                     <div className={classNames("editor-canvas-timeline-panel", { 'editor-canvas-timeline-panel-medium': renderSize === 'medium' }, { 'editor-canvas-timeline-panel-small': renderSize === 'small' })}>
                                         {(() => {
-                                        const isFlash = localStorage.getItem("wickAnimateFlashLayout") === "true";
+                                        const isFlash = document.body.classList.contains("flash-layout") || localStorage.getItem("wickAnimateFlashLayout") === "true";
                                         const canvasEl = (
                                             <ReflexElement key="canvas-pane">
                                                 <ReflexContainer windowResizeAware={true} orientation="vertical">

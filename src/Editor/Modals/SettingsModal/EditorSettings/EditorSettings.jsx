@@ -307,7 +307,10 @@ class EditorSettings extends Component {
                 this.setState({ flashLayout: next });
                 localStorage.setItem('wickAnimateFlashLayout', String(next));
                 document.body.classList.toggle("flash-layout", next);
-                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
+                if (window.editor) {
+                  if (window.editor.setState) window.editor.setState({ _flashLayoutTick: Date.now() });
+                  if (window.editor.forceUpdate) window.editor.forceUpdate();
+                }
                 setTimeout(() => {
                   window.dispatchEvent(new Event("resize"));
                   if (this.props.project && this.props.project.guiElement) this.props.project.guiElement.draw();
