@@ -40,6 +40,7 @@ class WelcomeModal extends Component {
       "Mobile support",
       "Layer Parenting",
       "Clip Library",
+      "Lots of fixed problems",
     ] // No More than 100
 
     /*let t1 = ["Guy de Bree", "Dimp", "Hyun's Dojo"]

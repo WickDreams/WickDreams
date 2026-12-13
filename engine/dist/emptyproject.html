@@ -14,7 +14,7 @@
         <!-- The Wick Engine build is injected here during the engine build step (see gulpfile.js) -->
         <script>
             /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.13.5.33.38";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.13.5.50.34";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -51286,7 +51286,16 @@ Wick.Project = class extends Wick.Base {
   }
   playAudioScrubSounds() {
     if (this.playing) return;
-    this.activeTimeline.layers.forEach(layer => {
+    let targetLayers = [...this.activeTimeline.layers];
+    if (this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
+      const baseStart = this.focus.parentFrame && this.focus.parentFrame.projectFrameStart || 1;
+      const syncedRootFrame = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
+      if (this.root.timeline.playheadPosition !== syncedRootFrame) {
+        this.root.timeline.playheadPosition = syncedRootFrame;
+      }
+      targetLayers = targetLayers.concat(this.root.timeline.layers);
+    }
+    targetLayers.forEach(layer => {
       // We want to start activated sounds, adjust time of active sounds, and stop deactivated sounds.
       // If audioScrubSounds doesn't have a sound for this layer:
       //     Create a new sound object
@@ -51542,6 +51551,19 @@ Wick.Project = class extends Wick.Base {
 
     // Tick the focused clip
     this.focus._attachChildClipReferences();
+    if (this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
+      const baseStart = this.focus.parentFrame && this.focus.parentFrame.projectFrameStart || 1;
+      const syncedRootFrame = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
+      if (this.root.timeline.playheadPosition !== syncedRootFrame) {
+        this.root.timeline.playheadPosition = syncedRootFrame;
+      }
+      this.root.timeline.layers.forEach(rLayer => {
+        const rFrame = rLayer.getFrameAtPlayheadPosition(syncedRootFrame);
+        if (rFrame && rFrame.sound && !rFrame.isSoundPlaying()) {
+          rFrame.playSound();
+        }
+      });
+    }
     this.focus.tick();
     this._quadtree.clean();
     this.runScheduledScripts();

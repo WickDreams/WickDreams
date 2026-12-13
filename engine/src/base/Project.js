@@ -1442,7 +1442,16 @@ orderDynamicFrames() {
 
     playAudioScrubSounds () {
         if (this.playing) return;
-        this.activeTimeline.layers.forEach(layer => {
+        let targetLayers = [...this.activeTimeline.layers];
+        if (this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
+            const baseStart = (this.focus.parentFrame && this.focus.parentFrame.projectFrameStart) || 1;
+            const syncedRootFrame = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
+            if (this.root.timeline.playheadPosition !== syncedRootFrame) {
+                this.root.timeline.playheadPosition = syncedRootFrame;
+            }
+            targetLayers = targetLayers.concat(this.root.timeline.layers);
+        }
+        targetLayers.forEach(layer => {
             // We want to start activated sounds, adjust time of active sounds, and stop deactivated sounds.
             // If audioScrubSounds doesn't have a sound for this layer:
             //     Create a new sound object
@@ -1713,6 +1722,20 @@ orderDynamicFrames() {
 
         // Tick the focused clip
         this.focus._attachChildClipReferences();
+
+        if (this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
+            const baseStart = (this.focus.parentFrame && this.focus.parentFrame.projectFrameStart) || 1;
+            const syncedRootFrame = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
+            if (this.root.timeline.playheadPosition !== syncedRootFrame) {
+                this.root.timeline.playheadPosition = syncedRootFrame;
+            }
+            this.root.timeline.layers.forEach(rLayer => {
+                const rFrame = rLayer.getFrameAtPlayheadPosition(syncedRootFrame);
+                if (rFrame && rFrame.sound && !rFrame.isSoundPlaying()) {
+                    rFrame.playSound();
+                }
+            });
+        }
 
         this.focus.tick();
 
