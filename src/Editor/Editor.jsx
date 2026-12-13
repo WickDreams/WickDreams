@@ -1224,10 +1224,7 @@ class Editor extends EditorCore {
                                     </div>
                                     <div className={classNames("editor-canvas-timeline-panel", { 'editor-canvas-timeline-panel-medium': renderSize === 'medium' }, { 'editor-canvas-timeline-panel-small': renderSize === 'small' })}>
                                         <ReflexContainer key={localStorage.getItem("wickAnimateFlashLayout") === "true" ? "flash" : "modern"} windowResizeAware={true} orientation="horizontal">
-                                            {localStorage.getItem("wickAnimateFlashLayout") === "true" ? (
-                                              <>
-                                                {/*Timeline*/}
-                                            <ReflexElement
+                                            {localStorage.getItem("wickAnimateFlashLayout") === "true" ? [{/*Timeline*/}, <ReflexElement
                                                 minSize={100}
                                                 size={this.state.timelineSize}
                                                 onResize={this.resizeProps.onResize}
@@ -1296,9 +1293,7 @@ class Editor extends EditorCore {
                                                             dragSoundOntoTimeline={this.dragSoundOntoTimeline}
                                                         />}
                                                 </DockedPanel>
-                                            </ReflexElement>
-                                                {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}
-                                            {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
+                                            </ReflexElement>, {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}, {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
                                                 {/* Canvas and Popout Outliner */}
                                             <ReflexElement>
                                                 <ReflexContainer windowResizeAware={true} orientation="vertical">
@@ -1373,12 +1368,7 @@ class Editor extends EditorCore {
                                                             />
                                                         </ReflexElement>}
                                                 </ReflexContainer>
-                                            </ReflexElement>
-                                              </>
-                                            ) : (
-                                              <>
-                                                {/* Canvas and Popout Outliner */}
-                                            <ReflexElement>
+                                            </ReflexElement>] : [{/* Canvas and Popout Outliner */}, <ReflexElement>
                                                 <ReflexContainer windowResizeAware={true} orientation="vertical">
                                                     {/*Canvas*/}
                                                     <ReflexElement {...this.resizeProps}>
@@ -1426,9 +1416,7 @@ class Editor extends EditorCore {
                                                                     toggleOutliner={this.toggleOutliner}
                                                                 />}
                                                         </DockedPanel>
-                                                    </ReflexElement>
-
-                                                    {/* Popout Outliner */}
+                                                    </ReflexElement>, {/* Popout Outliner */}
                                                     {renderSize === "large" && this.state.outlinerPoppedOut && <ReflexSplitter {...this.resizeProps} />}
                                                     {renderSize === "large" && this.state.outlinerPoppedOut &&
                                                         <ReflexElement
@@ -1452,8 +1440,7 @@ class Editor extends EditorCore {
                                                         </ReflexElement>}
                                                 </ReflexContainer>
                                             </ReflexElement>
-                                                {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}
-                                            {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
+                                                {(renderSize === "small") && <ReflexSplitter {...this.resizeProps} className="mobile-reflex-splitter" />}, {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
                                                 {/*Timeline*/}
                                             <ReflexElement
                                                 minSize={100}
@@ -1524,9 +1511,7 @@ class Editor extends EditorCore {
                                                             dragSoundOntoTimeline={this.dragSoundOntoTimeline}
                                                         />}
                                                 </DockedPanel>
-                                            </ReflexElement>
-                                              </>
-                                            )}
+                                            </ReflexElement>]}
                                         </ReflexContainer>
                                     </div>
                                 </ReflexElement>
