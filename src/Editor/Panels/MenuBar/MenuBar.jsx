@@ -143,7 +143,7 @@ class MenuBar extends Component {
                 />
                 <div style={{ marginTop: "2px" }}>
                   <ActionButton
-                    color="inspectorgreen"
+                    color="green"
                     text="Enter"
                     action={() => this.jumpToFrame()}
                   />
