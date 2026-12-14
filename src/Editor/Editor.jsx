@@ -47,6 +47,7 @@ import Timeline from './Panels/Timeline/Timeline';
 import MobileContainer from './Panels/MobileContainer/MobileContainer'
 import DeleteCopyPaste from './Panels/DeleteCopyPaste/DeleteCopyPaste';
 import CanvasTransforms from './Panels/CanvasTransforms/CanvasTransforms';
+import AlightTransformPad from './Panels/CanvasTransforms/AlightTransformPad';
 import Toolbox from './Panels/Toolbox/Toolbox';
 import AssetLibrary from './Panels/AssetLibrary/AssetLibrary';
 import Outliner from './Panels/Outliner/Outliner';
@@ -1262,6 +1263,7 @@ class Editor extends EditorCore {
                                                                 renderSize={renderSize}
                                                                 keyMap={this.getKeyMap()}
                                                             />
+<AlightTransformPad project={this.project} projectDidChange={this.projectDidChange} />
                                                             {renderSize === "small" &&
                                                                 <DeleteCopyPaste
                                                                     previewPlaying={this.state.previewPlaying}

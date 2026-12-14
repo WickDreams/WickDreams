@@ -47,6 +47,7 @@ class EditorSettings extends Component {
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
       flashLayout: localStorage.getItem('wickAnimateFlashLayout') === 'true',
+      alightPads: localStorage.getItem('wickAnimateAlightPads') === 'true',
     }
   }
 
@@ -317,6 +318,7 @@ class EditorSettings extends Component {
                 }, 0);
               }} />
           </div>
+<div className="editor-settings-row"><WickInput className="editor-settings-checkbox" type="checkbox" id="editor-settings-alight-pads-checkbox" label="Alight Motion Transform Pads" checked={this.state.alightPads} onChange={() => { const next = !this.state.alightPads; this.setState({ alightPads: next }); localStorage.setItem('wickAnimateAlightPads', String(next)); if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate(); }} /></div>
         </div>
       </div>
     )
