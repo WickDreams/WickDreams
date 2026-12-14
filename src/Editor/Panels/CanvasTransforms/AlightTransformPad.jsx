@@ -66,8 +66,8 @@ class AlightTransformPad extends Component {
       obj.rotation = Math.round((obj.rotation + dAngle) * 10) / 10;
       this.setState({ lastAngle: curAngle });
     } else if (mode === "scale") {
-      if (uniformScale) { const f = 1 + (dx - dy) * 0.007; obj.scaleX = Math.max(0.05, Math.round(obj.scaleX * f * 100) / 100); obj.scaleY = Math.max(0.05, Math.round(obj.scaleY * f * 100) / 100); }
-      else { obj.scaleX = Math.max(0.05, Math.round(obj.scaleX * (1 + dx * 0.007) * 100) / 100); obj.scaleY = Math.max(0.05, Math.round(obj.scaleY * (1 - dy * 0.007) * 100) / 100); }
+      if (uniformScale) { const f = 1 + (dx - dy) * 0.007; (obj.transformation || obj).scaleX = Math.max(0.05, Math.round(((obj.transformation || obj).scaleX || 1) * f * 100) / 100); (obj.transformation || obj).scaleY = Math.max(0.05, Math.round(((obj.transformation || obj).scaleY || 1) * f * 100) / 100); }
+      else { (obj.transformation || obj).scaleX = Math.max(0.05, Math.round(((obj.transformation || obj).scaleX || 1) * (1 + dx * 0.007) * 100) / 100); (obj.transformation || obj).scaleY = Math.max(0.05, Math.round(((obj.transformation || obj).scaleY || 1) * (1 - dy * 0.007) * 100) / 100); }
     } else if (mode === "pivot" && proj.selection && proj.selection.relativePivot) {
       const rp = proj.selection.relativePivot;
       proj.selection.relativePivot = { x: Math.round((rp.x + dx) * 10) / 10, y: Math.round((rp.y + dy) * 10) / 10 };
@@ -115,7 +115,7 @@ class AlightTransformPad extends Component {
       const bw = Math.max(26, Math.min(130, Math.round(62 * (obj.scaleX || 1)))), bh = Math.max(26, Math.min(112, Math.round(54 * (obj.scaleY || 1))));
       const c = (t, l, r, b) => React.createElement("div", { style: { position: "absolute", top: t, left: l, right: r, bottom: b, width: "6px", height: "6px", backgroundColor: "#1EE39A" } });
       const box = React.createElement("div", { style: { width: bw + "px", height: bh + "px", border: "2px solid #1EE39A", backgroundColor: "rgba(30,227,154,0.16)", position: "relative" } }, c("-4px","-4px",null,null), c("-4px",null,"-4px",null), c(null,"-4px",null,"-4px"), c(null,null,"-4px","-4px"));
-      const lbl = React.createElement("div", { style: { position: "absolute", bottom: "6px", fontSize: "12px", fontWeight: "700", color: "#FFFFFF", backgroundColor: "rgba(30,30,30,0.8)", padding: "1px 6px", borderRadius: "3px" } }, obj.scaleX.toFixed(2) + " × " + obj.scaleY.toFixed(2));
+      const lbl = React.createElement("div", { style: { position: "absolute", bottom: "6px", fontSize: "12px", fontWeight: "700", color: "#FFFFFF", backgroundColor: "rgba(30,30,30,0.8)", padding: "1px 6px", borderRadius: "3px" } }, (Number(obj.scaleX ?? (obj.transformation && obj.transformation.scaleX) ?? 1)).toFixed(2) + " × " + (Number(obj.scaleY ?? (obj.transformation && obj.transformation.scaleY) ?? 1)).toFixed(2));
       return React.createElement("div", { ref: this.padRef, onMouseDown: this.handlePointerDown, onTouchStart: this.handlePointerDown, style: s }, box, lbl);
     }
     const rp = (this.props.project && this.props.project.selection && this.props.project.selection.relativePivot) || { x: 0, y: 0 };
