@@ -184,7 +184,7 @@ class Editor extends EditorCore {
             codeError: null,
             popoutOutlinerSize: 250,
             outlinerPoppedOut: false,
-            inspectorCollapsed: (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateAlightLayout") === "true"),
+            inspectorCollapsed: false,
             inspectorSize: 250,
             timelineSize: 175,
             assetLibrarySize: 150,
@@ -1227,7 +1227,7 @@ class Editor extends EditorCore {
                                     </div>
                                     <div className={classNames("editor-canvas-timeline-panel", { 'editor-canvas-timeline-panel-medium': renderSize === 'medium' }, { 'editor-canvas-timeline-panel-small': renderSize === 'small' })}>
                                         {(() => {
-                                        const isFlash = (typeof document !== "undefined" && document.body && document.body.classList.contains("flash-layout")) || (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateFlashLayout") === "true");
+                                        const isFlash = false;
                                         const canvasEl = (
                                             <ReflexElement key="canvas-pane">
                                                 <ReflexContainer windowResizeAware={true} orientation="vertical">
