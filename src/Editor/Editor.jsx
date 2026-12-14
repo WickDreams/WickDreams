@@ -52,6 +52,7 @@ import Toolbox from './Panels/Toolbox/Toolbox';
 import AssetLibrary from './Panels/AssetLibrary/AssetLibrary';
 import Outliner from './Panels/Outliner/Outliner';
 import OutlinerExpandButton from './Panels/OutlinerExpandButton/OutlinerExpandButton';
+import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 import WickCodeEditor from './PopOuts/WickCodeEditor/WickCodeEditor';
 
 import EditorWrapper from './EditorWrapper';
@@ -1274,7 +1275,7 @@ class Editor extends EditorCore {
                                                             {renderSize === "large" && (<><OutlinerExpandButton
                                                                     expanded={this.state.outlinerPoppedOut}
                                                                     toggleOutliner={this.toggleOutliner}
-                                                                 /><button type="button" title="Toggle Inspector Panel" onClick={() => { this.setState({ inspectorCollapsed: !this.state.inspectorCollapsed }, () => { window.dispatchEvent(new Event("resize")); if (this.project && this.project.view) this.project.view.render(); }); }} style={{ position: "absolute", top: "46px", right: "8px", zIndex: 850, backgroundColor: "#303030", color: "#FFFFFF", border: "2px solid #191919", borderRadius: "4px", padding: "3px 8px", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>{this.state.inspectorCollapsed ? "◀ Inspector" : "Inspector ▶"}</button></>)}
+                                                                 /><div className="inspector-expand-button-container"><ActionButton color="tool" isActive={() => false} id="inspector-toggle" tooltip={this.state.inspectorCollapsed ? "Show Inspector" : "Hide Inspector"} action={() => { this.setState({ inspectorCollapsed: !this.state.inspectorCollapsed }, () => { window.dispatchEvent(new Event("resize")); if (this.project && this.project.view) this.project.view.render(); }); }} tooltipPlace="left" icon="outliner" className="outliner-expand-button" iconClassName={classNames("outliner-toggle-icon", { "outliner-expand-button-closed": !this.state.inspectorCollapsed })} /></div></>)}
                                                         </DockedPanel>
                                                     </ReflexElement>
 

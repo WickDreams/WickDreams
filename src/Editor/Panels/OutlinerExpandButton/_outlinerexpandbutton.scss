@@ -27,3 +27,10 @@ $button-height: 39px;
 .outliner-expand-button-closed {
     transform: scale(-1, 1);
 }
+.inspector-expand-button-container {
+    position: absolute;
+    top: 78px;
+    right: 0px;
+    height: $button-height;
+    width: $button-height;
+}
