@@ -770,16 +770,21 @@ class Inspector extends Component {
   }
 
   renderTweenEasingType = () => {
-    const cur = this.getSelectionAttribute("easingType") || "none";
-    const btn = (val, label) => (
-      <button type="button" onClick={() => this.setSelectionAttribute("easingType", val)} style={{ flex: 1, padding: "6px 4px", fontSize: "11px", fontWeight: "800", border: "2px solid #191919", borderRadius: "4px", cursor: "pointer", backgroundColor: cur === val ? "#1EE39A" : "#4A4A4A", color: cur === val ? "#191919" : "#FFFFFF" }}>{label}</button>
-    );
+    const optionLabels = [
+      { label: "In n Out", value: "in-out" },
+      { label: "Ease In", value: "in" },
+      { label: "Ease Out", value: "out" },
+      { label: "None", value: "none" }
+    ];
     return (
-      <div className="inspector-item" style={{ display: "flex", gap: "4px" }}>
-        {btn("in-out", "In n Out")}
-        {btn("in", "Ease In")}
-        {btn("out", "Ease Out")}
-        {btn("none", "None")}
+      <div className="inspector-item">
+        <InspectorSelector
+          tooltip="Easing Type"
+          type="select"
+          options={optionLabels}
+          value={this.getSelectionAttribute("easingType")}
+          isSearchable={false}
+          onChange={(val) => { this.setSelectionAttribute("easingType", val.value); }} />
       </div>
     );
   }
