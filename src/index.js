@@ -1,3 +1,4 @@
+if(window.localStorage&&localStorage.getItem("wickAnimateAlightLayout")==="true"){document.documentElement.classList.add("alight-layout");window.addEventListener("DOMContentLoaded",()=>document.body&&document.body.classList.add("alight-layout"));}
 if (window.localStorage && localStorage.getItem("wickAnimateFlashLayout") === "true") { document.documentElement.classList.add("flash-layout"); window.addEventListener("DOMContentLoaded", () => document.body && document.body.classList.add("flash-layout")); }
 /*
  * Copyright 2020 WICKLETS LLC

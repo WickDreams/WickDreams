@@ -48,6 +48,7 @@ class EditorSettings extends Component {
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
       flashLayout: localStorage.getItem('wickAnimateFlashLayout') === 'true',
       alightPads: localStorage.getItem('wickAnimateAlightPads') === 'true',
+      alightLayout: localStorage.getItem('wickAnimateAlightLayout') === 'true',
     }
   }
 
@@ -319,6 +320,7 @@ class EditorSettings extends Component {
               }} />
           </div>
 <div className="editor-settings-row"><WickInput className="editor-settings-checkbox" type="checkbox" id="editor-settings-alight-pads-checkbox" label="Alight Motion Transform Pads" checked={this.state.alightPads} onChange={() => { const next = !this.state.alightPads; this.setState({ alightPads: next }); localStorage.setItem('wickAnimateAlightPads', String(next)); if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate(); }} /></div>
+<div className="editor-settings-row"><WickInput className="editor-settings-checkbox" type="checkbox" id="editor-settings-alight-layout-checkbox" label="Alight Motion Layout" checked={this.state.alightLayout} onChange={() => { const next = !this.state.alightLayout; this.setState({ alightLayout: next }); localStorage.setItem('wickAnimateAlightLayout', String(next)); document.body.classList.toggle("alight-layout", next); document.documentElement.classList.toggle("alight-layout", next); if (window.editor) { window.editor.setState({ inspectorCollapsed: next }); window.editor.forceUpdate(); } setTimeout(() => window.dispatchEvent(new Event("resize")), 0); }} /></div>
         </div>
       </div>
     )

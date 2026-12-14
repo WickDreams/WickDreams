@@ -184,7 +184,7 @@ class Editor extends EditorCore {
             codeError: null,
             popoutOutlinerSize: 250,
             outlinerPoppedOut: false,
-            inspectorCollapsed: false,
+            inspectorCollapsed: (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateAlightLayout") === "true"),
             inspectorSize: 250,
             timelineSize: 175,
             assetLibrarySize: 150,

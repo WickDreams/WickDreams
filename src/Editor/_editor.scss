@@ -357,3 +357,32 @@ body.flash-layout #animation-timeline {
 }
 
 
+
+/* Alight Motion Layout (Top Wide Stage, Edge-to-Edge Timeline, Bottom Tool Dock) */
+body.alight-layout .toolbox-container {
+  position: absolute !important;
+  bottom: 0 !important;
+  top: auto !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 44px !important;
+  z-index: 30;
+}
+
+body.alight-layout .editor-canvas-timeline-panel {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: calc(100% - 44px) !important;
+}
+
+body.alight-layout .tool-box {
+  border-top: $editor-outline-padding solid $editor-primary-outline !important;
+  border-bottom: none !important;
+  justify-content: center;
+}
+
+body.alight-layout .canvas-transforms-widget {
+  bottom: 12px !important;
+}
