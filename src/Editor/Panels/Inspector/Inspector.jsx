@@ -770,20 +770,16 @@ class Inspector extends Component {
   }
 
   renderTweenEasingType = () => {
-    let options = window.Wick.Tween.VALID_EASING_TYPES;
-    let optionLabels = [];
-    options.forEach((option) => {
-      optionLabels.push({label: option, value: option});
-    })
+    const cur = this.getSelectionAttribute("easingType") || "none";
+    const btn = (val, label) => (
+      <button type="button" onClick={() => this.setSelectionAttribute("easingType", val)} style={{ flex: 1, padding: "6px 4px", fontSize: "11px", fontWeight: "800", border: "2px solid #191919", borderRadius: "4px", cursor: "pointer", backgroundColor: cur === val ? "#1EE39A" : "#4A4A4A", color: cur === val ? "#191919" : "#FFFFFF" }}>{label}</button>
+    );
     return (
-      <div className="inspector-item">
-        <InspectorSelector
-          tooltip="Easing Type"
-          type="select"
-          options={optionLabels}
-          value={this.getSelectionAttribute('easingType')}
-          isSearchable={true}
-          onChange={(val) => {this.setSelectionAttribute('easingType', val.value)}} />
+      <div className="inspector-item" style={{ display: "flex", gap: "4px" }}>
+        {btn("in-out", "In n Out")}
+        {btn("in", "Ease In")}
+        {btn("out", "Ease Out")}
+        {btn("none", "None")}
       </div>
     );
   }
@@ -847,9 +843,6 @@ class Inspector extends Component {
    * Renders the inspector view for all properties of a tween selection.
    */
   renderTween = () => {
-    if (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateAlightPads") === "true") {
-      return (<div className="inspector-content"><div className="inspector-item" style={{ color: "#BDBDBD", fontSize: "12px" }}>Tween controls active in Transform Pad.</div></div>);
-    }
     return (
       <div className="inspector-content">
         {this.renderTweenEasingType()}
