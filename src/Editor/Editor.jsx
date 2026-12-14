@@ -183,6 +183,7 @@ class Editor extends EditorCore {
             codeError: null,
             popoutOutlinerSize: 250,
             outlinerPoppedOut: false,
+            inspectorCollapsed: false,
             inspectorSize: 250,
             timelineSize: 175,
             assetLibrarySize: 150,
@@ -1270,11 +1271,10 @@ class Editor extends EditorCore {
                                                                     selectionEmpty={this.project.selection.getSelectedObjects().length === 0}
                                                                     editorActions={this.actionMapInterface.editorActions}
                                                                 />}
-                                                            {renderSize === "large" &&
-                                                                <OutlinerExpandButton
+                                                            {renderSize === "large" && (<><OutlinerExpandButton
                                                                     expanded={this.state.outlinerPoppedOut}
                                                                     toggleOutliner={this.toggleOutliner}
-                                                                />}
+                                                                 /><button type="button" title="Toggle Inspector Panel" onClick={() => { this.setState({ inspectorCollapsed: !this.state.inspectorCollapsed }, () => { window.dispatchEvent(new Event("resize")); if (this.project && this.project.view) this.project.view.render(); }); }} style={{ position: "absolute", top: "46px", right: "8px", zIndex: 850, backgroundColor: "#303030", color: "#FFFFFF", border: "2px solid #191919", borderRadius: "4px", padding: "3px 8px", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>{this.state.inspectorCollapsed ? "◀ Inspector" : "Inspector ▶"}</button></>)}
                                                         </DockedPanel>
                                                     </ReflexElement>
 
@@ -1388,8 +1388,8 @@ class Editor extends EditorCore {
                                 </ReflexElement>
 
                                 {/* Right Sidebar */}
-                                {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
-                                {!(renderSize === "small") &&
+                                {!(renderSize === "small") && !this.state.inspectorCollapsed && <ReflexSplitter {...this.resizeProps} />}
+                                {!(renderSize === "small") && !this.state.inspectorCollapsed &&
 
                                     <ReflexElement
                                         size={250}

@@ -846,7 +846,10 @@ class Inspector extends Component {
   /**
    * Renders the inspector view for all properties of a tween selection.
    */
-  renderTween = () =>  {
+  renderTween = () => {
+    if (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateAlightPads") === "true") {
+      return (<div className="inspector-content"><div className="inspector-item" style={{ color: "#BDBDBD", fontSize: "12px" }}>Tween controls active in Transform Pad.</div></div>);
+    }
     return (
       <div className="inspector-content">
         {this.renderTweenEasingType()}
