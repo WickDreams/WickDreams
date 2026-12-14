@@ -101,90 +101,51 @@ class AlightTransformPad extends Component {
     if (this.props.projectDidChange) this.props.projectDidChange({ actionName: existing ? "Remove Tween Keyframe" : "Add Tween Keyframe" });
     this.setState({ tick: this.state.tick + 1 });
   };
-  setEasing = (e) => {
+  setEasingType = (val) => {
     const tween = this.getActiveTween();
-    if (tween) { tween.easingType = e.target.value; if (this.props.projectDidChange) this.props.projectDidChange({ actionName: "Change Tween Easing" }); this.setState({ tick: this.state.tick + 1 }); }
+    if (tween) { tween.easingType = val; if (this.props.projectDidChange) this.props.projectDidChange({ actionName: "Change Tween Easing" }); this.setState({ tick: this.state.tick + 1 }); }
   };
-  setFullRotations = (e) => {
-    const tween = this.getActiveTween(), val = parseInt(e.target.value, 10);
-    if (tween && !isNaN(val)) { tween.fullRotations = val; if (this.props.projectDidChange) this.props.projectDidChange({ actionName: "Change Tween Rotations" }); this.setState({ tick: this.state.tick + 1 }); }
-  };
-  startPadDrag = (e, axis = "both") => {
-    e.preventDefault(); e.stopPropagation();
-    const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
-    this.setState({ dragging: true, scaleAxis: axis, lastX: cx, lastY: cy, lastAngle: this.getDialAngle(cx, cy) });
-    window.addEventListener("mousemove", this.handlePointerMove); window.addEventListener("mouseup", this.handlePointerUp);
-    window.addEventListener("touchmove", this.handlePointerMove, { passive: false }); window.addEventListener("touchend", this.handlePointerUp);
-  };
-  handlePointerMove = (e) => {
-    if (!this.state.dragging) return;
-    if (e.cancelable) e.preventDefault();
-    const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
-    const dx = cx - this.state.lastX, dy = cy - this.state.lastY;
-    const sel = this.getSelection(), proj = this.props.project;
-    if (!sel || !proj) return;
-    const { mode, uniformScale, scaleAxis } = this.state;
-    if (mode === "move") { sel.x = Math.round((sel.x + dx) * 10) / 10; sel.y = Math.round((sel.y + dy) * 10) / 10; }
-    else if (mode === "rotate") {
-      const curAngle = this.getDialAngle(cx, cy);
-      let dAngle = curAngle - this.state.lastAngle;
-      if (dAngle > 180) dAngle -= 360; if (dAngle < -180) dAngle += 360;
-      sel.rotation = Math.round((sel.rotation + dAngle) * 10) / 10;
-      this.setState({ lastAngle: curAngle });
-    } else if (mode === "scale") {
-      const curSX = Number(sel.scaleX) || 1, curSY = Number(sel.scaleY) || 1;
-      if (uniformScale) {
-        const delta = scaleAxis === "x" ? dx : (dx - dy);
-        const f = 1 + delta * 0.007;
-        sel.scaleX = Math.max(0.05, Math.round(curSX * f * 100) / 100);
-        sel.scaleY = Math.max(0.05, Math.round(curSY * f * 100) / 100);
-      } else if (scaleAxis === "x") { sel.scaleX = Math.max(0.05, Math.round(curSX * (1 + dx * 0.007) * 100) / 100); }
-      else if (scaleAxis === "y") { sel.scaleY = Math.max(0.05, Math.round(curSY * (1 - dy * 0.007) * 100) / 100); }
-      else { sel.scaleX = Math.max(0.05, Math.round(curSX * (1 + dx * 0.007) * 100) / 100); sel.scaleY = Math.max(0.05, Math.round(curSY * (1 - dy * 0.007) * 100) / 100); }
-    } else if (mode === "pivot" && sel.relativePivot) {
-      const rp = sel.relativePivot;
-      sel.relativePivot = { x: Math.round((rp.x + dx) * 10) / 10, y: Math.round((rp.y + dy) * 10) / 10 };
+  renderPadSurface = (sel) => {
+    const { mode, dragging, uniformScale } = this.state;
+    const s = { height: "195px", borderRadius: "4px", backgroundColor: dragging ? "#3A4842" : "#4F4F4F", border: dragging ? "2px solid #1EE39A" : "2px solid #191919", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "grab", touchAction: "none", position: "relative", overflow: "hidden" };
+    if (mode === "rotate") {
+      const rot = sel.rotation || 0;
+      const dot = React.createElement("div", { style: { position: "absolute", top: "-6px", width: "12px", height: "12px", borderRadius: "50%", backgroundColor: "#1EE39A", border: "2px solid #191919" } });
+      const line = React.createElement("div", { style: { position: "absolute", top: "4px", width: "3px", height: "62px", backgroundColor: "#1EE39A" } });
+      const dial = React.createElement("div", { style: { width: "146px", height: "146px", borderRadius: "50%", border: "3px dashed #888888", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", transform: "rotate(" + rot + "deg)" } }, dot, line);
+      const badge = React.createElement("div", { style: { position: "absolute", fontSize: "16px", fontWeight: "800", color: "#FFFFFF", backgroundColor: "rgba(30,30,30,0.85)", padding: "3px 9px", borderRadius: "4px" } }, Math.round(rot) + "°");
+      return React.createElement("div", { ref: this.padRef, onMouseDown: (e) => this.startPadDrag(e, "both"), onTouchStart: (e) => this.startPadDrag(e, "both"), style: s }, dial, badge);
     }
-    this.setState({ lastX: cx, lastY: cy, tick: this.state.tick + 1 });
-    if (proj.view) proj.view.render(); if (proj.guiElement) proj.guiElement.draw();
-  };
-  handlePointerUp = () => {
-    this.setState({ dragging: false });
-    window.removeEventListener("mousemove", this.handlePointerMove); window.removeEventListener("mouseup", this.handlePointerUp);
-    window.removeEventListener("touchmove", this.handlePointerMove); window.removeEventListener("touchend", this.handlePointerUp);
-    if (this.props.projectDidChange) this.props.projectDidChange({ actionName: "Alight Transform Pad" });
-  };
-  toggleTweenKeyframe = () => {
-    const sel = this.getSelection(), proj = this.props.project;
-    const selObjs = proj && proj.selection && proj.selection.getSelectedObjects("Canvas");
-    const frame = (selObjs && selObjs[0] && selObjs[0].parentFrame) || (proj && proj.activeFrame);
-    if (!sel || !proj || !frame) return;
-    const existing = this.getActiveTween();
-    if (existing) frame.removeTween(existing); else frame.createTween();
-    if (proj.guiElement) proj.guiElement.draw();
-    if (this.props.projectDidChange) this.props.projectDidChange({ actionName: existing ? "Remove Tween Keyframe" : "Add Tween Keyframe" });
-    this.setState({ tick: this.state.tick + 1 });
-  };
-  setEasing = (e) => {
-    const tween = this.getActiveTween();
-    if (tween) { tween.easingType = e.target.value; if (this.props.projectDidChange) this.props.projectDidChange({ actionName: "Change Tween Easing" }); this.setState({ tick: this.state.tick + 1 }); }
-  };
-  setFullRotations = (e) => {
-    const tween = this.getActiveTween(), val = parseInt(e.target.value, 10);
-    if (tween && !isNaN(val)) { tween.fullRotations = val; if (this.props.projectDidChange) this.props.projectDidChange({ actionName: "Change Tween Rotations" }); this.setState({ tick: this.state.tick + 1 }); }
+    if (mode === "scale") {
+      const sx = Number(sel.scaleX) || 1, sy = Number(sel.scaleY) || 1;
+      const linkBtn = React.createElement("button", { type: "button", onMouseDown: (e) => e.stopPropagation(), onClick: () => this.setState({ uniformScale: !uniformScale }), style: { position: "absolute", top: "8px", right: "8px", zIndex: 5, backgroundColor: uniformScale ? "#1EE39A" : "#303030", color: uniformScale ? "#191919" : "#FFFFFF", border: "2px solid #191919", borderRadius: "4px", padding: "3px 8px", fontSize: "11px", fontWeight: "800", cursor: "pointer" } }, uniformScale ? "🔗 Linked" : "⛓️‍💥 Unlinked");
+      if (uniformScale) {
+        const bw = Math.max(30, Math.min(150, Math.round(74 * sx))), bh = Math.max(30, Math.min(125, Math.round(64 * sy)));
+        const box = React.createElement("div", { onMouseDown: (e) => this.startPadDrag(e, "both"), onTouchStart: (e) => this.startPadDrag(e, "both"), style: { width: bw + "px", height: bh + "px", border: "2px solid #1EE39A", backgroundColor: "rgba(30,227,154,0.16)", marginBottom: "12px", cursor: "grab" } });
+        const track = React.createElement("div", { onMouseDown: (e) => this.startPadDrag(e, "x"), onTouchStart: (e) => this.startPadDrag(e, "x"), style: { width: "86%", height: "28px", backgroundColor: "#303030", border: "2px solid #191919", borderRadius: "4px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "ew-resize", backgroundImage: "repeating-linear-gradient(90deg, #555 0px, #555 1px, transparent 1px, transparent 12px)" } }, React.createElement("span", { style: { fontSize: "12px", fontWeight: "800", color: "#FFFFFF", backgroundColor: "rgba(30,30,30,0.88)", padding: "1px 8px", borderRadius: "3px" } }, "◀ Scroll Scale: " + sx.toFixed(2) + "x ▶"));
+        return React.createElement("div", { ref: this.padRef, style: { ...s, cursor: "default" } }, linkBtn, box, track);
+      }
+      const hBar = React.createElement("div", { onMouseDown: (e) => this.startPadDrag(e, "x"), onTouchStart: (e) => this.startPadDrag(e, "x"), style: { width: "82%", height: "34px", backgroundColor: "#303030", border: "2px solid #191919", borderRadius: "4px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "ew-resize", marginTop: "20px", marginBottom: "10px", backgroundImage: "repeating-linear-gradient(90deg, #555 0px, #555 1px, transparent 1px, transparent 12px)" } }, React.createElement("span", { style: { fontSize: "12px", fontWeight: "800", color: "#1EE39A", backgroundColor: "rgba(30,30,30,0.9)", padding: "2px 8px", borderRadius: "3px" } }, "◀ W Scale: " + sx.toFixed(2) + "x ▶"));
+      const vBar = React.createElement("div", { onMouseDown: (e) => this.startPadDrag(e, "y"), onTouchStart: (e) => this.startPadDrag(e, "y"), style: { width: "82%", height: "78px", backgroundColor: "#303030", border: "2px solid #191919", borderRadius: "4px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "ns-resize", backgroundImage: "repeating-linear-gradient(0deg, #555 0px, #555 1px, transparent 1px, transparent 10px)" } }, React.createElement("span", { style: { fontSize: "12px", fontWeight: "800", color: "#1EE39A", backgroundColor: "rgba(30,30,30,0.9)", padding: "2px 8px", borderRadius: "3px" } }, "▲ H Scale: " + sy.toFixed(2) + "x ▼"));
+      return React.createElement("div", { ref: this.padRef, style: { ...s, cursor: "default" } }, linkBtn, hBar, vBar);
+    }
+    const rp = sel.relativePivot || { x: 0, y: 0 };
+    const txt = mode === "move" ? "X: " + Math.round(sel.x) + "   Y: " + Math.round(sel.y) : "Pivot X: " + Math.round(rp.x) + "   Pivot Y: " + Math.round(rp.y);
+    return React.createElement("div", { ref: this.padRef, onMouseDown: (e) => this.startPadDrag(e, "both"), onTouchStart: (e) => this.startPadDrag(e, "both"), style: s }, React.createElement("div", { style: { fontSize: "16px", fontWeight: "800", color: "#FFFFFF", marginBottom: "5px" } }, txt), React.createElement("div", { style: { fontSize: "12px", color: "#BDBDBD" } }, "Drag pad to " + mode));
   };
   render() {
     if (!(typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateAlightPads") === "true")) return null;
     const sel = this.getSelection();
     if (!sel) return null;
     const activeTween = this.getActiveTween(), { mode, posX, posY } = this.state;
-    const easingOptions = (window.Wick && window.Wick.Tween && window.Wick.Tween.VALID_EASING_TYPES) || ["none", "in", "out", "in-out"];
+    const curEase = (activeTween && activeTween.easingType) || "none";
     const tabBtn = (id, label) => React.createElement("button", { type: "button", onClick: () => this.setState({ mode: id }), style: { flex: 1, padding: "7px 6px", fontSize: "13px", fontWeight: "700", border: "1px solid #191919", borderRadius: "4px", cursor: "pointer", backgroundColor: mode === id ? "#1EE39A" : "#4A4A4A", color: mode === id ? "#191919" : "#FFFFFF" } }, label);
+    const easeBtn = (val, label) => React.createElement("button", { type: "button", onClick: () => this.setEasingType(val), style: { flex: 1, padding: "6px 4px", fontSize: "11px", fontWeight: "800", border: "1px solid #191919", borderRadius: "4px", cursor: "pointer", backgroundColor: curEase === val ? "#1EE39A" : "#4A4A4A", color: curEase === val ? "#191919" : "#FFFFFF" } }, label);
     const posStyle = posX !== null && posY !== null ? { position: "fixed", left: posX + "px", top: posY + "px" } : { position: "absolute", bottom: "54px", right: "14px" };
     const hdr = React.createElement("div", { onMouseDown: this.startPanelDrag, onTouchStart: this.startPanelDrag, title: "Drag to move panel", style: { backgroundColor: "#3B3B3B", borderBottom: "3px solid #191919", padding: "9px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "move", touchAction: "none" } }, React.createElement("span", { style: { fontSize: "14px", fontWeight: "700", color: "#FFFFFF" } }, "⠿ Transform Pad"), React.createElement("button", { type: "button", onClick: this.toggleTweenKeyframe, style: { backgroundColor: activeTween ? "#1EE39A" : "#4F4F4F", color: activeTween ? "#191919" : "#FFFFFF", border: "1px solid #191919", borderRadius: "4px", padding: "4px 10px", fontSize: "12px", fontWeight: "700", cursor: "pointer" } }, activeTween ? "◆ Keyed" : "◇ + Tween"));
     const tabs = React.createElement("div", { style: { display: "flex", gap: "6px", marginBottom: "10px" } }, tabBtn("move", "Move"), tabBtn("rotate", "Rotate"), tabBtn("scale", "Scale"), tabBtn("pivot", "Pivot"));
-    const tw = activeTween ? React.createElement("div", { style: { marginTop: "10px", paddingTop: "9px", borderTop: "2px solid #191919", display: "flex", flexDirection: "column", gap: "8px" } }, React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" } }, React.createElement("span", { style: { fontSize: "13px", fontWeight: "700", color: "#FFFFFF" } }, "Easing Type"), React.createElement("select", { value: activeTween.easingType || "none", onChange: this.setEasing, style: { width: "155px", backgroundColor: "#4F4F4F", color: "#FFFFFF", border: "2px solid #191919", borderRadius: "4px", fontSize: "12px", padding: "4px 6px" } }, easingOptions.map(opt => React.createElement("option", { key: opt, value: opt }, opt)))), React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" } }, React.createElement("span", { style: { fontSize: "13px", fontWeight: "700", color: "#FFFFFF" } }, "Full Rotations"), React.createElement("input", { type: "number", value: activeTween.fullRotations || 0, onChange: this.setFullRotations, style: { width: "75px", backgroundColor: "#4F4F4F", color: "#FFFFFF", border: "2px solid #191919", borderRadius: "4px", fontSize: "12px", padding: "4px 6px" } }))) : null;
-    const body = React.createElement("div", { style: { padding: "12px" } }, tabs, this.renderPadSurface(sel), tw);
+    const twRow = activeTween ? React.createElement("div", { style: { display: "flex", gap: "5px", marginTop: "10px", paddingTop: "9px", borderTop: "2px solid #191919" } }, easeBtn("in-out", "In n Out"), easeBtn("in", "Ease In"), easeBtn("out", "Ease Out"), easeBtn("none", "None")) : null;
+    const body = React.createElement("div", { style: { padding: "12px" } }, tabs, this.renderPadSurface(sel), twRow);
     return React.createElement("div", { ref: this.panelRef, onMouseDown: (e) => e.stopPropagation(), onTouchStart: (e) => e.stopPropagation(), style: { ...posStyle, width: "336px", backgroundColor: "#303030", border: "3px solid #191919", borderRadius: "6px", zIndex: 900, color: "#FFFFFF", fontFamily: "Nunito Sans, sans-serif", userSelect: "none", overflow: "hidden" } }, hdr, body);
   }
 }
