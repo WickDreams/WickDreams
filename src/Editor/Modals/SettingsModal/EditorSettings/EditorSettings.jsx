@@ -48,6 +48,7 @@ class EditorSettings extends Component {
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
       mobileLayout: localStorage.getItem('wickAnimateMobileLayout') === 'true',
       hideClipBorders: localStorage.getItem('wickAnimateHideClipBorders') === 'true',
+      autoCleanRAM: localStorage.getItem('wickAnimateAutoCleanRAM') === 'true',
     }
   }
 
@@ -324,6 +325,42 @@ class EditorSettings extends Component {
                 localStorage.setItem('wickAnimateHideClipBorders', String(next));
                 if (this.props.project && this.props.project.view) this.props.project.view.render();
               }} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-auto-ram-checkbox"
+              label="Auto RAM & Cache Cleaner"
+              checked={this.state.autoCleanRAM}
+              onChange={() => {
+                const next = !this.state.autoCleanRAM;
+                this.setState({ autoCleanRAM: next });
+                localStorage.setItem('wickAnimateAutoCleanRAM', String(next));
+                if (next && window.wickCleanRAMAndCache) window.wickCleanRAMAndCache(false);
+              }} />
+          </div>
+          <div className="editor-settings-row">
+            <button
+              type="button"
+              onClick={() => {
+                const freed = window.wickCleanRAMAndCache ? window.wickCleanRAMAndCache(true) : 0;
+                if (window.editor && window.editor.toast) {
+                  window.editor.toast("Cleared RAM & Cache (" + freed + " unused objects freed)", "info");
+                }
+              }}
+              style={{
+                backgroundColor: "#1EE39A",
+                color: "#191919",
+                border: "none",
+                borderRadius: "4px",
+                padding: "6px 12px",
+                fontWeight: "700",
+                fontSize: "12px",
+                cursor: "pointer"
+              }}>
+              Clear RAM & Cache Now
+            </button>
           </div>
           
 

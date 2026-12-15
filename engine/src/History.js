@@ -96,7 +96,8 @@ Wick.History = class {
         this.lastHistoryPush = now;
 
         this._undoStack.push(stateObject);
-        this._undoStack = this._undoStack.slice(-64); // get the last 64 items in the undo stack
+        const maxUndo = (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateAutoCleanRAM") === "true") ? 16 : 64;
+        this._undoStack = this._undoStack.slice(-maxUndo);
     }
 
     /**

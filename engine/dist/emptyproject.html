@@ -14,7 +14,7 @@
         <!-- The Wick Engine build is injected here during the engine build step (see gulpfile.js) -->
         <script>
             /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.4.55.15";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.5.32.53";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -46350,7 +46350,8 @@ Wick.History = class {
     };
     this.lastHistoryPush = now;
     this._undoStack.push(stateObject);
-    this._undoStack = this._undoStack.slice(-64); // get the last 64 items in the undo stack
+    const maxUndo = typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateAutoCleanRAM") === "true" ? 16 : 64;
+    this._undoStack = this._undoStack.slice(-maxUndo);
   }
 
   /**

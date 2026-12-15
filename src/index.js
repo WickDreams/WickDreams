@@ -1,3 +1,36 @@
+
+window.wickCleanRAMAndCache = function(manual) {
+  let freed = 0;
+  const proj = window.project || (window.editor && window.editor.project);
+  if (proj && proj.history) {
+    if (manual) {
+      proj.history._redoStack = [];
+      if (Array.isArray(proj.history._undoStack) && proj.history._undoStack.length > 4) {
+        proj.history._undoStack = proj.history._undoStack.slice(-4);
+      }
+      proj.history._snapshots = {};
+    } else if (Array.isArray(proj.history._undoStack) && proj.history._undoStack.length > 16) {
+      proj.history._undoStack = proj.history._undoStack.slice(-16);
+    }
+  }
+  if (window.Wick && window.Wick.ObjectCache) {
+    const before = window.Wick.ObjectCache.getAllObjects().length;
+    window.Wick.ObjectCache.removeTemporaryObjects();
+    if (proj) window.Wick.ObjectCache.removeUnusedObjects(proj);
+    const after = window.Wick.ObjectCache.getAllObjects().length;
+    freed = Math.max(0, before - after);
+  }
+  if (window.caches && window.caches.keys) {
+    window.caches.keys().then(keys => keys.forEach(k => window.caches.delete(k))).catch(() => {});
+  }
+  return freed;
+};
+setInterval(() => {
+  if (window.localStorage && localStorage.getItem("wickAnimateAutoCleanRAM") === "true") {
+    window.wickCleanRAMAndCache(false);
+  }
+}, 45000);
+
 /*
  * Copyright 2020 WICKLETS LLC
  *
