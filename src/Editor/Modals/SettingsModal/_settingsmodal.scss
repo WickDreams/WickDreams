@@ -37,6 +37,9 @@
 .settings-modal-body {
     width: 100%;
     height: $settings-body-height;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 .settings-modal-container {

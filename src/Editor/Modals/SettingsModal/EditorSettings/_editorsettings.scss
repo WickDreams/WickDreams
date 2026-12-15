@@ -21,7 +21,8 @@
 
 .editor-settings-modal-body {
   width: 100%;
-  max-height: calc(80vh - 115px);
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding-right: 6px;
   padding-bottom: 16px;
