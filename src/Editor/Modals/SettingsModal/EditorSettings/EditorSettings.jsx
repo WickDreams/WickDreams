@@ -47,6 +47,7 @@ class EditorSettings extends Component {
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
       mobileLayout: localStorage.getItem('wickAnimateMobileLayout') === 'true',
+      hideClipBorders: localStorage.getItem('wickAnimateHideClipBorders') === 'true',
     }
   }
 
@@ -308,6 +309,20 @@ class EditorSettings extends Component {
                 localStorage.setItem('wickAnimateMobileLayout', String(next));
                 if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
                 setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
+              }} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-hide-clip-borders-checkbox"
+              label="Hide Clip Blue Borders"
+              checked={this.state.hideClipBorders}
+              onChange={() => {
+                const next = !this.state.hideClipBorders;
+                this.setState({ hideClipBorders: next });
+                localStorage.setItem('wickAnimateHideClipBorders', String(next));
+                if (this.props.project && this.props.project.view) this.props.project.view.render();
               }} />
           </div>
           

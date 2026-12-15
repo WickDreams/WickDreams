@@ -181,6 +181,9 @@ Wick.View.Clip = class extends Wick.View {
         var group = new this.paper.Group({insert:false});
         group.locked = true;
         group.data.wickType = 'clip_border_' + this.model.uuid;
+        if (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateHideClipBorders") === "true") {
+            return group;
+        }
 
         var bounds = this.bounds;
 

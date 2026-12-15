@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.4.52.23";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.4.55.15";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -65460,6 +65460,9 @@ Wick.View.Clip = class extends Wick.View {
     });
     group.locked = true;
     group.data.wickType = 'clip_border_' + this.model.uuid;
+    if (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateHideClipBorders") === "true") {
+      return group;
+    }
     var bounds = this.bounds;
 
     // Change border colors based on if the Clip caused an error
