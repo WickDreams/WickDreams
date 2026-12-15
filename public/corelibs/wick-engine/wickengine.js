@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.32.58";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.36.22";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -68569,8 +68569,9 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
    * @type {number}
    */
   get horizontalScrollSpace() {
-    const maxFrame = Math.max(this.model.activeTimeline.length, (this.model.activeTimeline.playheadPosition || 1) + 25);
-    return maxFrame * this.gridCellWidth * 3 + 500;
+    const tlLen = this.model.activeTimeline.length || 1;
+    const maxFrame = Math.max(tlLen + 20, 40);
+    return Math.max(this.gridCellWidth * 10, (maxFrame - 1) * this.gridCellWidth);
   }
 
   /**
@@ -68975,12 +68976,22 @@ Wick.GUIElement.ScrollbarGrabber = class extends Wick.GUIElement {
     }
     ctx.restore();
   }
+  onMouseDown(e) {
+    this._dragStartClientX = e.clientX;
+    this._dragStartClientY = e.clientY;
+    this._dragStartScrollX = this.project.scrollX;
+    this._dragStartScrollY = this.project.scrollY;
+  }
   onMouseDrag(e) {
     if (this.direction === 'horizontal') {
-      this.project.scrollX += e.movementX * this.scrollRatioX;
+      const dx = typeof this._dragStartClientX === "number" ? (e.clientX - this._dragStartClientX) * this.scrollRatioX : e.movementX * this.scrollRatioX;
+      const base = typeof this._dragStartScrollX === "number" ? this._dragStartScrollX : this.project.scrollX;
+      this.project.scrollX = Math.max(0, Math.min(this.project.horizontalScrollSpace, base + dx));
       const timeline = this.project.model.activeTimeline;
       if (timeline) {
-        const nextPos = Math.max(1, Math.round(this.project.scrollX / (this.gridCellWidth || 24)) + 1);
+        const maxPos = Math.max(timeline.length || 1, 20);
+        const ratio = this.project.horizontalScrollSpace > 0 ? Math.min(1, Math.max(0, this.project.scrollX / this.project.horizontalScrollSpace)) : 0;
+        const nextPos = Math.max(1, Math.round(1 + ratio * (maxPos - 1)));
         if (timeline.playheadPosition !== nextPos) {
           timeline.playheadPosition = nextPos;
           this.project.model.playAudioScrubSounds();
@@ -68988,7 +68999,9 @@ Wick.GUIElement.ScrollbarGrabber = class extends Wick.GUIElement {
         }
       }
     } else if (this.direction === 'vertical') {
-      this.project.scrollY += e.movementY * this.scrollRatioY;
+      const dy = typeof this._dragStartClientY === "number" ? (e.clientY - this._dragStartClientY) * this.scrollRatioY : e.movementY * this.scrollRatioY;
+      const baseY = typeof this._dragStartScrollY === "number" ? this._dragStartScrollY : this.project.scrollY;
+      this.project.scrollY = Math.max(0, Math.min(this.project.verticalScrollSpace, baseY + dy));
     }
   }
   get bounds() {
