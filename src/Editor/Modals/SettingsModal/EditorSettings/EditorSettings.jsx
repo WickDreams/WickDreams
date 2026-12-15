@@ -46,6 +46,7 @@ class EditorSettings extends Component {
       fillGapsMethod: localStorage.getItem('wickEditorFillGapsMethod') || 'auto_extend',
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
+      mobileLayout: localStorage.getItem('wickAnimateMobileLayout') === 'true',
     }
   }
 
@@ -292,6 +293,21 @@ class EditorSettings extends Component {
                 const next = !this.state.vectorTrim;
                 this.setState({ vectorTrim: next });
                 localStorage.setItem('wickAnimateVectorTrim', String(next));
+              }} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-mobile-layout-checkbox"
+              label="Mobile / Compact Layout"
+              checked={this.state.mobileLayout}
+              onChange={() => {
+                const next = !this.state.mobileLayout;
+                this.setState({ mobileLayout: next });
+                localStorage.setItem('wickAnimateMobileLayout', String(next));
+                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
+                setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
               }} />
           </div>
           

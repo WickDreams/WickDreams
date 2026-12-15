@@ -35,6 +35,7 @@ import MobileInspectorCheckbox from './MobileInspectorRow/MobileInspectorRowType
 import MobileInspectorColor from './MobileInspectorRow/MobileInspectorRowTypes/MobileInspectorColor';
 
 import MobileInspectorTabbedInterface from './MobileInpsectorTabbedInterface/MobileInspectorTabbedInterface';
+import InspectorFramePicker from '../../Inspector/InspectorFramePicker/InspectorFramePicker';
 
 import transformIcon from 'resources/mobile-inspector-icons/transform-icon.svg';
 import transformIconActive from 'resources/mobile-inspector-icons/transform-icon-active.svg';
@@ -632,6 +633,14 @@ class MobileInspector extends Component {
         {this.renderPosition()}
         {this.renderSize()}
         {this.renderScale()}
+        <MobileInspectorCheckbox
+          tooltip="Uniform"
+          checked={localStorage.getItem('wickAnimateUniformTransform') === 'true'}
+          onChange={() => {
+            const next = localStorage.getItem('wickAnimateUniformTransform') !== 'true';
+            localStorage.setItem('wickAnimateUniformTransform', String(next));
+            this.forceUpdate();
+          }} />
         <MobileInspectorShearSlider
           tooltip1="Rotation"
           icon1={rotateIcon}
@@ -829,6 +838,60 @@ class MobileInspector extends Component {
   renderAnimationSetting = () => {
     return (
       <div className="inspector-content">
+        <InspectorFramePicker
+          project={this.props.project}
+          isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
+          getActive={() => this.getSelectionAttribute('singleFrameNumber')}
+          onChange={(val) => {
+            const proj = this.props.project;
+            const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+            const obj = Array.isArray(sel) ? sel[0] : sel;
+            const frame = obj && obj.parentFrame;
+            const layer = (obj && obj.parentLayer) || (frame && frame.parent);
+            const playheadPos = proj && proj.activeTimeline && proj.activeTimeline.playheadPosition;
+            const clipIndex = frame && frame.clips ? frame.clips.indexOf(obj) : 0;
+            if (frame && typeof frame.cut === "function" && playheadPos && frame.start < playheadPos) {
+              frame.cut();
+              if (proj.view) proj.view.render();
+              const rightFrame = (layer && layer.frames && layer.frames.find(f => f.start === playheadPos)) || (layer && layer.activeFrame);
+              const newClip = (rightFrame && rightFrame.clips && rightFrame.clips[clipIndex >= 0 ? clipIndex : 0]) || (rightFrame && rightFrame.clips && rightFrame.clips[0]);
+              if (newClip) {
+                proj.selection.clear();
+                proj.selection.select(newClip);
+              }
+            }
+            this.setSelectionAttribute('animationType', 'single');
+            this.setSelectionAttribute('singleFrameNumber', val);
+          }} />
+        {(() => {
+          const proj = this.props.project || (window.editor && window.editor.project);
+          const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+          const obj = Array.isArray(sel) ? sel[0] : sel;
+          if (!obj || obj.classname !== "Clip") return null;
+          const currentLayer = obj.parentLayer;
+          const allLayers = (currentLayer && currentLayer.parent && currentLayer.parent.layers) || [];
+          const options = [{ label: "None", value: "" }].concat(
+            allLayers.filter(l => l !== currentLayer).map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
+          );
+          return (
+            <div className="mobile-inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 10px" }}>
+              <span style={{ color: "#ffffff", fontSize: "13px", fontWeight: "700", whiteSpace: "nowrap" }}>Layer Parent:</span>
+              <select
+                value={(currentLayer && currentLayer.parentLayerUUID) || ""}
+                onChange={(e) => {
+                  const targetUUID = e.target.value || null;
+                  if (currentLayer) {
+                    currentLayer.parentLayerUUID = targetUUID;
+                    if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                    this.forceUpdate();
+                  }
+                }}
+                style={{ flex: 1, backgroundColor: "#4F4F4F", color: "#FFFFFF", border: "2px solid #191919", borderRadius: "4px", padding: "4px 6px", fontSize: "12px" }}>
+                {options.map(opt => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+              </select>
+            </div>
+          );
+        })()}
         {this.renderAnimationType()}
       </div>
     );

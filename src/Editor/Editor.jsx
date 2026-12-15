@@ -1012,6 +1012,7 @@ class Editor extends EditorCore {
      * @returns {String} "large", "medium" or "small" depending on the width of the window.
      */
     getRenderSize = () => {
+        if (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateMobileLayout") === "true") return "small";
         if (window.innerWidth > 1200) {
             return "large";
         } else if (window.innerWidth > 800) {

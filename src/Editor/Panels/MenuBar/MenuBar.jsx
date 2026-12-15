@@ -211,6 +211,12 @@ class MenuBar extends Component {
 
         <div className="menu-bar-actions-container">
           <MenuBarButton
+            id="mobile-frame-navigator-btn"
+            text="frames"
+            action={() => this.setState({ showFrameNav: !this.state.showFrameNav, frameNavInput: String((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.playheadPosition) || 1) })}
+            color="frame"
+          />
+          <MenuBarButton
             text="save"
             action={this.props.exportProjectAsWickFile}
             color='save'
