@@ -838,6 +838,30 @@ class MobileInspector extends Component {
   renderAnimationSetting = () => {
     return (
       <div className="inspector-content">
+        <div className="mobile-inspector-item">
+          <ActionButton
+            color="inspectorgreen"
+            text="Save to Clip Library"
+            action={() => {
+              const proj = this.props.project || (window.editor && window.editor.project);
+              const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+              const clip = Array.isArray(sel) ? sel[0] : sel;
+              if (clip && clip.classname === "Clip") {
+                const cloned = clip.clone();
+                cloned.identifier = clip.identifier || "Clip";
+                window.Wick.ClipAsset.fromClip(cloned, proj, (clipAsset) => {
+                  proj.addAsset(clipAsset);
+                  if (typeof clipAsset.load === "function") {
+                    clipAsset.load(() => {
+                      if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                    });
+                  }
+                  if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                  if (window.editor && window.editor.toast) window.editor.toast("Saved \"" + cloned.identifier + "\" to Clip Library!", "info");
+                });
+              }
+            }} />
+        </div>
         <InspectorFramePicker
           project={this.props.project}
           isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
