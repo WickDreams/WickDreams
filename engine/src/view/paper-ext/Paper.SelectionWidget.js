@@ -322,6 +322,9 @@ class SelectionWidget {
         this._ghost.data.offset = new paper.Point(0, 0);
         this._ghost.data.scale = new paper.Point(1, 1);
         this._ghost.data.transform = new paper.Matrix();
+        this._liveOffset = new paper.Point(0, 0);
+        this._liveRotation = 0;
+        this._liveScale = new paper.Point(1, 1);
     }
 
     /**
@@ -470,6 +473,34 @@ class SelectionWidget {
             this._ghost.translate(unrotatedPivot.multiply(-1)).transform(this._ghost.data.transform).translate(unrotatedPivot);
             this._ghost.shear(this.boxShear, 0, this.pivot).rotate(this.boxRotation, this.pivot);
         }
+
+        if (this.currentTransformation === "translate" && this._ghost.data.offset) {
+            const step = this._ghost.data.offset.subtract(this._liveOffset);
+            if (step.x !== 0 || step.y !== 0) {
+                this.translateSelection(step);
+                this._getDescendantPaperItems().forEach(ci => { ci.position = ci.position.add(step); });
+                this._liveOffset = this._ghost.data.offset.clone();
+            }
+        } else if (this.currentTransformation === "rotate") {
+            const dAng = this._ghost.rotation - this._liveRotation;
+            if (dAng !== 0) {
+                const piv = this._truePivot;
+                this.rotateSelection(dAng, piv);
+                this._getDescendantPaperItems().forEach(ci => { ci.rotate(dAng, piv); });
+                this._liveRotation = this._ghost.rotation;
+            }
+        } else if (this.currentTransformation === "scale-corner" && this._ghost.data.scale) {
+            const sc = this._ghost.data.scale;
+            if (sc.x !== 0 && sc.y !== 0 && this._liveScale.x !== 0 && this._liveScale.y !== 0) {
+                const stepSc = new paper.Point(sc.x / this._liveScale.x, sc.y / this._liveScale.y);
+                if (stepSc.x !== 1 || stepSc.y !== 1) {
+                    const piv = this._truePivot;
+                    this.scaleSelection(stepSc, piv);
+                    this._getDescendantPaperItems().forEach(ci => { ci.scale(stepSc, piv); });
+                    this._liveScale = sc.clone();
+                }
+            }
+        }
     }
 
     /**
@@ -527,23 +558,26 @@ class SelectionWidget {
             if (this._itemsInSelection.length === 1 && this._itemsInSelection[0] instanceof paper.Group)
                 this._itemsInSelection[0].pivot = this._itemsInSelection[0].globalToLocal(this._newPivot);
         } else if (this.currentTransformation === 'translate') {
-            const delta = this._ghost.data.offset;
+            const delta = this._ghost.data.offset.subtract(this._liveOffset || new paper.Point(0, 0));
             const childItems = this._getDescendantPaperItems();
             this.translateSelection(delta);
             childItems.forEach(ci => { ci.position = ci.position.add(delta); });
         } else if (this.currentTransformation === 'rotate') {
-            const angle = this._ghost.rotation;
+            const totalAngle = this._ghost.rotation;
+            const remAngle = totalAngle - (this._liveRotation || 0);
             const piv = this._truePivot;
             const childItems = this._getDescendantPaperItems();
-            this.boxRotation += angle;
-            this.rotateSelection(angle, piv);
-            childItems.forEach(ci => { ci.rotate(angle, piv); });
+            this.boxRotation += totalAngle;
+            this.rotateSelection(remAngle, piv);
+            childItems.forEach(ci => { ci.rotate(remAngle, piv); });
         } else if (this.currentTransformation === 'scale-corner') {
             const sc = this._ghost.data.scale;
+            const liveSc = this._liveScale || new paper.Point(1, 1);
+            const remSc = new paper.Point(sc.x / liveSc.x, sc.y / liveSc.y);
             const piv = this._truePivot;
             const childItems = this._getDescendantPaperItems();
-            this.scaleSelection(sc, piv);
-            childItems.forEach(ci => { ci.scale(sc, piv); });
+            this.scaleSelection(remSc, piv);
+            childItems.forEach(ci => { ci.scale(remSc, piv); });
         } else {
             const tr = this._ghost.data.transform;
             const piv = this._truePivot;
