@@ -33,6 +33,7 @@ class MobileAssetLibrary extends Component {
 
     this.state = {
       filterText: '',
+      clipsOnly: false,
     }
   }
 
@@ -53,7 +54,7 @@ class MobileAssetLibrary extends Component {
   filterArray = (array) => {
     let filterText = this.state.filterText.toLowerCase();
     return array.filter( item => {
-        return !item.isGifImage && item.name.toLowerCase().includes(filterText);
+        return !item.isGifImage && (!this.state.clipsOnly || item.classname === "ClipAsset") && item.name.toLowerCase().includes(filterText);
     });
   }
 
@@ -129,6 +130,15 @@ class MobileAssetLibrary extends Component {
             iconClassName="mobile-asset-library-icon"
             text="Upload"
             tooltip="Upload" />
+        </div>
+        <div className="mobile-btn-asset-clips" style={{ marginTop: "6px" }}>
+          <ActionButton
+            color={this.state.clipsOnly ? "inspectorgreen" : "gray"}
+            textColor="white"
+            id="button-asset-clips-library"
+            text={this.state.clipsOnly ? "Showing: Clips Only" : "Filter: Clips Library"}
+            tooltip="Filter: Clips Library"
+            action={() => this.setState({ clipsOnly: !this.state.clipsOnly })} />
         </div>
       </div>
     )
