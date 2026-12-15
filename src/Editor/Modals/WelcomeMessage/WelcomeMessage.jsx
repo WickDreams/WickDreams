@@ -41,6 +41,7 @@ class WelcomeModal extends Component {
       "Layer Parenting",
       "Clip Library",
       "Lots of fixed problems",
+      "Autohiding Inspector",
     ] // No More than 100
 
     /*let t1 = ["Guy de Bree", "Dimp", "Hyun's Dojo"]
