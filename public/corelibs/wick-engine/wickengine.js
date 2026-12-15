@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.4.50.34";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.4.52.23";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -62988,6 +62988,7 @@ class SelectionWidget {
       if (step.x !== 0 || step.y !== 0) {
         this.translateSelection(step);
         if (this.item) this.item.position = this.item.position.add(step);
+        if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
         this._getDescendantPaperItems().forEach(ci => {
           ci.position = ci.position.add(step);
         });
@@ -62999,6 +63000,7 @@ class SelectionWidget {
         const piv = this._truePivot;
         this.rotateSelection(dAng, piv);
         if (this.item) this.item.rotate(dAng, piv);
+        if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
         this._getDescendantPaperItems().forEach(ci => {
           ci.rotate(dAng, piv);
         });
@@ -63012,6 +63014,7 @@ class SelectionWidget {
           const piv = this._truePivot;
           this.scaleSelection(stepSc, piv);
           if (this.item) this.item.scale(stepSc, piv);
+          if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
           this._getDescendantPaperItems().forEach(ci => {
             ci.scale(stepSc, piv);
           });
