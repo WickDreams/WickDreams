@@ -109,6 +109,24 @@ class EditorSettings extends Component {
 
     return (
       <div className="editor-settings-modal-body">
+        <div className="editor-settings-group">
+          <div className="editor-settings-group-title">Layout</div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-mobile-layout-checkbox"
+              label="Mobile / Compact Layout"
+              checked={this.state.mobileLayout}
+              onChange={() => {
+                const next = !this.state.mobileLayout;
+                this.setState({ mobileLayout: next });
+                localStorage.setItem('wickAnimateMobileLayout', String(next));
+                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
+                setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
+              }} />
+          </div>
+        </div>
 
         <div className="editor-settings-group">
           <label htmlFor="clipboard-mode" className="editor-settings-group-title">Clipboard</label>
@@ -298,21 +316,7 @@ class EditorSettings extends Component {
                 localStorage.setItem('wickAnimateVectorTrim', String(next));
               }} />
           </div>
-          <div className="editor-settings-row">
-            <WickInput
-              className="editor-settings-checkbox"
-              type="checkbox"
-              id="editor-settings-mobile-layout-checkbox"
-              label="Mobile / Compact Layout"
-              checked={this.state.mobileLayout}
-              onChange={() => {
-                const next = !this.state.mobileLayout;
-                this.setState({ mobileLayout: next });
-                localStorage.setItem('wickAnimateMobileLayout', String(next));
-                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
-                setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
-              }} />
-          </div>
+          
           <div className="editor-settings-row">
             <WickInput
               className="editor-settings-checkbox"
