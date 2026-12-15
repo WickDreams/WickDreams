@@ -520,9 +520,13 @@ class Inspector extends Component {
             if (clipObj && clipObj.view) {
               if (typeof clipObj.view.render === "function") clipObj.view.render();
               if (typeof clipObj.view.fetchSVGs === "function") {
-                const svgs = clipObj.view.fetchSVGs();
-                if (svgs && svgs.length > 0 && svgs[0][0]) {
+                const svgs = clipObj.view.fetchSVGs().filter(Boolean);
+                if (svgs.length > 0 && svgs[0][0]) {
                   asset._previewThumbSrc = svgs[0][0];
+                } else if (clipObj.view.group) {
+                  const b = clipObj.view.group.bounds;
+                  const svg = "<svg version=\"1.1\" xmlns=\"http://w3.org\" viewBox=\"" + b.x + " " + b.y + " " + Math.max(1, b.width || 100) + " " + Math.max(1, b.height || 100) + "\">" + clipObj.view.group.exportSVG({ asString: true }) + "</svg>";
+                  asset._previewThumbSrc = "data:image/svg+xml;base64," + window.btoa(unescape(encodeURIComponent(svg)));
                 }
               }
             }
