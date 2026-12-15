@@ -20,6 +20,7 @@
 import React, { Component } from 'react';
 
 import './_editorsettings.scss';
+import 'Editor/Panels/Inspector/InspectorFramePicker/_inspectorframepicker.scss';
 import WickInput from 'Editor/Util/WickInput/WickInput';
 
 import iconBackwards from 'resources/timeline-icons/backwards.svg';
@@ -341,26 +342,17 @@ class EditorSettings extends Component {
               }} />
           </div>
           <div className="editor-settings-row">
-            <button
+            <WickInput
               type="button"
+              className="wick-frame-picker-switch"
               onClick={() => {
                 const freed = window.wickCleanRAMAndCache ? window.wickCleanRAMAndCache(true) : 0;
                 if (window.editor && window.editor.toast) {
                   window.editor.toast("Cleared RAM & Cache (" + freed + " unused objects freed)", "info");
                 }
-              }}
-              style={{
-                backgroundColor: "#1EE39A",
-                color: "#191919",
-                border: "none",
-                borderRadius: "4px",
-                padding: "6px 12px",
-                fontWeight: "700",
-                fontSize: "12px",
-                cursor: "pointer"
               }}>
               Clear RAM & Cache Now
-            </button>
+            </WickInput>
           </div>
           
 
