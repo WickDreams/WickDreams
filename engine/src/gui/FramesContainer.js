@@ -95,8 +95,12 @@ Wick.GUIElement.FramesContainer = class extends Wick.GUIElement {
             return false;
         });
 
+        const cellW = this.gridCellWidth || 24;
+        const minCol = Math.floor(this.project.scrollX / cellW) - 1;
+        const maxCol = Math.ceil((this.project.scrollX + this.canvas.width) / cellW) + 1;
         frames.forEach(frame => {
-            if(draggingFrames.indexOf(frame) !== -1) return;
+            if (draggingFrames.indexOf(frame) !== -1) return;
+            if (frame.end < minCol || frame.start > maxCol) return;
             this._drawFrame(frame, true);
         });
 

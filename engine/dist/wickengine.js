@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.17.11";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.21.39";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -67399,8 +67399,12 @@ Wick.GUIElement.FramesContainer = class extends Wick.GUIElement {
       }
       return false;
     });
+    const cellW = this.gridCellWidth || 24;
+    const minCol = Math.floor(this.project.scrollX / cellW) - 1;
+    const maxCol = Math.ceil((this.project.scrollX + this.canvas.width) / cellW) + 1;
     frames.forEach(frame => {
       if (draggingFrames.indexOf(frame) !== -1) return;
+      if (frame.end < minCol || frame.start > maxCol) return;
       this._drawFrame(frame, true);
     });
 
@@ -68785,9 +68789,11 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
         rawX *= 32;
         rawY *= 32;
       }
-      var speed = 1.35;
+      var speed = 3.5;
       var dx = (e.shiftKey && rawX === 0 ? rawY : rawX) * speed;
       var dy = (e.shiftKey && rawX === 0 ? 0 : rawY) * speed;
+      if (dx !== 0 && Math.abs(dx) < 48) dx = Math.sign(dx) * 48;
+      if (dy !== 0 && Math.abs(dy) < 36) dy = Math.sign(dy) * 36;
       this.scrollX += dx;
       this.scrollY += dy;
       if (!this._wheelDrawQueued) {

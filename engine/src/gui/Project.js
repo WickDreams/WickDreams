@@ -494,9 +494,11 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
             var rawX = typeof oe.deltaX === "number" ? oe.deltaX : (e.deltaX * (e.deltaFactor || 32));
             var rawY = typeof oe.deltaY === "number" ? oe.deltaY : (-e.deltaY * (e.deltaFactor || 32));
             if (oe.deltaMode === 1) { rawX *= 32; rawY *= 32; }
-            var speed = 1.35;
+            var speed = 3.5;
             var dx = (e.shiftKey && rawX === 0 ? rawY : rawX) * speed;
             var dy = (e.shiftKey && rawX === 0 ? 0 : rawY) * speed;
+            if (dx !== 0 && Math.abs(dx) < 48) dx = Math.sign(dx) * 48;
+            if (dy !== 0 && Math.abs(dy) < 36) dy = Math.sign(dy) * 36;
             this.scrollX += dx;
             this.scrollY += dy;
             if (!this._wheelDrawQueued) {
