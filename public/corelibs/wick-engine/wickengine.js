@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.39.24";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.42.7";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -68793,6 +68793,21 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
       if (dy !== 0 && Math.abs(dy) < 36) dy = Math.sign(dy) * 36;
       this.scrollX += dx;
       this.scrollY += dy;
+      if (dx !== 0) {
+        const timeline = this.model && this.model.activeTimeline;
+        if (timeline) {
+          const cellW = this.gridCellWidth || 24;
+          const viewW = Math.max(cellW, (this._canvas ? this._canvas.width : 800) - (Wick.GUIElement.LAYERS_CONTAINER_WIDTH || 175));
+          const ratio = this.horizontalScrollSpace > 0 ? Math.min(1, Math.max(0, this.scrollX / this.horizontalScrollSpace)) : 0;
+          const visibleCols = Math.max(0, Math.floor(viewW / cellW) - 1);
+          const nextPos = Math.max(1, Math.round(this.scrollX / cellW) + 1 + Math.round(ratio * visibleCols));
+          if (timeline.playheadPosition !== nextPos) {
+            timeline.playheadPosition = nextPos;
+            if (this.model && this.model.playAudioScrubSounds) this.model.playAudioScrubSounds();
+            this._onProjectSoftModified();
+          }
+        }
+      }
       if (!this._wheelDrawQueued) {
         this._wheelDrawQueued = true;
         requestAnimationFrame(() => {
