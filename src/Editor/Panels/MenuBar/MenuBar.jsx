@@ -69,7 +69,87 @@ class MenuBar extends Component {
             color="save"
             action={() => this.setState({ showFrameNav: !this.state.showFrameNav })}
           />
-          {this.state.showFrameNav && (
+          
+
+          
+          </div>
+
+        <div className="menu-bar-project-name" role="button" onClick={() => this.props.openModal("SimpleProjectSettings")}>
+          {this.props.projectName}
+        </div>
+
+        <div className="menu-bar-actions-container">
+
+          <MenuBarButton
+            text="new"
+            action={this.props.openNewProjectConfirmation}
+          />
+
+          <MenuBarButton
+            text="open"
+            action={this.props.openProjectFileDialog}
+            useClickEvent={true}
+          />
+
+          <MenuBarButton
+            text="export"
+            action={() => {this.props.exporting ? this.props.openExportMedia() : this.props.openExportOptions()}}
+          />
+
+          <MenuBarButton
+            text="save"
+            action={this.props.exportProjectAsWickFile}
+            color='save'
+          />
+          
+          <MenuBarIconButton
+            icon="gear"
+            action={() => this.props.openModal('SettingsModal')}
+            tooltip="Editor Settings"
+            tooltipPlace="left"
+            id="editor-settings-button" />
+        </div>
+      </div>
+    )
+  }
+  
+  renderMobile = () => {
+    return (
+      <div className="docked-pane menu-bar">
+        <MenuBarIconButton icon="hamburger" action={() => this.props.openModal('MobileMenuModal')}/>
+
+        <MenuBarSupportButton
+          icon="redheart"
+          id="support-us-button"
+          action={() => window.open("https://discord.gg/5esxxWxd7Z")}
+        />
+        
+        <div role="button" onClick={() => this.props.openModal("SimpleProjectSettings")} className="menu-bar-project-name-mobile">
+          {this.props.projectName}
+        </div>
+
+        <div className="menu-bar-actions-container">
+          <MenuBarButton
+            id="mobile-frame-navigator-btn"
+            text="frames"
+            action={() => this.setState({ showFrameNav: !this.state.showFrameNav, frameNavInput: String((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.playheadPosition) || 1) })}
+            color="frame"
+          />
+          <MenuBarButton
+            text="save"
+            action={this.props.exportProjectAsWickFile}
+            color='save'
+          />
+        </div>
+      </div>
+    );
+  }
+
+  render() {
+    return (
+      <>
+        {this.props.renderSize === "small" ? this.renderMobile() : this.renderDesktop()}
+        {this.state.showFrameNav && (
             <div
               onClick={() => this.setState({ showFrameNav: false })}
               style={{
@@ -151,89 +231,7 @@ class MenuBar extends Component {
               </form>
             </div>
           )}
-
-          
-          </div>
-
-        <div className="menu-bar-project-name" role="button" onClick={() => this.props.openModal("SimpleProjectSettings")}>
-          {this.props.projectName}
-        </div>
-
-        <div className="menu-bar-actions-container">
-
-          <MenuBarButton
-            text="new"
-            action={this.props.openNewProjectConfirmation}
-          />
-
-          <MenuBarButton
-            text="open"
-            action={this.props.openProjectFileDialog}
-            useClickEvent={true}
-          />
-
-          <MenuBarButton
-            text="export"
-            action={() => {this.props.exporting ? this.props.openExportMedia() : this.props.openExportOptions()}}
-          />
-
-          <MenuBarButton
-            text="save"
-            action={this.props.exportProjectAsWickFile}
-            color='save'
-          />
-          
-          <MenuBarIconButton
-            icon="gear"
-            action={() => this.props.openModal('SettingsModal')}
-            tooltip="Editor Settings"
-            tooltipPlace="left"
-            id="editor-settings-button" />
-        </div>
-      </div>
-    )
-  }
-  
-  renderMobile = () => {
-    return (
-      <div className="docked-pane menu-bar">
-        <MenuBarIconButton icon="hamburger" action={() => this.props.openModal('MobileMenuModal')}/>
-
-        <MenuBarSupportButton
-          icon="redheart"
-          id="support-us-button"
-          action={() => window.open("https://discord.gg/5esxxWxd7Z")}
-        />
-        
-        <div role="button" onClick={() => this.props.openModal("SimpleProjectSettings")} className="menu-bar-project-name-mobile">
-          {this.props.projectName}
-        </div>
-
-        <div className="menu-bar-actions-container">
-          <MenuBarButton
-            id="mobile-frame-navigator-btn"
-            text="frames"
-            action={() => this.setState({ showFrameNav: !this.state.showFrameNav, frameNavInput: String((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.playheadPosition) || 1) })}
-            color="frame"
-          />
-          <MenuBarButton
-            text="save"
-            action={this.props.exportProjectAsWickFile}
-            color='save'
-          />
-        </div>
-      </div>
+      </>
     );
   }
-
-  render() {
-    if (this.props.renderSize === "small") {
-      return this.renderMobile();
-    }
-    else {
-      return this.renderDesktop();
-    }
-  }
 }
-
-export default MenuBar
