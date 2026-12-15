@@ -892,6 +892,9 @@ class Editor extends EditorCore {
      */
     projectDidChange = (options) => {
         if (!options) options = {};
+        if (this.state.inspectorCollapsed && this.project && this.project.selection && this.project.selection.selectionType === "clip") {
+            this.setState({ inspectorCollapsed: false }, () => window.dispatchEvent(new Event("resize")));
+        }
 
         if (!options.actionName) { options.name = "Unknown Action" };
 
