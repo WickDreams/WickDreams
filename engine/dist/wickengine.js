@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.4.47.12";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.4.50.34";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -62806,6 +62806,7 @@ class SelectionWidget {
     if (item.data.handleType === 'pivot') {
       this.currentTransformation = 'move-pivot';
       this._newPivot = this.pivot;
+      this._initialPivotPos = item.position.clone();
       this._ghost.remove();
     } else if (item.data.handleType === 'rotation') {
       this.currentTransformation = 'rotate';
@@ -62873,7 +62874,8 @@ class SelectionWidget {
     let unrotatedPivot = this._truePivot;
     this._truePivot = this._shearPoint(this._truePivot, this.boxShear, 0, this.pivot).rotate(this.boxRotation, this.pivot);
     if (this.currentTransformation === 'move-pivot') {
-      item.matrix.reset();
+      const basePivotPos = this._initialPivotPos || this.pivot;
+      item.position = basePivotPos;
       var initialDelta = e.point.subtract(this._initialPoint);
       if (modifiers.constrain) {
         var direction = new paper.Point({
@@ -62903,8 +62905,8 @@ class SelectionWidget {
           }
         }
       }
-      item.translate(initialDelta);
-      this._newPivot = item.position;
+      item.position = basePivotPos.add(initialDelta);
+      this._newPivot = item.position.clone();
     } else if (this.currentTransformation === 'translate') {
       this._ghost.matrix.reset();
       var initialDelta = e.point.subtract(this._initialPoint);
