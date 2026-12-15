@@ -79,7 +79,8 @@ Wick.GUIElement.ScrollbarGrabber = class extends Wick.GUIElement {
                 const nextPos = Math.max(1, Math.round(this.project.scrollX / cellW) + 1 + Math.round(ratio * visibleCols));
                 if (timeline.playheadPosition !== nextPos) {
                     timeline.playheadPosition = nextPos;
-                    if (this.model && this.model.playAudioScrubSounds) this.model.playAudioScrubSounds();
+                    const projModel = this.project.model || this.model;
+                    if (projModel && projModel.playAudioScrubSounds) projModel.playAudioScrubSounds();
                     this.projectWasSoftModified();
                 }
             }

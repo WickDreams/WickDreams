@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.42.7";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.45.11";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -69011,7 +69011,8 @@ Wick.GUIElement.ScrollbarGrabber = class extends Wick.GUIElement {
         const nextPos = Math.max(1, Math.round(this.project.scrollX / cellW) + 1 + Math.round(ratio * visibleCols));
         if (timeline.playheadPosition !== nextPos) {
           timeline.playheadPosition = nextPos;
-          if (this.model && this.model.playAudioScrubSounds) this.model.playAudioScrubSounds();
+          const projModel = this.project.model || this.model;
+          if (projModel && projModel.playAudioScrubSounds) projModel.playAudioScrubSounds();
           this.projectWasSoftModified();
         }
       }
