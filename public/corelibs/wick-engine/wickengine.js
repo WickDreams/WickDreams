@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.36.22";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.39.24";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -68987,14 +68987,16 @@ Wick.GUIElement.ScrollbarGrabber = class extends Wick.GUIElement {
       const dx = typeof this._dragStartClientX === "number" ? (e.clientX - this._dragStartClientX) * this.scrollRatioX : e.movementX * this.scrollRatioX;
       const base = typeof this._dragStartScrollX === "number" ? this._dragStartScrollX : this.project.scrollX;
       this.project.scrollX = Math.max(0, Math.min(this.project.horizontalScrollSpace, base + dx));
-      const timeline = this.project.model.activeTimeline;
+      const timeline = this.model && this.model.activeTimeline || this.project.model && this.project.model.activeTimeline;
       if (timeline) {
-        const maxPos = Math.max(timeline.length || 1, 20);
+        const cellW = this.gridCellWidth || 24;
+        const viewW = Math.max(cellW, (this.canvas ? this.canvas.width : 800) - (Wick.GUIElement.LAYERS_CONTAINER_WIDTH || 175));
         const ratio = this.project.horizontalScrollSpace > 0 ? Math.min(1, Math.max(0, this.project.scrollX / this.project.horizontalScrollSpace)) : 0;
-        const nextPos = Math.max(1, Math.round(1 + ratio * (maxPos - 1)));
+        const visibleCols = Math.max(0, Math.floor(viewW / cellW) - 1);
+        const nextPos = Math.max(1, Math.round(this.project.scrollX / cellW) + 1 + Math.round(ratio * visibleCols));
         if (timeline.playheadPosition !== nextPos) {
           timeline.playheadPosition = nextPos;
-          this.project.model.playAudioScrubSounds();
+          if (this.model && this.model.playAudioScrubSounds) this.model.playAudioScrubSounds();
           this.projectWasSoftModified();
         }
       }
