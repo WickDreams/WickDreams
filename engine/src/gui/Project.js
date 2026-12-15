@@ -490,11 +490,18 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
                 }));
                 return;
             }
-            var dx = e.deltaX * e.deltaFactor * 0.5;
-            var dy = e.deltaY * e.deltaFactor * 0.5;
+            var speed = 1.8;
+            var dx = (e.shiftKey && e.deltaX === 0 ? -e.deltaY : e.deltaX) * e.deltaFactor * speed;
+            var dy = (e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY) * e.deltaFactor * speed;
             this.scrollX += dx;
             this.scrollY -= dy;
-            this.draw();
+            if (!this._wheelDrawQueued) {
+                this._wheelDrawQueued = true;
+                requestAnimationFrame(() => {
+                    this._wheelDrawQueued = false;
+                    this.draw();
+                });
+            }
         }
     }
 
