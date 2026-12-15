@@ -478,6 +478,7 @@ class SelectionWidget {
             const step = this._ghost.data.offset.subtract(this._liveOffset);
             if (step.x !== 0 || step.y !== 0) {
                 this.translateSelection(step);
+                if (this.item) this.item.position = this.item.position.add(step);
                 this._getDescendantPaperItems().forEach(ci => { ci.position = ci.position.add(step); });
                 this._liveOffset = this._ghost.data.offset.clone();
             }
@@ -486,6 +487,7 @@ class SelectionWidget {
             if (dAng !== 0) {
                 const piv = this._truePivot;
                 this.rotateSelection(dAng, piv);
+                if (this.item) this.item.rotate(dAng, piv);
                 this._getDescendantPaperItems().forEach(ci => { ci.rotate(dAng, piv); });
                 this._liveRotation = this._ghost.rotation;
             }
@@ -496,6 +498,7 @@ class SelectionWidget {
                 if (stepSc.x !== 1 || stepSc.y !== 1) {
                     const piv = this._truePivot;
                     this.scaleSelection(stepSc, piv);
+                    if (this.item) this.item.scale(stepSc, piv);
                     this._getDescendantPaperItems().forEach(ci => { ci.scale(stepSc, piv); });
                     this._liveScale = sc.clone();
                 }
