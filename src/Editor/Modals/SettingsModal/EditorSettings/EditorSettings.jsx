@@ -109,6 +109,19 @@ class EditorSettings extends Component {
 
     return (
       <div className="editor-settings-modal-body">
+        <div className="editor-settings-row">
+            <WickInput
+              type="button"
+              className="wick-frame-picker-switch"
+              onClick={() => {
+                const freed = window.wickCleanRAMAndCache ? window.wickCleanRAMAndCache(true) : 0;
+                if (window.editor && window.editor.toast) {
+                  window.editor.toast("Cleared RAM & Cache (" + freed + " unused objects freed)", "info");
+                }
+              }}>
+              Clear RAM & Cache Now
+            </WickInput>
+          </div>
         <div className="editor-settings-group">
           <div className="editor-settings-group-title">Layout</div>
           <div className="editor-settings-row">
@@ -345,19 +358,7 @@ class EditorSettings extends Component {
                 if (next && window.wickCleanRAMAndCache) window.wickCleanRAMAndCache(false);
               }} />
           </div>
-          <div className="editor-settings-row">
-            <WickInput
-              type="button"
-              className="wick-frame-picker-switch"
-              onClick={() => {
-                const freed = window.wickCleanRAMAndCache ? window.wickCleanRAMAndCache(true) : 0;
-                if (window.editor && window.editor.toast) {
-                  window.editor.toast("Cleared RAM & Cache (" + freed + " unused objects freed)", "info");
-                }
-              }}>
-              Clear RAM & Cache Now
-            </WickInput>
-          </div>
+          
           
 
 
