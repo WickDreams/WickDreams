@@ -183,6 +183,7 @@ class Editor extends EditorCore {
             codeError: null,
             popoutOutlinerSize: 250,
             outlinerPoppedOut: false,
+            assetLibraryPoppedOut: false,
             inspectorCollapsed: false,
             inspectorSize: 250,
             timelineSize: 175,
@@ -1242,6 +1243,32 @@ class Editor extends EditorCore {
                                         const canvasEl = (
                                             <ReflexElement key="canvas-pane">
                                                 <ReflexContainer windowResizeAware={true} orientation="vertical">
+                                                    {!(renderSize === "small") && window.enableAssetLibrary && this.state.assetLibraryPoppedOut &&
+                                                        <ReflexElement
+                                                            size={250}
+                                                            maxSize={300} minSize={200}
+                                                            onResize={this.resizeProps.onResize}
+                                                            onStopResize={this.resizeProps.onStopAssetLibraryResize}>
+                                                            <DockedPanel showOverlay={this.state.previewPlaying}>
+                                                                <AssetLibrary
+                                                            projectData={this.state.project}
+                                                            assets={this.project.getAssets()}
+                                                            openModal={this.openModal}
+                                                            openImportAssetFileDialog={this.openImportAssetFileDialog}
+                                                            selectObjects={this.selectObjects}
+                                                            clearSelection={this.clearSelection}
+                                                            isObjectSelected={this.isObjectSelected}
+                                                            createAssets={this.createAssets}
+                                                            importProjectAsWickFile={this.importProjectAsWickFile}
+                                                            createImageFromAsset={this.createImageFromAsset}
+                                                            toast={this.toast}
+                                                            deleteSelectedObjects={this.deleteSelectedObjects}
+                                                            addSoundToActiveFrame={this.addSoundToActiveFrame}
+                                                        />
+                                                            </DockedPanel>
+                                                        </ReflexElement>}
+                                                    {!(renderSize === "small") && window.enableAssetLibrary && this.state.assetLibraryPoppedOut && <ReflexSplitter {...this.resizeProps} />}
+
                                                     {/*Canvas*/}
                                                     <ReflexElement {...this.resizeProps}>
                                                         <DockedPanel>
@@ -1286,6 +1313,21 @@ class Editor extends EditorCore {
                                                                     expanded={this.state.outlinerPoppedOut}
                                                                     toggleOutliner={this.toggleOutliner}
                                                                  /></>)}
+                                                            {!(renderSize === "small") && window.enableAssetLibrary && (
+                                                                <div className="asset-library-expand-button-container">
+                                                                    <ActionButton
+                                                                        color="tool"
+                                                                        isActive={() => false}
+                                                                        id="asset-library-toggle"
+                                                                        tooltip={this.state.assetLibraryPoppedOut ? "Hide Asset Library" : "Show Asset Library"}
+                                                                        action={() => this.setState({ assetLibraryPoppedOut: !this.state.assetLibraryPoppedOut }, () => window.dispatchEvent(new Event("resize")))}
+                                                                        tooltipPlace="right"
+                                                                        icon="outliner"
+                                                                        className="asset-library-expand-button"
+                                                                        iconClassName={classNames("outliner-toggle-icon", { "outliner-expand-button-closed": this.state.assetLibraryPoppedOut })}
+                                                                    />
+                                                                </div>
+                                                            )}
                                                         </DockedPanel>
                                                     </ReflexElement>
 
@@ -1459,35 +1501,6 @@ class Editor extends EditorCore {
                                                     />
                                                 </DockedPanel>
                                             </ReflexElement>}
-
-
-
-                                            {window.enableAssetLibrary && <ReflexSplitter {...this.resizeProps} />}
-                                            {/* Asset Library */}
-                                            {window.enableAssetLibrary &&
-                                                <ReflexElement
-                                                    minSize={100}
-                                                    size={300}
-                                                    onResize={this.resizeProps.onResize}
-                                                    onStopResize={this.resizeProps.onStopAssetLibraryResize}>
-                                                    <DockedPanel showOverlay={this.state.previewPlaying}>
-                                                        <AssetLibrary
-                                                            projectData={this.state.project}
-                                                            assets={this.project.getAssets()}
-                                                            openModal={this.openModal}
-                                                            openImportAssetFileDialog={this.openImportAssetFileDialog}
-                                                            selectObjects={this.selectObjects}
-                                                            clearSelection={this.clearSelection}
-                                                            isObjectSelected={this.isObjectSelected}
-                                                            createAssets={this.createAssets}
-                                                            importProjectAsWickFile={this.importProjectAsWickFile}
-                                                            createImageFromAsset={this.createImageFromAsset}
-                                                            toast={this.toast}
-                                                            deleteSelectedObjects={this.deleteSelectedObjects}
-                                                            addSoundToActiveFrame={this.addSoundToActiveFrame}
-                                                        />
-                                                    </DockedPanel>
-                                                </ReflexElement>}
                                         </ReflexContainer>
                                     </ReflexElement>
                                 }
