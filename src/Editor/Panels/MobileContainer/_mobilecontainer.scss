@@ -18,3 +18,25 @@
         -webkit-overflow-scrolling: touch;
     }
 }
+
+.mobile-brush-panel .inspector-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.mobile-brush-panel button,
+.mobile-brush-panel .inspector-button,
+.mobile-brush-panel .brush-preset-button {
+    width: 48px !important;
+    height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+}
+
+.mobile-brush-panel img,
+.mobile-brush-panel svg {
+    max-width: 32px !important;
+    max-height: 32px !important;
+}
