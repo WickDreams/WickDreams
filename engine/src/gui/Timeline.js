@@ -49,8 +49,9 @@ Wick.GUIElement.Timeline = class extends Wick.GUIElement {
 
         var ctx = this.ctx;
 
+        const sbH = Wick.GUIElement.SCROLLBAR_SIZE;
         ctx.save();
-        ctx.translate(0, Wick.GUIElement.BREADCRUMBS_HEIGHT);
+        ctx.translate(0, Wick.GUIElement.BREADCRUMBS_HEIGHT + sbH);
             ctx.save();
             ctx.translate(0, Wick.GUIElement.NUMBER_LINE_HEIGHT);
                 // Frames
@@ -82,16 +83,17 @@ Wick.GUIElement.Timeline = class extends Wick.GUIElement {
             this.actionButtonsContainer.draw();
         ctx.restore();
 
-        // Scrollbars
+        // Top Horizontal Scrollbar (above Number Line & Layers)
         ctx.save();
-        ctx.translate(Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.BREADCRUMBS_HEIGHT + Wick.GUIElement.NUMBER_LINE_HEIGHT);
-            ctx.save();
-            ctx.translate(0, this.canvas.height - this.currentTranslation.y - Wick.GUIElement.SCROLLBAR_SIZE);
-                this.horizontalScrollbar.draw();
-            ctx.restore();
+        ctx.translate(Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.BREADCRUMBS_HEIGHT);
+            this.horizontalScrollbar.draw();
+        ctx.restore();
 
+        // Vertical Scrollbar
+        ctx.save();
+        ctx.translate(Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.BREADCRUMBS_HEIGHT + sbH + Wick.GUIElement.NUMBER_LINE_HEIGHT);
             ctx.save();
-            ctx.translate(this.canvas.width - this.currentTranslation.x - Wick.GUIElement.SCROLLBAR_SIZE, 0);
+            ctx.translate(this.canvas.width - this.currentTranslation.x - sbH, 0);
                 this.verticalScrollbar.draw();
             ctx.restore();
         ctx.restore();
