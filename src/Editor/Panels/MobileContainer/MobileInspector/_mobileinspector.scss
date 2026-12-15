@@ -140,3 +140,21 @@ $inspector-transition-duration: 0.2s;
   color: #666666;
   margin-right: 8px;
 }
+/* Always enable vertical scrolling in Mobile / Compact Inspector at any panel height */
+.mobile-inspector {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.mobile-inspector .inspector-body,
+.mobile-inspector .mobile-inspector-body,
+.mobile-inspector .inspector-content,
+.mobile-inspector .mobile-tabbed-interface-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 16px;
+}
