@@ -509,48 +509,6 @@ class Inspector extends Component {
           src={this.getSelectionAttribute('src')}
           id="inspector-sound-preview" />
       );
-    } else if (selectionType === 'clipasset') {
-      const proj = this.props.project || (window.editor && window.editor.project);
-      const sel = proj && proj.selection && proj.selection.getSelectedObjects();
-      const asset = Array.isArray(sel) ? sel[0] : sel;
-      if (asset && !asset._previewThumbSrc && !asset._loadingThumb) {
-        asset._loadingThumb = true;
-        const setThumbFromClip = (clipObj) => {
-          try {
-            if (clipObj && clipObj.view) {
-              if (typeof clipObj.view.render === "function") clipObj.view.render();
-              if (typeof clipObj.view.fetchSVGs === "function") {
-                const svgs = clipObj.view.fetchSVGs().filter(Boolean);
-                if (svgs.length > 0 && svgs[0][0]) {
-                  asset._previewThumbSrc = svgs[0][0];
-                } else if (clipObj.view.group) {
-                  const b = clipObj.view.group.bounds;
-                  const svg = "<svg version=\"1.1\" xmlns=\"http://w3.org\" viewBox=\"" + b.x + " " + b.y + " " + Math.max(1, b.width || 100) + " " + Math.max(1, b.height || 100) + "\">" + clipObj.view.group.exportSVG({ asString: true }) + "</svg>";
-                  asset._previewThumbSrc = "data:image/svg+xml;base64," + window.btoa(unescape(encodeURIComponent(svg)));
-                }
-              }
-            }
-          } catch (e) {}
-          asset._loadingThumb = false;
-          this.forceUpdate();
-        };
-        const instances = typeof asset.getInstances === "function" ? asset.getInstances() : [];
-        if (instances && instances.length > 0) {
-          setThumbFromClip(instances[0]);
-        } else if (typeof asset.createInstance === "function" && proj) {
-          asset.createInstance((tempClip) => {
-            setThumbFromClip(tempClip);
-            if (tempClip && typeof tempClip.remove === "function") tempClip.remove();
-          }, proj);
-        }
-      }
-      if (asset && asset._previewThumbSrc) {
-        return (
-          <InspectorImagePreview
-            src={asset._previewThumbSrc}
-            id="inspector-clip-preview" />
-        );
-      }
     }
   }
 
