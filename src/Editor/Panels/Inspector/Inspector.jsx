@@ -668,6 +668,14 @@ class Inspector extends Component {
             localStorage.setItem('wickAnimateUniformTransform', String(next));
             this.forceUpdate();
           }} />
+        <InspectorCheckbox
+          tooltip="Skew"
+          checked={localStorage.getItem('wickAnimateMobileSkew') === 'true'}
+          onChange={() => {
+            const next = localStorage.getItem('wickAnimateMobileSkew') !== 'true';
+            localStorage.setItem('wickAnimateMobileSkew', String(next));
+            this.forceUpdate();
+          }} />
         {this.renderRotation()}
         {this.renderShear()}
         {this.renderPivot()}
