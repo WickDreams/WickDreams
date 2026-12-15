@@ -46,9 +46,6 @@ class EditorSettings extends Component {
       fillGapsMethod: localStorage.getItem('wickEditorFillGapsMethod') || 'auto_extend',
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
-      flashLayout: localStorage.getItem('wickAnimateFlashLayout') === 'true',
-      alightPads: localStorage.getItem('wickAnimateAlightPads') === 'true',
-      alightLayout: localStorage.getItem('wickAnimateAlightLayout') === 'true',
     }
   }
 
@@ -297,30 +294,9 @@ class EditorSettings extends Component {
                 localStorage.setItem('wickAnimateVectorTrim', String(next));
               }} />
           </div>
-          <div className="editor-settings-row">
-            <WickInput
-              className="editor-settings-checkbox"
-              type="checkbox"
-              id="editor-settings-flash-layout-checkbox"
-              label="Flash / Legacy Layout (Timeline on Top)"
-              checked={this.state.flashLayout}
-              onChange={() => {
-                const next = !this.state.flashLayout;
-                this.setState({ flashLayout: next });
-                localStorage.setItem('wickAnimateFlashLayout', String(next));
-                document.body.classList.toggle("flash-layout", next);
-                if (window.editor) {
-                  if (window.editor.setState) window.editor.setState({ _flashLayoutTick: Date.now() });
-                  if (window.editor.forceUpdate) window.editor.forceUpdate();
-                }
-                setTimeout(() => {
-                  window.dispatchEvent(new Event("resize"));
-                  if (this.props.project && this.props.project.guiElement) this.props.project.guiElement.draw();
-                }, 0);
-              }} />
-          </div>
-<div className="editor-settings-row"><WickInput className="editor-settings-checkbox" type="checkbox" id="editor-settings-alight-pads-checkbox" label="Alight Motion Transform Pads" checked={this.state.alightPads} onChange={() => { const next = !this.state.alightPads; this.setState({ alightPads: next }); localStorage.setItem('wickAnimateAlightPads', String(next)); if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate(); }} /></div>
-<div className="editor-settings-row"><WickInput className="editor-settings-checkbox" type="checkbox" id="editor-settings-alight-layout-checkbox" label="Alight Motion Layout" checked={this.state.alightLayout} onChange={() => { const next = !this.state.alightLayout; this.setState({ alightLayout: next }); localStorage.setItem('wickAnimateAlightLayout', String(next)); document.body.classList.toggle("alight-layout", next); document.documentElement.classList.toggle("alight-layout", next); if (window.editor) { window.editor.setState({ inspectorCollapsed: next }); window.editor.forceUpdate(); } setTimeout(() => window.dispatchEvent(new Event("resize")), 0); }} /></div>
+          
+
+
         </div>
       </div>
     )

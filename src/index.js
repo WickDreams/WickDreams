@@ -1,4 +1,3 @@
-if(window.localStorage&&localStorage.getItem("wickAnimateAlightLayout")==="true"){document.documentElement.classList.add("alight-layout");window.addEventListener("DOMContentLoaded",()=>document.body&&document.body.classList.add("alight-layout"));}
 /*
  * Copyright 2020 WICKLETS LLC
  *

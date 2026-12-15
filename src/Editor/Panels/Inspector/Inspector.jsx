@@ -770,21 +770,20 @@ class Inspector extends Component {
   }
 
   renderTweenEasingType = () => {
-    const optionLabels = [
-      { label: "In n Out", value: "in-out" },
-      { label: "Ease In", value: "in" },
-      { label: "Ease Out", value: "out" },
-      { label: "None", value: "none" }
-    ];
+    let options = window.Wick.Tween.VALID_EASING_TYPES;
+    let optionLabels = [];
+    options.forEach((option) => {
+      optionLabels.push({label: option, value: option});
+    })
     return (
       <div className="inspector-item">
         <InspectorSelector
           tooltip="Easing Type"
           type="select"
           options={optionLabels}
-          value={this.getSelectionAttribute("easingType")}
-          isSearchable={false}
-          onChange={(val) => { this.setSelectionAttribute("easingType", val.value); }} />
+          value={this.getSelectionAttribute('easingType')}
+          isSearchable={true}
+          onChange={(val) => {this.setSelectionAttribute('easingType', val.value)}} />
       </div>
     );
   }
