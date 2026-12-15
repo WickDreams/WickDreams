@@ -1157,12 +1157,20 @@ class Editor extends EditorCore {
         })
     }
 
+    isInspectorBlank = () => {
+        const toolName = this.getActiveTool && this.getActiveTool() && this.getActiveTool().name;
+        if (toolName === "brush" || toolName === "text") return false;
+        const selType = this.getSelectionType ? this.getSelectionType() : "none";
+        return !selType || selType === "none" || selType === "unknown";
+    }
+
     render = () => {
         // Create some references to the project and editor to make debugging in the console easier:
         window.project = this.project;
         window.editor = this;
 
         let renderSize = this.getRenderSize();
+        let isSidebarHidden = this.state.inspectorCollapsed || this.isInspectorBlank();
 
         return (
             <DndProvider backend={HTML5Backend}>
@@ -1277,7 +1285,7 @@ class Editor extends EditorCore {
                                                             {renderSize === "large" && (<><OutlinerExpandButton
                                                                     expanded={this.state.outlinerPoppedOut}
                                                                     toggleOutliner={this.toggleOutliner}
-                                                                 /><div className="inspector-expand-button-container"><ActionButton color="tool" isActive={() => false} id="inspector-toggle" tooltip={this.state.inspectorCollapsed ? "Show Inspector" : "Hide Inspector"} action={() => { this.setState({ inspectorCollapsed: !this.state.inspectorCollapsed }, () => { window.dispatchEvent(new Event("resize")); if (this.project && this.project.view) this.project.view.render(); }); }} tooltipPlace="left" icon="outliner" className="outliner-expand-button" iconClassName={classNames("outliner-toggle-icon", { "outliner-expand-button-closed": !this.state.inspectorCollapsed })} /></div></>)}
+                                                                 /><div className="inspector-expand-button-container"><ActionButton color="tool" isActive={() => false} id="inspector-toggle" tooltip={isSidebarHidden ? "Show Inspector" : "Hide Inspector"} action={() => { this.setState({ inspectorCollapsed: !isSidebarHidden }, () => { window.dispatchEvent(new Event("resize")); if (this.project && this.project.view) this.project.view.render(); }); }} tooltipPlace="left" icon="outliner" className="outliner-expand-button" iconClassName={classNames("outliner-toggle-icon", { "outliner-expand-button-closed": !isSidebarHidden })} /></div></>)}
                                                         </DockedPanel>
                                                     </ReflexElement>
 
@@ -1391,8 +1399,8 @@ class Editor extends EditorCore {
                                 </ReflexElement>
 
                                 {/* Right Sidebar */}
-                                {!(renderSize === "small") && !this.state.inspectorCollapsed && <ReflexSplitter {...this.resizeProps} />}
-                                {!(renderSize === "small") && !this.state.inspectorCollapsed &&
+                                {!(renderSize === "small") && !isSidebarHidden && <ReflexSplitter {...this.resizeProps} />}
+                                {!(renderSize === "small") && !isSidebarHidden &&
 
                                     <ReflexElement
                                         size={250}
