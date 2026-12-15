@@ -641,6 +641,14 @@ class MobileInspector extends Component {
             localStorage.setItem('wickAnimateUniformTransform', String(next));
             this.forceUpdate();
           }} />
+        <MobileInspectorCheckbox
+          tooltip="Skew"
+          checked={localStorage.getItem('wickAnimateMobileSkew') === 'true'}
+          onChange={() => {
+            const next = localStorage.getItem('wickAnimateMobileSkew') !== 'true';
+            localStorage.setItem('wickAnimateMobileSkew', String(next));
+            this.forceUpdate();
+          }} />
         <MobileInspectorShearSlider
           tooltip1="Rotation"
           icon1={rotateIcon}

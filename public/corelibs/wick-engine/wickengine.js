@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.5.32.53";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.15.5.59.42";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -62840,7 +62840,7 @@ class SelectionWidget {
       return this.updateGradientTransformation(item, e);
     }
     var modifiers = {
-      skew: e.modifiers.command,
+      skew: !!(e.modifiers.command || typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateMobileSkew") === "true"),
       // Skew when Ctrl/Cmd pressed
       center: !e.modifiers.alt,
       // Always scale from center unless Alt pressed

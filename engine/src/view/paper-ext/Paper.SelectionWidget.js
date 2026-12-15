@@ -337,7 +337,7 @@ class SelectionWidget {
         }
 
         var modifiers = {
-            skew: e.modifiers.command,   // Skew when Ctrl/Cmd pressed
+            skew: !!(e.modifiers.command || (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateMobileSkew") === "true")),   // Skew when Ctrl/Cmd pressed
             center: !e.modifiers.alt,    // Always scale from center unless Alt pressed
             constrain: e.modifiers.shift // Never retain proportions unless Shift pressed
         };
