@@ -509,6 +509,44 @@ class Inspector extends Component {
           src={this.getSelectionAttribute('src')}
           id="inspector-sound-preview" />
       );
+    } else if (selectionType === 'clipasset') {
+      const proj = this.props.project || (window.editor && window.editor.project);
+      const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+      const asset = Array.isArray(sel) ? sel[0] : sel;
+      if (asset && !asset._previewThumbSrc && !asset._loadingThumb) {
+        asset._loadingThumb = true;
+        const setThumbFromClip = (clipObj) => {
+          try {
+            if (clipObj && clipObj.view) {
+              if (typeof clipObj.view.render === "function") clipObj.view.render();
+              if (typeof clipObj.view.fetchSVGs === "function") {
+                const svgs = clipObj.view.fetchSVGs();
+                if (svgs && svgs.length > 0 && svgs[0][0]) {
+                  asset._previewThumbSrc = svgs[0][0];
+                }
+              }
+            }
+          } catch (e) {}
+          asset._loadingThumb = false;
+          this.forceUpdate();
+        };
+        const instances = typeof asset.getInstances === "function" ? asset.getInstances() : [];
+        if (instances && instances.length > 0) {
+          setThumbFromClip(instances[0]);
+        } else if (typeof asset.createInstance === "function" && proj) {
+          asset.createInstance((tempClip) => {
+            setThumbFromClip(tempClip);
+            if (tempClip && typeof tempClip.remove === "function") tempClip.remove();
+          }, proj);
+        }
+      }
+      if (asset && asset._previewThumbSrc) {
+        return (
+          <InspectorImagePreview
+            src={asset._previewThumbSrc}
+            id="inspector-clip-preview" />
+        );
+      }
     }
   }
 
