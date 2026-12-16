@@ -129,19 +129,19 @@ class EditorSettings extends Component {
           <WickInput
             type="select"
             id="editor-settings-layout-select"
-            value={this.state.mobileLayout ? 'Mobile' : (this.state.adobeLayout ? 'Advanced' : 'Standard')}
+            value={this.state.mobileLayout ? 'Mobile' : (this.state.adobeLayout ? 'Desktop' : 'Standard')}
             options={[
               { label: 'Standard', value: 'Standard' },
               { label: 'Mobile', value: 'Mobile' },
-              { label: 'Advanced', value: 'Advanced' },
+              { label: 'Desktop', value: 'Desktop' },
             ]}
             onChange={(val) => {
               const mode = val.value;
               const isMobile = mode === 'Mobile';
-              const isAdvanced = mode === 'Advanced';
-              this.setState({ mobileLayout: isMobile, adobeLayout: isAdvanced });
+              const isDesktop = mode === 'Desktop';
+              this.setState({ mobileLayout: isMobile, adobeLayout: isDesktop });
               localStorage.setItem('wickAnimateMobileLayout', String(isMobile));
-              localStorage.setItem('wickAnimateAdobeLayout', String(isAdvanced));
+              localStorage.setItem('wickAnimateAdobeLayout', String(isDesktop));
               if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
               setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
             }}
