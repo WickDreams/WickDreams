@@ -518,7 +518,9 @@ class SelectionWidget {
                 if (inv) {
                     const stepMat = tr.clone().append(inv);
                     const piv = this._truePivot;
+                    const savedPivot = this.pivot.clone();
                     this.transformSelection(stepMat, piv);
+                    this.pivot = savedPivot;
                     var unrotPiv = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
                     const applyStep = (obj) => {
                         if (!obj) return;

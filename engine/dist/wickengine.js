@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.16.5.41.32";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.16.5.44.3";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -63032,7 +63032,9 @@ class SelectionWidget {
         if (inv) {
           const stepMat = tr.clone().append(inv);
           const piv = this._truePivot;
+          const savedPivot = this.pivot.clone();
           this.transformSelection(stepMat, piv);
+          this.pivot = savedPivot;
           var unrotPiv = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
           const applyStep = obj => {
             if (!obj) return;
