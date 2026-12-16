@@ -1173,6 +1173,8 @@ class Editor extends EditorCore {
                         <DockedPanel showOverlay={this.state.previewPlaying}>
                             <MenuBar
                                 renderSize={renderSize}
+                                editorActions={this.actionMapInterface.editorActions}
+                                keyMap={this.getKeyMap()}
                                 openModal={this.openModal}
                                 projectName={this.project.name}
                                 openProjectFileDialog={this.openProjectFileDialog}
