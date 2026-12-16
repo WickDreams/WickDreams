@@ -27,24 +27,10 @@ $button-height: 39px;
 .outliner-expand-button-closed {
     transform: scale(-1, 1);
 }
-.asset-library-expand-button-container {
+.inspector-expand-button-container {
     position: absolute;
-    top: 35px;
-    left: 0px;
+    top: 78px;
+    right: 0px;
     height: $button-height;
     width: $button-height;
-}
-.asset-library-expand-button {
-    height: $button-height;
-    width: $button-height;
-    color: $editor-primary-text;
-    background-color: $editor-primary;
-    border: 4px solid $editor-primary-outline;
-    border-top-right-radius: 3px;
-    border-bottom-right-radius: 3px;
-    border-left-width: 0;
-    transition: background-color 200ms ease-in-out;
-}
-.asset-library-expand-button:hover {
-    background-color: $editor-secondary;
 }
