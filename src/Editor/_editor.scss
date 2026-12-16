@@ -322,7 +322,7 @@ body {
   flex-direction: row;
   background-color: #181818;
   border-bottom: 2px solid $editor-primary-outline;
-  height: 30px;
+  height: 34px;
   flex-shrink: 0;
 }
 .adobe-sidebar-tab {
@@ -331,9 +331,9 @@ body {
   border: none;
   border-right: 1px solid #2b2b2b;
   color: #aaaaaa;
-  font-family: 'Nunito Sans', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
+  font-family: 'Nunito Sans';
+  font-size: 15px;
+  font-weight: 400;
   cursor: pointer;
   padding: 0 6px;
 }
