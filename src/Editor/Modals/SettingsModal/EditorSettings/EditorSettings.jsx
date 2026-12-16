@@ -48,6 +48,7 @@ class EditorSettings extends Component {
       paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
       vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
       mobileLayout: localStorage.getItem('wickAnimateMobileLayout') === 'true',
+      adobeLayout: localStorage.getItem('wickAnimateAdobeLayout') === 'true',
       hideClipBorders: localStorage.getItem('wickAnimateHideClipBorders') === 'true',
       autoCleanRAM: localStorage.getItem('wickAnimateAutoCleanRAM') === 'true',
     }
@@ -135,6 +136,23 @@ class EditorSettings extends Component {
                 const next = !this.state.mobileLayout;
                 this.setState({ mobileLayout: next });
                 localStorage.setItem('wickAnimateMobileLayout', String(next));
+                if (next) { this.setState({ adobeLayout: false }); localStorage.setItem('wickAnimateAdobeLayout', 'false'); }
+                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
+                setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
+              }} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-adobe-layout-checkbox"
+              label="Adobe Animate Layout (Left Tools + Tabbed Sidebar)"
+              checked={this.state.adobeLayout}
+              onChange={() => {
+                const next = !this.state.adobeLayout;
+                this.setState({ adobeLayout: next, mobileLayout: next ? false : this.state.mobileLayout });
+                localStorage.setItem('wickAnimateAdobeLayout', String(next));
+                if (next) localStorage.setItem('wickAnimateMobileLayout', 'false');
                 if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
                 setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
               }} />

@@ -42,6 +42,7 @@ import EditorCore from './EditorCore';
 import DockedPanel from './Panels/DockedPanel/DockedPanel';
 import Canvas from './Panels/Canvas/Canvas';
 import Inspector from './Panels/Inspector/Inspector';
+import InspectorFramePicker from './Panels/Inspector/InspectorFramePicker/InspectorFramePicker';
 import MenuBar from './Panels/MenuBar/MenuBar';
 import Timeline from './Panels/Timeline/Timeline';
 import MobileContainer from './Panels/MobileContainer/MobileContainer'
@@ -183,6 +184,7 @@ class Editor extends EditorCore {
             codeError: null,
             popoutOutlinerSize: 250,
             outlinerPoppedOut: false,
+            adobeSidebarTab: 'properties',
             inspectorCollapsed: false,
             inspectorSize: 250,
             timelineSize: 175,
@@ -1188,7 +1190,7 @@ class Editor extends EditorCore {
                     {/* Main Editor Panel */}
 
                     <div id="editor-body">
-                        <div className={classNames({ "mobile-editor-body": (renderSize === "small") })} id="flexible-container">
+                        <div className={classNames({ "mobile-editor-body": (renderSize === "small") })} id="flexible-container" className={classNames({ "mobile-editor-body": (renderSize === "small"), "adobe-animate-layout": (renderSize !== "small" && localStorage.getItem("wickAnimateAdobeLayout") === "true") })}>
                             {/*App*/}
                             <ReflexContainer windowResizeAware={true} orientation="vertical">
                                 {/* Middle Panel */}
@@ -1392,10 +1394,80 @@ class Editor extends EditorCore {
                                 {!(renderSize === "small") && !this.state.inspectorCollapsed &&
 
                                     <ReflexElement
-                                        size={250}
-                                        maxSize={300} minSize={200}
+                                        size={localStorage.getItem("wickAnimateAdobeLayout") === "true" ? 285 : 250}
+                                        maxSize={340} minSize={200}
                                         onResize={this.resizeProps.onResize}
                                         onStopResize={this.resizeProps.onStopInspectorResize}>
+                                        {renderSize === "large" && localStorage.getItem("wickAnimateAdobeLayout") === "true" ? (
+                                            <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%" }}>
+                                                <div className="adobe-sidebar-tabs">
+                                                    <button type="button" className={classNames("adobe-sidebar-tab", { active: this.state.adobeSidebarTab === "properties" })} onClick={() => this.setState({ adobeSidebarTab: "properties" })}>Properties</button>
+                                                    <button type="button" className={classNames("adobe-sidebar-tab", { active: this.state.adobeSidebarTab === "framepicker" })} onClick={() => { window._wickFramePickerOpen = true; this.setState({ adobeSidebarTab: "framepicker" }); }}>Frame Picker</button>
+                                                    <button type="button" className={classNames("adobe-sidebar-tab", { active: this.state.adobeSidebarTab === "library" })} onClick={() => this.setState({ adobeSidebarTab: "library" })}>Library</button>
+                                                </div>
+                                                <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+                                                    {this.state.adobeSidebarTab === "properties" && <DockedPanel showOverlay={false}><Inspector
+                                                        activeTool={this.getActiveTool().name}
+                                                        setActiveTool={this.setActiveTool}
+                                                        getToolSetting={this.getToolSetting}
+                                                        setToolSetting={this.setToolSetting}
+                                                        getToolSettingRestrictions={this.getToolSettingRestrictions}
+                                                        getSelectionType={this.getSelectionType}
+                                                        getAllSoundAssets={this.getAllSoundAssets}
+                                                        getAllSelectionAttributes={this.getAllSelectionAttributes}
+                                                        setSelectionAttribute={this.setSelectionAttribute}
+                                                        editorActions={this.actionMapInterface.editorActions}
+                                                        selectionIsScriptable={this.selectionIsScriptable}
+                                                        script={this.getSelectedObjectScript()}
+                                                        scriptInfoInterface={this.scriptInfoInterface}
+                                                        deleteScript={this.deleteScript}
+                                                        editScript={this.editScript}
+                                                        fontInfoInterface={this.fontInfoInterface}
+                                                        project={this.project}
+                                                        importFileAsAsset={this.importFileAsAsset}
+                                                        colorPickerType={this.state.colorPickerType}
+                                                        changeColorPickerType={this.changeColorPickerType}
+                                                        updateLastColors={this.updateLastColors}
+                                                        lastColorsUsed={this.state.lastColorsUsed}
+                                                        getClipAnimationTypes={this.getClipAnimationTypes}
+                                                    /></DockedPanel>}
+                                                    {this.state.adobeSidebarTab === "framepicker" && (
+                                                        <DockedPanel showOverlay={false}>
+                                                            <div className="adobe-frame-picker-pane">
+                                                                {this.getSelectionType() === "clip" ? (
+                                                                    <InspectorFramePicker
+                                                                        project={this.project}
+                                                                        isSingleFrame={this.getAllSelectionAttributes().animationType === "single"}
+                                                                        getActive={() => this.getAllSelectionAttributes().singleFrameNumber}
+                                                                        onChange={(val) => {
+                                                                            this.setSelectionAttribute("animationType", "single");
+                                                                            this.setSelectionAttribute("singleFrameNumber", val);
+                                                                        }}
+                                                                    />
+                                                                ) : (
+                                                                    <div style={{ color: "#aaaaaa", fontSize: "13px", textAlign: "center", padding: "24px 12px" }}>Select a Clip on the stage to pick frames.</div>
+                                                                )}
+                                                            </div>
+                                                        </DockedPanel>
+                                                    )}
+                                                    {this.state.adobeSidebarTab === "library" && <DockedPanel showOverlay={this.state.previewPlaying}><AssetLibrary
+                                                            projectData={this.state.project}
+                                                            assets={this.project.getAssets()}
+                                                            openModal={this.openModal}
+                                                            openImportAssetFileDialog={this.openImportAssetFileDialog}
+                                                            selectObjects={this.selectObjects}
+                                                            clearSelection={this.clearSelection}
+                                                            isObjectSelected={this.isObjectSelected}
+                                                            createAssets={this.createAssets}
+                                                            importProjectAsWickFile={this.importProjectAsWickFile}
+                                                            createImageFromAsset={this.createImageFromAsset}
+                                                            toast={this.toast}
+                                                            deleteSelectedObjects={this.deleteSelectedObjects}
+                                                            addSoundToActiveFrame={this.addSoundToActiveFrame}
+                                                        /></DockedPanel>}
+                                                </div>
+                                            </div>
+                                        ) : (
                                         <ReflexContainer windowResizeAware={true} orientation="horizontal">
                                             {/* Inspector */}
                                             <ReflexElement {...this.resizeProps}>
@@ -1478,6 +1550,7 @@ class Editor extends EditorCore {
                                                     </DockedPanel>
                                                 </ReflexElement>}
                                         </ReflexContainer>
+                                        )}
                                     </ReflexElement>
                                 }
                             </ReflexContainer>

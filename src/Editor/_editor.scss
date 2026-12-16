@@ -299,3 +299,46 @@ body {
 }
 
 
+
+.adobe-animate-layout .reflex-container > .reflex-element:first-child > .reflex-size-aware {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  width: 100%;
+}
+.adobe-animate-layout .toolbox-container {
+  width: 44px !important;
+  height: 100% !important;
+  flex-shrink: 0;
+  border-right: 3px solid $editor-primary-outline;
+}
+.adobe-animate-layout .editor-canvas-timeline-panel {
+  flex: 1;
+  min-width: 0;
+  height: 100% !important;
+}
+.adobe-sidebar-tabs {
+  display: flex;
+  flex-direction: row;
+  background-color: #181818;
+  border-bottom: 2px solid $editor-primary-outline;
+  height: 30px;
+  flex-shrink: 0;
+}
+.adobe-sidebar-tab {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-right: 1px solid #2b2b2b;
+  color: #aaaaaa;
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 6px;
+}
+.adobe-sidebar-tab:hover { background-color: #262626; color: #ffffff; }
+.adobe-sidebar-tab.active { background-color: $editor-primary; color: #1EE39A; border-bottom: 2px solid #1EE39A; }
+.adobe-frame-picker-pane { height: 100%; overflow-y: auto; padding: 8px; background-color: $editor-primary; }
+.adobe-frame-picker-pane .wick-frame-picker-switch { display: none; }
+.adobe-frame-picker-pane .wick-frame-picker-button-container { max-height: none !important; }
