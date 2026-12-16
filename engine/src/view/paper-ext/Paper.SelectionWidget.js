@@ -516,20 +516,13 @@ class SelectionWidget {
             try {
                 const inv = this._liveTransform.inverted();
                 if (inv) {
-                    const stepMat = tr.clone().prepend(inv);
                     const piv = this._truePivot;
                     const savedPivot = this.pivot.clone();
-                    this.transformSelection(stepMat, piv);
+                    this.transformSelection(inv, piv);
+                    this.pivot = savedPivot.clone();
+                    this.transformSelection(tr, piv);
                     this.pivot = savedPivot;
-                    var unrotPiv = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
-                    const applyStep = (obj) => {
-                        if (!obj) return;
-                        obj.rotate(-this.boxRotation).shear(-this.boxShear, 0);
-                        obj.translate(unrotPiv.multiply(-1)).transform(stepMat).translate(unrotPiv);
-                        obj.shear(this.boxShear, 0).rotate(this.boxRotation);
-                    };
                     if (this.item) this.item.visible = false;
-                    this._getDescendantPaperItems().forEach(applyStep);
                     if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
                     this._liveTransform = tr.clone();
                 }
@@ -615,14 +608,13 @@ class SelectionWidget {
         } else {
             const tr = this._ghost.data.transform;
             const liveTr = this._liveTransform || new paper.Matrix();
-            let remMat = tr;
+            const piv = this._truePivot;
             try {
                 const inv = liveTr.inverted();
-                if (inv) remMat = tr.clone().prepend(inv);
+                if (inv) this.transformSelection(inv, piv);
             } catch (e) {}
-            const piv = this._truePivot;
             const childItems = this._getDescendantPaperItems();
-            this.transformSelection(remMat, piv);
+            this.transformSelection(tr, piv);
             childItems.forEach(ci => {
                 var unrotatedPivot = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
                 ci.rotate(-this.boxRotation, piv).shear(-this.boxShear, 0, piv);
