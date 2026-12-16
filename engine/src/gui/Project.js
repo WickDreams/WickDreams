@@ -495,30 +495,13 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
             var rawX = typeof oe.deltaX === "number" ? oe.deltaX : (e.deltaX * (e.deltaFactor || 32));
             var rawY = typeof oe.deltaY === "number" ? oe.deltaY : (-e.deltaY * (e.deltaFactor || 32));
             if (oe.deltaMode === 1) { rawX *= 32; rawY *= 32; }
-            var speed = 3.5;
-            var dx = (e.shiftKey && rawX === 0 ? rawY : rawX) * speed;
-            var dy = (e.shiftKey && rawX === 0 ? 0 : rawY) * speed;
+            var speedX = 3.5;
+            var speedY = 0.65;
+            var dx = (e.shiftKey && rawX === 0 ? rawY : rawX) * speedX;
+            var dy = (e.shiftKey && rawX === 0 ? 0 : rawY) * speedY;
             if (dx !== 0 && Math.abs(dx) < 48) dx = Math.sign(dx) * 48;
-            if (dy !== 0 && Math.abs(dy) < 36) dy = Math.sign(dy) * 36;
             this.scrollX += dx;
             this.scrollY += dy;
-            if (dx !== 0) {
-                const timeline = this.model && this.model.activeTimeline;
-                if (timeline) {
-                    const cellW = this.gridCellWidth || 24;
-                    const viewW = Math.max(cellW, (this._canvas ? this._canvas.width : 800) - (Wick.GUIElement.LAYERS_CONTAINER_WIDTH || 175));
-                    const ratio = this.horizontalScrollSpace > 0
-                        ? Math.min(1, Math.max(0, this.scrollX / this.horizontalScrollSpace))
-                        : 0;
-                    const visibleCols = Math.max(0, Math.floor(viewW / cellW) - 1);
-                    const nextPos = Math.max(1, Math.round(this.scrollX / cellW) + 1 + Math.round(ratio * visibleCols));
-                    if (timeline.playheadPosition !== nextPos) {
-                        timeline.playheadPosition = nextPos;
-                        if (this.model && this.model.playAudioScrubSounds) this.model.playAudioScrubSounds();
-                        this._onProjectSoftModified();
-                    }
-                }
-            }
             if (!this._wheelDrawQueued) {
                 this._wheelDrawQueued = true;
                 requestAnimationFrame(() => {

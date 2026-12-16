@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.15.6.45.11";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.16.4.33.23";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -66647,7 +66647,7 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
         clickFn: () => {
           this.project.openPopupMenu(new Wick.GUIElement.PopupMenu(this.model, {
             x: 0,
-            y: Wick.GUIElement.BREADCRUMBS_HEIGHT + Wick.GUIElement.SCROLLBAR_SIZE,
+            y: this.canvas.height - Wick.GUIElement.SCROLLBAR_SIZE,
             mode: 'gapfill'
           }));
         }
@@ -66660,7 +66660,7 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
         clickFn: () => {
           this.project.openPopupMenu(new Wick.GUIElement.PopupMenu(this.model, {
             x: 20,
-            y: Wick.GUIElement.BREADCRUMBS_HEIGHT + Wick.GUIElement.SCROLLBAR_SIZE,
+            y: this.canvas.height - Wick.GUIElement.SCROLLBAR_SIZE,
             mode: 'framesize'
           }));
         }
@@ -66676,13 +66676,15 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
     ctx.rect(0, 0, Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.NUMBER_LINE_HEIGHT);
     ctx.fill();
 
-    // Top bar background (left of horizontal scrollbar)
-    const sbH = Wick.GUIElement.SCROLLBAR_SIZE;
+    // Bottom background
     ctx.fillStyle = '#111';
     ctx.beginPath();
-    ctx.rect(0, -sbH, Wick.GUIElement.LAYERS_CONTAINER_WIDTH, sbH);
+    ctx.rect(0, this.canvas.height - Wick.GUIElement.BREADCRUMBS_HEIGHT - Wick.GUIElement.SCROLLBAR_SIZE, Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.SCROLLBAR_SIZE);
     ctx.fill();
+
+    // Only draw action buttons on bottom if we're not on mobile.
     if (!Wick.GUIElement.IS_MOBILE) {
+      // Gap Fill Mode button
       ctx.save();
       var method = this.project.model.activeTimeline.fillGapsMethod;
       if (method === 'auto_extend') {
@@ -66690,11 +66692,13 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
       } else if (method === 'blank_frames') {
         this.fillGapsModeButton.icon = 'gap_fill_menu_blank_frames';
       }
-      ctx.translate(18, -sbH + 9);
+      ctx.translate(18, this.canvas.height - Wick.GUIElement.NUMBER_LINE_HEIGHT - 4);
       this.fillGapsModeButton.draw(true);
       ctx.restore();
+
+      // Frame Size button
       ctx.save();
-      ctx.translate(54, -sbH + 9);
+      ctx.translate(54, this.canvas.height - Wick.GUIElement.NUMBER_LINE_HEIGHT - 4);
       this.gridSizeButton.draw(true);
       ctx.restore();
     }
@@ -68786,28 +68790,13 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
         rawX *= 32;
         rawY *= 32;
       }
-      var speed = 3.5;
-      var dx = (e.shiftKey && rawX === 0 ? rawY : rawX) * speed;
-      var dy = (e.shiftKey && rawX === 0 ? 0 : rawY) * speed;
+      var speedX = 3.5;
+      var speedY = 0.65;
+      var dx = (e.shiftKey && rawX === 0 ? rawY : rawX) * speedX;
+      var dy = (e.shiftKey && rawX === 0 ? 0 : rawY) * speedY;
       if (dx !== 0 && Math.abs(dx) < 48) dx = Math.sign(dx) * 48;
-      if (dy !== 0 && Math.abs(dy) < 36) dy = Math.sign(dy) * 36;
       this.scrollX += dx;
       this.scrollY += dy;
-      if (dx !== 0) {
-        const timeline = this.model && this.model.activeTimeline;
-        if (timeline) {
-          const cellW = this.gridCellWidth || 24;
-          const viewW = Math.max(cellW, (this._canvas ? this._canvas.width : 800) - (Wick.GUIElement.LAYERS_CONTAINER_WIDTH || 175));
-          const ratio = this.horizontalScrollSpace > 0 ? Math.min(1, Math.max(0, this.scrollX / this.horizontalScrollSpace)) : 0;
-          const visibleCols = Math.max(0, Math.floor(viewW / cellW) - 1);
-          const nextPos = Math.max(1, Math.round(this.scrollX / cellW) + 1 + Math.round(ratio * visibleCols));
-          if (timeline.playheadPosition !== nextPos) {
-            timeline.playheadPosition = nextPos;
-            if (this.model && this.model.playAudioScrubSounds) this.model.playAudioScrubSounds();
-            this._onProjectSoftModified();
-          }
-        }
-      }
       if (!this._wheelDrawQueued) {
         this._wheelDrawQueued = true;
         requestAnimationFrame(() => {
@@ -68991,35 +68980,11 @@ Wick.GUIElement.ScrollbarGrabber = class extends Wick.GUIElement {
     }
     ctx.restore();
   }
-  onMouseDown(e) {
-    this._dragStartClientX = e.clientX;
-    this._dragStartClientY = e.clientY;
-    this._dragStartScrollX = this.project.scrollX;
-    this._dragStartScrollY = this.project.scrollY;
-  }
   onMouseDrag(e) {
     if (this.direction === 'horizontal') {
-      const dx = typeof this._dragStartClientX === "number" ? (e.clientX - this._dragStartClientX) * this.scrollRatioX : e.movementX * this.scrollRatioX;
-      const base = typeof this._dragStartScrollX === "number" ? this._dragStartScrollX : this.project.scrollX;
-      this.project.scrollX = Math.max(0, Math.min(this.project.horizontalScrollSpace, base + dx));
-      const timeline = this.model && this.model.activeTimeline || this.project.model && this.project.model.activeTimeline;
-      if (timeline) {
-        const cellW = this.gridCellWidth || 24;
-        const viewW = Math.max(cellW, (this.canvas ? this.canvas.width : 800) - (Wick.GUIElement.LAYERS_CONTAINER_WIDTH || 175));
-        const ratio = this.project.horizontalScrollSpace > 0 ? Math.min(1, Math.max(0, this.project.scrollX / this.project.horizontalScrollSpace)) : 0;
-        const visibleCols = Math.max(0, Math.floor(viewW / cellW) - 1);
-        const nextPos = Math.max(1, Math.round(this.project.scrollX / cellW) + 1 + Math.round(ratio * visibleCols));
-        if (timeline.playheadPosition !== nextPos) {
-          timeline.playheadPosition = nextPos;
-          const projModel = this.project.model || this.model;
-          if (projModel && projModel.playAudioScrubSounds) projModel.playAudioScrubSounds();
-          this.projectWasSoftModified();
-        }
-      }
+      this.project.scrollX += e.movementX * this.scrollRatioX;
     } else if (this.direction === 'vertical') {
-      const dy = typeof this._dragStartClientY === "number" ? (e.clientY - this._dragStartClientY) * this.scrollRatioY : e.movementY * this.scrollRatioY;
-      const baseY = typeof this._dragStartScrollY === "number" ? this._dragStartScrollY : this.project.scrollY;
-      this.project.scrollY = Math.max(0, Math.min(this.project.verticalScrollSpace, baseY + dy));
+      this.project.scrollY += e.movementY * this.scrollRatioY;
     }
   }
   get bounds() {
@@ -69175,9 +69140,8 @@ Wick.GUIElement.Timeline = class extends Wick.GUIElement {
   draw() {
     super.draw();
     var ctx = this.ctx;
-    const sbH = Wick.GUIElement.SCROLLBAR_SIZE;
     ctx.save();
-    ctx.translate(0, Wick.GUIElement.BREADCRUMBS_HEIGHT + sbH);
+    ctx.translate(0, Wick.GUIElement.BREADCRUMBS_HEIGHT);
     ctx.save();
     ctx.translate(0, Wick.GUIElement.NUMBER_LINE_HEIGHT);
     // Frames
@@ -69209,17 +69173,15 @@ Wick.GUIElement.Timeline = class extends Wick.GUIElement {
     this.actionButtonsContainer.draw();
     ctx.restore();
 
-    // Top Horizontal Scrollbar (above Number Line & Layers)
+    // Scrollbars
     ctx.save();
-    ctx.translate(Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.BREADCRUMBS_HEIGHT);
+    ctx.translate(Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.BREADCRUMBS_HEIGHT + Wick.GUIElement.NUMBER_LINE_HEIGHT);
+    ctx.save();
+    ctx.translate(0, this.canvas.height - this.currentTranslation.y - Wick.GUIElement.SCROLLBAR_SIZE);
     this.horizontalScrollbar.draw();
     ctx.restore();
-
-    // Vertical Scrollbar
     ctx.save();
-    ctx.translate(Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.BREADCRUMBS_HEIGHT + sbH + Wick.GUIElement.NUMBER_LINE_HEIGHT);
-    ctx.save();
-    ctx.translate(this.canvas.width - this.currentTranslation.x - sbH, 0);
+    ctx.translate(this.canvas.width - this.currentTranslation.x - Wick.GUIElement.SCROLLBAR_SIZE, 0);
     this.verticalScrollbar.draw();
     ctx.restore();
     ctx.restore();

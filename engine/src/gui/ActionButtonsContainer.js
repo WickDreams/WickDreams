@@ -57,7 +57,7 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
                 clickFn: () => {
                     this.project.openPopupMenu(new Wick.GUIElement.PopupMenu(this.model, {
                         x: 0,
-                        y: Wick.GUIElement.BREADCRUMBS_HEIGHT + Wick.GUIElement.SCROLLBAR_SIZE,
+                        y: this.canvas.height - Wick.GUIElement.SCROLLBAR_SIZE,
                         mode: 'gapfill',
                     }));
                 }
@@ -71,7 +71,7 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
                 clickFn: () => {
                     this.project.openPopupMenu(new Wick.GUIElement.PopupMenu(this.model, {
                         x: 20,
-                        y: Wick.GUIElement.BREADCRUMBS_HEIGHT + Wick.GUIElement.SCROLLBAR_SIZE,
+                        y: this.canvas.height - Wick.GUIElement.SCROLLBAR_SIZE,
                         mode: 'framesize'
                     }));
                 }
@@ -88,14 +88,15 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
         ctx.rect(0, 0, Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.NUMBER_LINE_HEIGHT);
         ctx.fill();
 
-        // Top bar background (left of horizontal scrollbar)
-        const sbH = Wick.GUIElement.SCROLLBAR_SIZE;
+        // Bottom background
         ctx.fillStyle = '#111';
         ctx.beginPath();
-        ctx.rect(0, -sbH, Wick.GUIElement.LAYERS_CONTAINER_WIDTH, sbH);
+        ctx.rect(0, this.canvas.height - Wick.GUIElement.BREADCRUMBS_HEIGHT - Wick.GUIElement.SCROLLBAR_SIZE, Wick.GUIElement.LAYERS_CONTAINER_WIDTH, Wick.GUIElement.SCROLLBAR_SIZE);
         ctx.fill();
 
+        // Only draw action buttons on bottom if we're not on mobile.
         if (!Wick.GUIElement.IS_MOBILE) {
+            // Gap Fill Mode button
             ctx.save();
             var method = this.project.model.activeTimeline.fillGapsMethod;
             if(method === 'auto_extend') {
@@ -103,12 +104,13 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
             } else if (method === 'blank_frames') {
                 this.fillGapsModeButton.icon = 'gap_fill_menu_blank_frames';
             }
-            ctx.translate(18, -sbH + 9);
+            ctx.translate(18, this.canvas.height - Wick.GUIElement.NUMBER_LINE_HEIGHT - 4);
                 this.fillGapsModeButton.draw(true);
             ctx.restore();
 
+            // Frame Size button
             ctx.save();
-            ctx.translate(54, -sbH + 9);
+            ctx.translate(54, this.canvas.height - Wick.GUIElement.NUMBER_LINE_HEIGHT - 4);
                 this.gridSizeButton.draw(true);
             ctx.restore();
         }
