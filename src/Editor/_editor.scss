@@ -300,23 +300,6 @@ body {
 
 
 
-.adobe-animate-layout .reflex-container > .reflex-element:first-child > .reflex-size-aware {
-  display: flex;
-  flex-direction: row;
-  height: 100%;
-  width: 100%;
-}
-.adobe-animate-layout .toolbox-container {
-  width: 44px !important;
-  height: 100% !important;
-  flex-shrink: 0;
-  border-right: 3px solid $editor-primary-outline;
-}
-.adobe-animate-layout .editor-canvas-timeline-panel {
-  flex: 1;
-  min-width: 0;
-  height: 100% !important;
-}
 .adobe-sidebar-tabs {
   display: flex;
   flex-direction: row;
@@ -345,10 +328,6 @@ body {
 .adobe-frame-picker-pane .wick-frame-picker-switch { display: none; }
 .adobe-frame-picker-pane .wick-frame-picker-button-container { max-height: none !important; }
 
-.adobe-animate-layout > .reflex-container > .reflex-element:first-child {
-  display: flex !important;
-  flex-direction: row !important;
-}
 
 /* Hide inline Frame Picker inside Properties tab when Adobe Animate Layout's dedicated Frame Picker tab is active */
 .adobe-animate-layout .inspector .wick-frame-picker-switch,

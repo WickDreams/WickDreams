@@ -147,23 +147,3 @@ $toolbox-max-button-size: 30px;
 .bump-up-no-dropdown {
   margin-bottom: 2.5px;
 }
-.adobe-animate-layout .tool-box.tool-box-large {
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 4px 0;
-  width: 100%;
-  height: 100%;
-}
-.adobe-animate-layout .tool-box .tool-collection-container,
-.adobe-animate-layout .tool-box .toolbox-actions-right-container,
-.adobe-animate-layout .tool-box .toolbox-actions-right {
-  flex-direction: column;
-  align-items: center;
-  margin: 0;
-  padding: 0;
-}
-.adobe-animate-layout .tool-box .toolbox-item { margin: 2px 0; }
-.adobe-animate-layout .tool-box .toolbox-break { width: 24px; height: 2px; margin: 4px 0; }
