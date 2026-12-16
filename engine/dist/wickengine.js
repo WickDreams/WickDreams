@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.16.4.33.23";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.16.4.33.33";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -68783,20 +68783,10 @@ Wick.GUIElement.Project = class extends Wick.GUIElement {
         }));
         return;
       }
-      var oe = e.originalEvent || e;
-      var rawX = typeof oe.deltaX === "number" ? oe.deltaX : e.deltaX * (e.deltaFactor || 32);
-      var rawY = typeof oe.deltaY === "number" ? oe.deltaY : -e.deltaY * (e.deltaFactor || 32);
-      if (oe.deltaMode === 1) {
-        rawX *= 32;
-        rawY *= 32;
-      }
-      var speedX = 3.5;
-      var speedY = 0.65;
-      var dx = (e.shiftKey && rawX === 0 ? rawY : rawX) * speedX;
-      var dy = (e.shiftKey && rawX === 0 ? 0 : rawY) * speedY;
-      if (dx !== 0 && Math.abs(dx) < 48) dx = Math.sign(dx) * 48;
+      var dx = e.deltaX * e.deltaFactor * 0.5;
+      var dy = e.deltaY * e.deltaFactor * 0.5;
       this.scrollX += dx;
-      this.scrollY += dy;
+      this.scrollY -= dy;
       if (!this._wheelDrawQueued) {
         this._wheelDrawQueued = true;
         requestAnimationFrame(() => {
