@@ -137,6 +137,8 @@ class EditorSettings extends Component {
             ]}
             onChange={(val) => {
               const mode = val.value;
+              const waitEl = document.getElementById("wait-overlay");
+              if (waitEl) { waitEl.innerHTML = "Please wait..."; waitEl.style.display = "block"; setTimeout(() => { waitEl.style.display = "none"; }, 550); }
               const isMobile = mode === 'Mobile';
               const isDesktop = mode === 'Desktop';
               this.setState({ mobileLayout: isMobile, adobeLayout: isDesktop });
