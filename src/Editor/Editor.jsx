@@ -1441,8 +1441,26 @@ class Editor extends EditorCore {
                                                                         isSingleFrame={this.getAllSelectionAttributes().animationType === "single"}
                                                                         getActive={() => this.getAllSelectionAttributes().singleFrameNumber}
                                                                         onChange={(val) => {
+                                                                            const proj = this.project;
+                                                                            const sel = proj && proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects();
+                                                                            const obj = Array.isArray(sel) ? sel[0] : sel;
+                                                                            const frame = obj && obj.parentFrame;
+                                                                            const layer = (obj && obj.parentLayer) || (frame && frame.parent);
+                                                                            const playheadPos = proj && proj.activeTimeline && proj.activeTimeline.playheadPosition;
+                                                                            const clipIndex = frame && frame.clips ? frame.clips.indexOf(obj) : 0;
+                                                                            if (frame && typeof frame.cut === "function" && playheadPos && frame.start < playheadPos) {
+                                                                                frame.cut();
+                                                                                if (proj.view) proj.view.render();
+                                                                                const rightFrame = (layer && layer.frames && layer.frames.find(f => f.start === playheadPos)) || (layer && layer.activeFrame);
+                                                                                const newClip = (rightFrame && rightFrame.clips && rightFrame.clips[clipIndex >= 0 ? clipIndex : 0]) || (rightFrame && rightFrame.clips && rightFrame.clips[0]);
+                                                                                if (newClip) {
+                                                                                    proj.selection.clear();
+                                                                                    proj.selection.select(newClip);
+                                                                                }
+                                                                            }
                                                                             this.setSelectionAttribute("animationType", "single");
                                                                             this.setSelectionAttribute("singleFrameNumber", val);
+                                                                            if (proj && proj.guiElement) proj.guiElement.draw();
                                                                         }}
                                                                     />
                                                                 ) : (
