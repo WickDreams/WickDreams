@@ -119,7 +119,8 @@ class WelcomeModal extends Component {
               {this.renderUpdates()}
               {/*this.renderPatreonSupporters("desktop-modal")*/}
             </div>
-            <div id="welcome-modal-forum-link" className="welcome-modal-item">Enjoy this amazing version of Wick Editor!</div>
+            <div id="welcome-modal-forum-link" className="welcome-modal-item">Enjoy this amazing version of Wick Editor!
+               Big thanks to StickmanRed's fork and Candlestick for their amazing features!!</div>
             <div id="welcome-modal-footer">
               <div id="welcome-modal-accept">
                 <ActionButton
