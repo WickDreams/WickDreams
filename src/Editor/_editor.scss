@@ -347,3 +347,9 @@ body {
   display: flex !important;
   flex-direction: row !important;
 }
+
+/* Hide inline Frame Picker inside Properties tab when Adobe Animate Layout's dedicated Frame Picker tab is active */
+.adobe-animate-layout .inspector .wick-frame-picker-switch,
+.adobe-animate-layout .inspector .wick-frame-picker-button-container {
+  display: none !important;
+}
