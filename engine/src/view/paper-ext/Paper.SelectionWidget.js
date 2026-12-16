@@ -552,11 +552,15 @@ class SelectionWidget {
         const timeline = firstObj && firstObj.parentLayer && firstObj.parentLayer.parent;
         if (!timeline || !timeline.layers) return items;
 
+        const childBorderTypes = new Set();
         const collectChildren = (parentUUID) => {
             timeline.layers.forEach(l => {
                 if (l.parentLayerUUID === parentUUID && !seenLayers.has(l.uuid)) {
                     seenLayers.add(l.uuid);
                     const frame = l.activeFrame;
+                    if (frame && frame.clips) {
+                        frame.clips.forEach(c => childBorderTypes.add("clip_border_" + c.uuid));
+                    }
                     if (frame && frame.view && frame.view.objectsLayer) {
                         frame.view.objectsLayer.children.forEach(childItem => {
                             if (!this._itemsInSelection.includes(childItem)) {
@@ -569,6 +573,20 @@ class SelectionWidget {
             });
         };
         selectedLayerUUIDs.forEach(uuid => collectChildren(uuid));
+        const activePaperProj = (this.item && this.item.project) || (this._itemsInSelection[0] && this._itemsInSelection[0].project) || (paper && paper.project);
+        if (childBorderTypes.size > 0 && activePaperProj && activePaperProj.layers) {
+            const scan = (node) => {
+                if (!node) return;
+                if (node.data && childBorderTypes.has(node.data.wickType)) {
+                    items.push(node);
+                    return;
+                }
+                if (node.children) {
+                    node.children.forEach(scan);
+                }
+            };
+            activePaperProj.layers.forEach(scan);
+        }
         return items;
     }
 
