@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.16.4.33.33";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.16.4.39.3";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -62954,7 +62954,7 @@ class SelectionWidget {
       var scaleFactor = distMovedEdge.divide(distEdge);
       var shearFactor = deltaLocal.divide(distEdge.y, distEdge.x);
       this._ghost.data.transform.reset();
-      if (this._detectEdgeSkew) {
+      if (this._detectEdgeSkew && !(typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateMobileSkew") !== "true" && !e.modifiers.command)) {
         if (e.modifiers.command || e.modifiers.alt || e.modifiers.shift) this._detectEdgeSkew = false;else {
           const SKEW_SWITCH_DISTANCE = 10 / paper.view.zoom;
           let tangent = vertical ? new paper.Point(1, 0) : new paper.Point(0, 1);

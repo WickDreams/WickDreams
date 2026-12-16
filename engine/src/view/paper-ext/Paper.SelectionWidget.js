@@ -438,7 +438,7 @@ class SelectionWidget {
             var scaleFactor = distMovedEdge.divide(distEdge);
             var shearFactor = deltaLocal.divide(distEdge.y, distEdge.x);
             this._ghost.data.transform.reset();
-            if (this._detectEdgeSkew) {
+            if (this._detectEdgeSkew && !(typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateMobileSkew") !== "true" && !e.modifiers.command)) {
                 if (e.modifiers.command || e.modifiers.alt || e.modifiers.shift)
                     this._detectEdgeSkew = false;
                 else {
