@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.16.5.35.54";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.16.5.38.26";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -62779,6 +62779,7 @@ class SelectionWidget {
     this.item.removeChildren();
     if (this._ghost) {
       this._ghost.remove();
+      if (this.item) this.item.visible = true;
     }
     if (this._pivotPointHandle) {
       this._pivotPointHandle.remove();
@@ -63038,7 +63039,7 @@ class SelectionWidget {
               obj.translate(unrotPiv.multiply(-1)).transform(stepMat).translate(unrotPiv);
               obj.shear(this.boxShear, 0).rotate(this.boxRotation);
             };
-            applyStep(this.item);
+            if (this.item) this.item.visible = false;
             this._getDescendantPaperItems().forEach(applyStep);
             if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
             this._liveTransform = tr.clone();
