@@ -166,3 +166,22 @@ $inspector-transition-duration: 0.2s;
   min-height: 0;
   overflow: hidden;
 }
+
+.mobile-inspector > div:last-child,
+.mobile-inspector .mobile-inspector-tabbed-interface {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobile-inspector .mobile-inspector-tabbed-interface-body,
+.mobile-inspector > div:last-child > div:last-child {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 18px;
+}
