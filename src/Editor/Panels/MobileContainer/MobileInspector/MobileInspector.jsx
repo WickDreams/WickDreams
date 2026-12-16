@@ -18,6 +18,7 @@
  */
 
 import React, { Component, Fragment } from 'react';
+import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 import './_mobileinspector.scss';
 import '../../Inspector/_inspectorselector.scss';
 import 'bootstrap/dist/css/bootstrap.min.css';
