@@ -158,3 +158,11 @@ $inspector-transition-duration: 0.2s;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 16px;
 }
+
+.mobile-inspector .mobile-tabbed-interface {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
