@@ -326,6 +326,7 @@ class SelectionWidget {
         this._liveOffset = new paper.Point(0, 0);
         this._liveRotation = 0;
         this._liveScale = new paper.Point(1, 1);
+        this._liveTransform = new paper.Matrix();
     }
 
     /**
@@ -507,7 +508,29 @@ class SelectionWidget {
                     this._getDescendantPaperItems().forEach(ci => { ci.scale(stepSc, piv); });
                     this._liveScale = sc.clone();
                 }
-            }
+            } else if (this.currentTransformation === "scale-edge" && this._ghost.data.transform) {
+            const tr = this._ghost.data.transform;
+            if (!this._liveTransform) this._liveTransform = new paper.Matrix();
+            try {
+                const inv = this._liveTransform.inverted();
+                if (inv) {
+                    const stepMat = tr.clone().append(inv);
+                    const piv = this._truePivot;
+                    this.transformSelection(stepMat, piv);
+                    var unrotPiv = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
+                    const applyStep = (obj) => {
+                        if (!obj) return;
+                        obj.rotate(-this.boxRotation).shear(-this.boxShear, 0);
+                        obj.translate(unrotPiv.multiply(-1)).transform(stepMat).translate(unrotPiv);
+                        obj.shear(this.boxShear, 0).rotate(this.boxRotation);
+                    };
+                    applyStep(this.item);
+                    this._getDescendantPaperItems().forEach(applyStep);
+                    if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
+                    this._liveTransform = tr.clone();
+                }
+            } catch (e) {}
+        }
         }
     }
 
@@ -588,9 +611,15 @@ class SelectionWidget {
             childItems.forEach(ci => { ci.scale(remSc, piv); });
         } else {
             const tr = this._ghost.data.transform;
+            const liveTr = this._liveTransform || new paper.Matrix();
+            let remMat = tr;
+            try {
+                const inv = liveTr.inverted();
+                if (inv) remMat = tr.clone().append(inv);
+            } catch (e) {}
             const piv = this._truePivot;
             const childItems = this._getDescendantPaperItems();
-            this.transformSelection(tr, piv);
+            this.transformSelection(remMat, piv);
             childItems.forEach(ci => {
                 var unrotatedPivot = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
                 ci.rotate(-this.boxRotation, piv).shear(-this.boxShear, 0, piv);
