@@ -1396,7 +1396,7 @@ class Editor extends EditorCore {
                                 {!(renderSize === "small") && !this.state.inspectorCollapsed &&
 
                                     <ReflexElement
-                                        size={localStorage.getItem("wickAnimateAdobeLayout") === "true" ? 285 : 250}
+                                        size={localStorage.getItem("wickAnimateAdobeLayout") === "true" ? 305 : 250}
                                         maxSize={340} minSize={200}
                                         onResize={this.resizeProps.onResize}
                                         onStopResize={this.resizeProps.onStopInspectorResize}>

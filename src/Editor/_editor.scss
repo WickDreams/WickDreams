@@ -326,16 +326,18 @@ body {
   flex-shrink: 0;
 }
 .adobe-sidebar-tab {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  line-height: 1;
   background: transparent;
   border: none;
   border-right: 1px solid #2b2b2b;
   color: #aaaaaa;
   font-family: 'Nunito Sans';
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 400;
   cursor: pointer;
-  padding: 0 6px;
+  padding: 0 10px;
 }
 .adobe-sidebar-tab:hover { background-color: #262626; color: #ffffff; }
 .adobe-sidebar-tab.active { background-color: $editor-primary; color: #1EE39A; border-bottom: 2px solid #1EE39A; }
