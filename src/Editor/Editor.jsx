@@ -185,7 +185,6 @@ class Editor extends EditorCore {
             popoutOutlinerSize: 250,
             outlinerPoppedOut: false,
             adobeSidebarTab: 'properties',
-            inspectorCollapsed: false,
             inspectorSize: 250,
             timelineSize: 175,
             assetLibrarySize: 150,
@@ -1392,8 +1391,8 @@ class Editor extends EditorCore {
                                 </ReflexElement>
 
                                 {/* Right Sidebar */}
-                                {!(renderSize === "small") && !this.state.inspectorCollapsed && <ReflexSplitter {...this.resizeProps} />}
-                                {!(renderSize === "small") && !this.state.inspectorCollapsed &&
+                                {!(renderSize === "small") && <ReflexSplitter {...this.resizeProps} />}
+                                {!(renderSize === "small") && 
 
                                     <ReflexElement
                                         size={localStorage.getItem("wickAnimateAdobeLayout") === "true" ? 305 : 250}
