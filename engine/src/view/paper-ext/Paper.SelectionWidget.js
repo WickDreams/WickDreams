@@ -516,7 +516,7 @@ class SelectionWidget {
             try {
                 const inv = this._liveTransform.inverted();
                 if (inv) {
-                    const stepMat = tr.clone().append(inv);
+                    const stepMat = tr.clone().prepend(inv);
                     const piv = this._truePivot;
                     const savedPivot = this.pivot.clone();
                     this.transformSelection(stepMat, piv);
@@ -618,7 +618,7 @@ class SelectionWidget {
             let remMat = tr;
             try {
                 const inv = liveTr.inverted();
-                if (inv) remMat = tr.clone().append(inv);
+                if (inv) remMat = tr.clone().prepend(inv);
             } catch (e) {}
             const piv = this._truePivot;
             const childItems = this._getDescendantPaperItems();
