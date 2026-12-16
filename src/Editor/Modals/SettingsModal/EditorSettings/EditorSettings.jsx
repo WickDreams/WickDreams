@@ -124,39 +124,28 @@ class EditorSettings extends Component {
             </WickInput>
           </div>
         <div className="editor-settings-group">
-          <div className="editor-settings-group-title">Layout</div>
-          <div className="editor-settings-row">
-            <WickInput
-              className="editor-settings-checkbox"
-              type="checkbox"
-              id="editor-settings-mobile-layout-checkbox"
-              label="Mobile / Compact Layout"
-              checked={this.state.mobileLayout}
-              onChange={() => {
-                const next = !this.state.mobileLayout;
-                this.setState({ mobileLayout: next });
-                localStorage.setItem('wickAnimateMobileLayout', String(next));
-                if (next) { this.setState({ adobeLayout: false }); localStorage.setItem('wickAnimateAdobeLayout', 'false'); }
-                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
-                setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
-              }} />
-          </div>
-          <div className="editor-settings-row">
-            <WickInput
-              className="editor-settings-checkbox"
-              type="checkbox"
-              id="editor-settings-adobe-layout-checkbox"
-              label="Adobe Animate Layout (Left Tools + Tabbed Sidebar)"
-              checked={this.state.adobeLayout}
-              onChange={() => {
-                const next = !this.state.adobeLayout;
-                this.setState({ adobeLayout: next, mobileLayout: next ? false : this.state.mobileLayout });
-                localStorage.setItem('wickAnimateAdobeLayout', String(next));
-                if (next) localStorage.setItem('wickAnimateMobileLayout', 'false');
-                if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
-                setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
-              }} />
-          </div>
+          <label htmlFor="editor-settings-layout-select" className="editor-settings-group-title">Layout</label>
+          Mode:
+          <WickInput
+            type="select"
+            id="editor-settings-layout-select"
+            value={this.state.mobileLayout ? 'Mobile' : (this.state.adobeLayout ? 'Advanced' : 'Standard')}
+            options={[
+              { label: 'Standard', value: 'Standard' },
+              { label: 'Mobile', value: 'Mobile' },
+              { label: 'Advanced', value: 'Advanced' },
+            ]}
+            onChange={(val) => {
+              const mode = val.value;
+              const isMobile = mode === 'Mobile';
+              const isAdvanced = mode === 'Advanced';
+              this.setState({ mobileLayout: isMobile, adobeLayout: isAdvanced });
+              localStorage.setItem('wickAnimateMobileLayout', String(isMobile));
+              localStorage.setItem('wickAnimateAdobeLayout', String(isAdvanced));
+              if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
+              setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
+            }}
+          />
         </div>
 
         <div className="editor-settings-group">
