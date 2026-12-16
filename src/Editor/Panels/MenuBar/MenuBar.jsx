@@ -22,37 +22,8 @@ import './_menubar.scss';
 import MenuBarButton from './MenuBarButton/MenuBarButton';
 import MenuBarIconButton from './MenuBarIconButton/MenuBarIconButton';
 import MenuBarSupportButton from './MenuBarSupportButton/MenuBarSupportButton';
-import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 
 class MenuBar extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      showFrameNav: false,
-      targetFrame: ""
-    };
-  }
-
-  jumpToFrame = (e) => {
-    if (e) e.preventDefault();
-    const num = parseInt(this.state.targetFrame, 10);
-    if (!isNaN(num) && num >= 1) {
-      const proj = this.props.project || (window.editor && window.editor.project);
-      if (proj && proj.activeTimeline) {
-        proj.activeTimeline.playheadPosition = num;
-        if (proj.guiElement) {
-          const gui = proj.guiElement;
-          const visibleWidth = (gui.canvas ? gui.canvas.width : 800) - 220;
-          const targetX = (num - 1) * (gui.gridCellWidth || 24) - visibleWidth / 2;
-          gui.scrollX = Math.max(0, targetX);
-          gui.draw();
-        }
-        if (proj.view) proj.view.render();
-        if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-      }
-      this.setState({ showFrameNav: false, targetFrame: "" });
-    }
-  };
 
   renderDesktop = () => {
     return(
@@ -64,15 +35,7 @@ class MenuBar extends Component {
             action={() => this.props.openModal('EditorInfo')}
             icon="mascotmark"
             />
-          <MenuBarButton
-            text="frame navigator"
-            color="save"
-            action={() => this.setState({ showFrameNav: !this.state.showFrameNav })}
-          />
-          
-
-          
-          </div>
+</div>
 
         <div className="menu-bar-project-name" role="button" onClick={() => this.props.openModal("SimpleProjectSettings")}>
           {this.props.projectName}
@@ -129,13 +92,7 @@ class MenuBar extends Component {
         </div>
 
         <div className="menu-bar-actions-container">
-          <MenuBarButton
-            id="mobile-frame-navigator-btn"
-            text="frames"
-            action={() => this.setState({ showFrameNav: !this.state.showFrameNav, frameNavInput: String((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.playheadPosition) || 1) })}
-            color="frame"
-          />
-          <MenuBarButton
+<MenuBarButton
             text="save"
             action={this.props.exportProjectAsWickFile}
             color='save'
@@ -149,88 +106,6 @@ class MenuBar extends Component {
     return (
       <>
         {this.props.renderSize === "small" ? this.renderMobile() : this.renderDesktop()}
-        {this.state.showFrameNav && (
-            <div
-              onClick={() => this.setState({ showFrameNav: false })}
-              style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                width: "100vw",
-                height: "100vh",
-                backgroundColor: "rgba(0, 0, 0, 0.5)",
-                animation: "frameNavFadeIn 0.16s ease-out",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 9999
-              }}>
-              <form
-                onSubmit={this.jumpToFrame}
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  backgroundColor: "#3D3D3D",
-                  color: "#ffffff",
-                  borderRadius: "6px",
-                  padding: "20px 24px",
-                  width: "340px",
-                  maxWidth: "90vw",
-                  boxShadow: "none",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                  position: "relative"
-                }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "18px", fontWeight: "700" }}>Frame Navigator</span>
-                  <button
-                    type="button"
-                    onClick={() => this.setState({ showFrameNav: false })}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: "#aaaaaa",
-                      fontSize: "18px",
-                      cursor: "pointer",
-                      lineHeight: 1
-                    }}>
-                    ×
-                  </button>
-                </div>
-                <label style={{ color: "#ffffff", fontSize: "14px", margin: 0 }}>
-                  Select a number to navigate to that frame
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  autoFocus
-                  placeholder="Type frame number..."
-                  value={this.state.targetFrame}
-                  onChange={(e) => this.setState({ targetFrame: e.target.value })}
-                  onKeyDown={(e) => { if (e.key === "Escape") this.setState({ showFrameNav: false }); }}
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    height: "32px",
-                    padding: "0 10px",
-                    backgroundColor: "#555555",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "4px",
-                    fontSize: "14px",
-                    outline: "none"
-                  }}
-                />
-                <div style={{ marginTop: "2px" }}>
-                  <ActionButton
-                    color="green"
-                    text="Enter"
-                    action={() => this.jumpToFrame()}
-                  />
-                </div>
-              </form>
-            </div>
-          )}
       </>
     );
   }
