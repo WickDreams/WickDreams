@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.16.5.38.26";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.16.5.41.32";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -63023,29 +63023,29 @@ class SelectionWidget {
           });
           this._liveScale = sc.clone();
         }
-      } else if (this.currentTransformation === "scale-edge" && this._ghost.data.transform) {
-        const tr = this._ghost.data.transform;
-        if (!this._liveTransform) this._liveTransform = new paper.Matrix();
-        try {
-          const inv = this._liveTransform.inverted();
-          if (inv) {
-            const stepMat = tr.clone().append(inv);
-            const piv = this._truePivot;
-            this.transformSelection(stepMat, piv);
-            var unrotPiv = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
-            const applyStep = obj => {
-              if (!obj) return;
-              obj.rotate(-this.boxRotation).shear(-this.boxShear, 0);
-              obj.translate(unrotPiv.multiply(-1)).transform(stepMat).translate(unrotPiv);
-              obj.shear(this.boxShear, 0).rotate(this.boxRotation);
-            };
-            if (this.item) this.item.visible = false;
-            this._getDescendantPaperItems().forEach(applyStep);
-            if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
-            this._liveTransform = tr.clone();
-          }
-        } catch (e) {}
       }
+    } else if (this.currentTransformation === "scale-edge" && this._ghost.data.transform) {
+      const tr = this._ghost.data.transform;
+      if (!this._liveTransform) this._liveTransform = new paper.Matrix();
+      try {
+        const inv = this._liveTransform.inverted();
+        if (inv) {
+          const stepMat = tr.clone().append(inv);
+          const piv = this._truePivot;
+          this.transformSelection(stepMat, piv);
+          var unrotPiv = piv.rotate(-this.boxRotation).shear(-this.boxShear, 0);
+          const applyStep = obj => {
+            if (!obj) return;
+            obj.rotate(-this.boxRotation).shear(-this.boxShear, 0);
+            obj.translate(unrotPiv.multiply(-1)).transform(stepMat).translate(unrotPiv);
+            obj.shear(this.boxShear, 0).rotate(this.boxRotation);
+          };
+          if (this.item) this.item.visible = false;
+          this._getDescendantPaperItems().forEach(applyStep);
+          if (this._pivotPointHandle) this._pivotPointHandle.position = this.pivot;
+          this._liveTransform = tr.clone();
+        }
+      } catch (e) {}
     }
   }
 

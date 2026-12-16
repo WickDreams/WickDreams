@@ -509,7 +509,8 @@ class SelectionWidget {
                     this._getDescendantPaperItems().forEach(ci => { ci.scale(stepSc, piv); });
                     this._liveScale = sc.clone();
                 }
-            } else if (this.currentTransformation === "scale-edge" && this._ghost.data.transform) {
+            }
+        } else if (this.currentTransformation === "scale-edge" && this._ghost.data.transform) {
             const tr = this._ghost.data.transform;
             if (!this._liveTransform) this._liveTransform = new paper.Matrix();
             try {
@@ -531,7 +532,6 @@ class SelectionWidget {
                     this._liveTransform = tr.clone();
                 }
             } catch (e) {}
-        }
         }
     }
 
