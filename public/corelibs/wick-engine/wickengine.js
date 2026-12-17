@@ -1,5 +1,5 @@
 /*Wick Engine https://github.com/Wicklets/wick-engine*/
-var WICK_ENGINE_BUILD_VERSION = "2026.12.16.6.23.2";
+var WICK_ENGINE_BUILD_VERSION = "2026.12.17.4.13.57";
 /*!
  * Paper.js v0.12.4 - The Swiss Army Knife of Vector Graphics Scripting.
  * http://paperjs.org/
@@ -49593,6 +49593,11 @@ Wick.Layer = class extends Wick.Base {
     this._lastParentTransform = this._getPrimaryTransform();
   }
   applyDeltaToChildLayers() {
+    if (this.activeFrame) {
+      [].concat(this.activeFrame.clips || [], this.activeFrame.paths || []).forEach(o => {
+        delete o._preTweenX;
+      });
+    }
     if (!this.parent || !this.parent.layers) return;
     const curr = this._getPrimaryTransform();
     const prev = this._lastParentTransform;
@@ -53198,25 +53203,29 @@ Wick.Timeline = class extends Wick.Base {
 
     // Automatically apply tween transforms on child frames when playhead moves
     this.activeFrames.forEach(frame => {
-      // Snapshot pre-tween transforms so we can compute the exact tween offset for child layers
       const items = [].concat(frame.clips || [], frame.paths || [], frame.images || [], frame.texts || []);
-      items.forEach(item => {
-        if (item._preTweenX === undefined) {
-          item._preTweenX = item.x || 0;
-          item._preTweenY = item.y || 0;
-          item._preTweenRot = item.rotation || 0;
-          item._preTweenSX = item.scaleX || 1;
-          item._preTweenSY = item.scaleY || 1;
-        } else {
-          // Reset back to base keyframe position before re-applying tween + parent offset
-          item.x = item._preTweenX;
-          item.y = item._preTweenY;
-          if (item.rotation !== undefined) item.rotation = item._preTweenRot;
-          if (item.scaleX !== undefined) item.scaleX = item._preTweenSX;
-          if (item.scaleY !== undefined) item.scaleY = item._preTweenSY;
-        }
-      });
-      frame.applyTweenTransforms();
+      if (frame.tweens && frame.tweens.length > 0) {
+        items.forEach(item => {
+          if (item._preTweenX === undefined) {
+            item._preTweenX = item.x || 0;
+            item._preTweenY = item.y || 0;
+            item._preTweenRot = item.rotation || 0;
+            item._preTweenSX = item.scaleX || 1;
+            item._preTweenSY = item.scaleY || 1;
+          } else {
+            item.x = item._preTweenX;
+            item.y = item._preTweenY;
+            if (item.rotation !== undefined) item.rotation = item._preTweenRot;
+            if (item.scaleX !== undefined) item.scaleX = item._preTweenSX;
+            if (item.scaleY !== undefined) item.scaleY = item._preTweenSY;
+          }
+        });
+        frame.applyTweenTransforms();
+      } else {
+        items.forEach(item => {
+          delete item._preTweenX;
+        });
+      }
       frame.updateClipTimelinesForAnimationType();
     });
 

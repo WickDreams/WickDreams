@@ -93,25 +93,27 @@ Wick.Timeline = class extends Wick.Base {
 
                 // Automatically apply tween transforms on child frames when playhead moves
         this.activeFrames.forEach(frame => {
-            // Snapshot pre-tween transforms so we can compute the exact tween offset for child layers
             const items = [].concat(frame.clips || [], frame.paths || [], frame.images || [], frame.texts || []);
-            items.forEach(item => {
-                if (item._preTweenX === undefined) {
-                    item._preTweenX = item.x || 0;
-                    item._preTweenY = item.y || 0;
-                    item._preTweenRot = item.rotation || 0;
-                    item._preTweenSX = item.scaleX || 1;
-                    item._preTweenSY = item.scaleY || 1;
-                } else {
-                    // Reset back to base keyframe position before re-applying tween + parent offset
-                    item.x = item._preTweenX;
-                    item.y = item._preTweenY;
-                    if (item.rotation !== undefined) item.rotation = item._preTweenRot;
-                    if (item.scaleX !== undefined) item.scaleX = item._preTweenSX;
-                    if (item.scaleY !== undefined) item.scaleY = item._preTweenSY;
-                }
-            });
-            frame.applyTweenTransforms();
+            if (frame.tweens && frame.tweens.length > 0) {
+                items.forEach(item => {
+                    if (item._preTweenX === undefined) {
+                        item._preTweenX = item.x || 0;
+                        item._preTweenY = item.y || 0;
+                        item._preTweenRot = item.rotation || 0;
+                        item._preTweenSX = item.scaleX || 1;
+                        item._preTweenSY = item.scaleY || 1;
+                    } else {
+                        item.x = item._preTweenX;
+                        item.y = item._preTweenY;
+                        if (item.rotation !== undefined) item.rotation = item._preTweenRot;
+                        if (item.scaleX !== undefined) item.scaleX = item._preTweenSX;
+                        if (item.scaleY !== undefined) item.scaleY = item._preTweenSY;
+                    }
+                });
+                frame.applyTweenTransforms();
+            } else {
+                items.forEach(item => { delete item._preTweenX; });
+            }
             frame.updateClipTimelinesForAnimationType();
         });
 

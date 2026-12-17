@@ -85,6 +85,9 @@ Wick.Layer = class extends Wick.Base {
     }
 
     applyDeltaToChildLayers () {
+        if (this.activeFrame) {
+            [].concat(this.activeFrame.clips || [], this.activeFrame.paths || []).forEach(o => { delete o._preTweenX; });
+        }
         if (!this.parent || !this.parent.layers) return;
         const curr = this._getPrimaryTransform();
         const prev = this._lastParentTransform;
