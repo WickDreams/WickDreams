@@ -1,4 +1,9 @@
-<!-- <h1 align="center">
+# Wick Animate
+
+Web-based 2D vector & frame-by-frame animation studio.
+
+- **Live App:** https://js.org (powered by [JS.ORG](https://js.org))
+- **Mirror:** https://pages.dev<!-- <h1 align="center">
   <br>
   <a href="https://editor.wickeditor.com/"><img src=".github/images/logo.svg" alt="Wick Editor" width="25%"></a>
   <br>
