@@ -2,7 +2,7 @@
 // @name         Wick Animate Add-On for Wick Editor
 // @namespace    https://pages.dev
 // @version      1.4.0
-// @description  Adobe Animate tools for Wick Editor: Auto-Splitting Frame Picker, Layer Parenting, Nested Audio Scrubbing, Hide Clip Borders, Live Skew & RAM Cleaner
+// @description  Native Wick Animate tools & layouts for Wick Editor
 // @match        *://*about:sanitized*
 // @match        *://https://wickeditor.com*
 // @grant        none
@@ -16,7 +16,6 @@
   const st = {
     hideBorders: localStorage.getItem('wa_hide_borders') === 'true',
     autoRAM: localStorage.getItem('wa_auto_ram') !== 'false',
-    skewMode: localStorage.getItem('wa_skew_mode') === 'true',
     layout: localStorage.getItem('wa_layout') || 'Standard',
     pickerOpen: false
   };
@@ -39,17 +38,16 @@
       if (proj) window.Wick.ObjectCache.removeUnusedObjects(proj);
       freed = Math.max(0, before - window.Wick.ObjectCache.getAllObjects().length);
     }
-    if (manual) alert('Wick Animate Add-On: Cleared RAM & Cache (' + freed + ' unused objects freed)');
+    if (manual && window.editor && window.editor.toast) window.editor.toast('Cleared RAM & Cache (' + freed + ' unused objects freed)', 'info');
+    else if (manual) alert('Cleared RAM & Cache (' + freed + ' unused objects freed)');
   }
 
   function patchEngine() {
     if (!window.Wick || !window.project || window.__wickAnimateEnginePatched) return;
     window.__wickAnimateEnginePatched = true;
-
     window.addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
     setInterval(() => { if (st.autoRAM && window.project && !window.project.playing) cleanRAM(false); }, 60000);
 
-    // 1. Hide Clip Blue Borders
     if (Wick.View && Wick.View.Clip && Wick.View.Clip.prototype.generateBorder) {
       const origGen = Wick.View.Clip.prototype.generateBorder;
       Wick.View.Clip.prototype.generateBorder = function () {
@@ -59,7 +57,6 @@
       };
     }
 
-    // 2. Nested Clip Audio Scrubbing
     if (Wick.Project && Wick.Project.prototype.playAudioScrubSounds) {
       const origScrub = Wick.Project.prototype.playAudioScrubSounds;
       Wick.Project.prototype.playAudioScrubSounds = function () {
@@ -68,14 +65,11 @@
           const baseStart = (this.focus.parentFrame && this.focus.parentFrame.projectFrameStart) || 1;
           const synced = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
           if (this.root.timeline.playheadPosition !== synced) this.root.timeline.playheadPosition = synced;
-          (this.root.timeline.layers || []).forEach(l => {
-            if (l.activeFrame && l.activeFrame.hasSound && l.activeFrame.playSound) l.activeFrame.playSound();
-          });
+          (this.root.timeline.layers || []).forEach(l => { if (l.activeFrame && l.activeFrame.hasSound && l.activeFrame.playSound) l.activeFrame.playSound(); });
         }
       };
     }
 
-    // 3. Cascade Frame.cut() to child layers
     if (Wick.Frame && Wick.Frame.prototype.cut) {
       const origCut = Wick.Frame.prototype.cut;
       Wick.Frame.prototype.cut = function () {
@@ -85,10 +79,7 @@
           tl.layers.forEach(cl => {
             if (cl._waParentLayerUUID === pLayer.uuid) {
               const cf = cl.activeFrame;
-              if (cf && cf.length > 1 && cf.inPosition(pos)) {
-                cf._waCutting = true;
-                try { cf.cut(); } finally { cf._waCutting = false; }
-              }
+              if (cf && cf.length > 1 && cf.inPosition(pos)) { cf._waCutting = true; try { cf.cut(); } finally { cf._waCutting = false; } }
             }
           });
         }
@@ -96,19 +87,16 @@
       };
     }
 
-    // 4. Sync child layer positions/rotations/scales when parent layer changes
     if (Wick.Project && Wick.Project.prototype.projectDidChange) {
       const origChange = Wick.Project.prototype.projectDidChange;
       Wick.Project.prototype.projectDidChange = function () {
         const tl = this.activeTimeline;
         if (tl && tl.layers) {
           tl.layers.forEach(l => {
-            const f = l.activeFrame;
-            const obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]));
+            const f = l.activeFrame, obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]));
             if (!obj) return;
             const curr = { x: obj.x || 0, y: obj.y || 0, r: obj.rotation || 0, sx: obj.scaleX || 1, sy: obj.scaleY || 1 };
-            const prev = l._waLastT;
-            l._waLastT = curr;
+            const prev = l._waLastT; l._waLastT = curr;
             if (!prev) return;
             const dx = curr.x - prev.x, dy = curr.y - prev.y, dr = curr.r - prev.r;
             const dsx = prev.sx ? curr.sx / prev.sx : 1, dsy = prev.sy ? curr.sy / prev.sy : 1;
@@ -118,8 +106,7 @@
               if (cl._waParentLayerUUID !== l.uuid || !cl.activeFrame) return;
               [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || []).forEach(ci => {
                 let rx = ((ci.x || 0) - prev.x) * dsx, ry = ((ci.y || 0) - prev.y) * dsy;
-                ci.x = curr.x + (rx * cos - ry * sin);
-                ci.y = curr.y + (rx * sin + ry * cos);
+                ci.x = curr.x + (rx * cos - ry * sin); ci.y = curr.y + (rx * sin + ry * cos);
                 if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + dr;
                 if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * dsx;
                 if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * dsy;
@@ -130,113 +117,97 @@
         return origChange.apply(this, arguments);
       };
     }
-
-    injectStylesAndObservers();
+    injectNativeUI();
   }
 
   function applyLayout(mode) {
-    st.layout = mode;
-    localStorage.setItem('wa_layout', mode);
+    st.layout = mode; localStorage.setItem('wa_layout', mode);
     const waitEl = document.getElementById('wait-overlay');
     if (waitEl) { waitEl.innerHTML = 'Please wait...'; waitEl.style.display = 'block'; setTimeout(() => { waitEl.style.display = 'none'; }, 450); }
     document.body.classList.toggle('wa-desktop-layout', mode === 'Desktop');
     setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   }
 
-  function injectStylesAndObservers() {
-    if (!document.getElementById('wa-addon-css')) {
-      const s = document.createElement('style');
-      s.id = 'wa-addon-css';
+  function injectNativeUI() {
+    if (!document.getElementById('wa-native-css')) {
+      const s = document.createElement('style'); s.id = 'wa-native-css';
       s.textContent = `
-        .wa-box { margin-top: 10px; padding-top: 8px; border-top: 2px solid #2b2b2b; color: #fff; font-family: 'Nunito Sans', sans-serif; font-size: 13px; }
-        .wa-title { font-weight: 800; color: #1EE39A; margin-bottom: 6px; font-size: 13px; }
-        .wa-btn { background: #1EE39A; color: #111; border: none; border-radius: 4px; padding: 5px 10px; font-weight: 800; cursor: pointer; font-size: 12px; width: 100%; margin-bottom: 6px; }
-        .wa-sel { width: 100%; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; padding: 4px; margin-bottom: 6px; }
-        .wa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-height: 210px; overflow-y: auto; margin-top: 6px; }
-        .wa-card { background: #333; border: 1px solid #555; border-radius: 4px; padding: 3px; cursor: pointer; color: #fff; text-align: center; }
-        .wa-card.active { border: 2px solid #1EE39A; }
-        .wa-desktop-layout .right-reflex-container .reflex-element:last-child { display: none !important; }
+        .wa-wick-btn { width: 100%; height: 28px; background-color: #3C3C3C; color: #FFFFFF; border: none; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+        .wa-wick-btn:hover { background-color: #4D4D4D; }
+        .wa-wick-select { width: 100%; height: 28px; background-color: #2B2B2B; color: #FFFFFF; border: 1px solid #4A4A4A; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; margin-top: 4px; }
+        .wa-wick-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; color: #FFFFFF; }
+        .wa-wick-row input[type="checkbox"] { accent-color: #1EE39A; width: 16px; height: 16px; cursor: pointer; }
+        .wa-fp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 220px; overflow-y: auto; margin-top: 8px; padding: 6px; background: #1A1A1A; border-radius: 4px; }
+        .wa-fp-card { background: #2D2D2D; border: 2px solid transparent; border-radius: 4px; padding: 4px; cursor: pointer; color: #FFFFFF; font-family: 'Nunito Sans', sans-serif; font-size: 11px; text-align: center; }
+        .wa-fp-card.active { border-color: #1EE39A; }
+        .wa-desktop-layout .right-reflex-container > .reflex-splitter,
+        .wa-desktop-layout .right-reflex-container > .reflex-element:last-child { display: none !important; }
+        .wa-desktop-layout .right-reflex-container > .reflex-element:first-child { height: 100% !important; }
       `;
       document.head.appendChild(s);
     }
     if (st.layout === 'Desktop') applyLayout('Desktop');
 
-    const obs = new MutationObserver(() => {
-      // A. Inject into Editor Settings Modal when open
-      const settingsBody = document.querySelector('.editor-settings-body, .settings-modal-body');
-      if (settingsBody && !settingsBody.querySelector('.wa-settings-injected')) {
-        const box = document.createElement('div');
-        box.className = 'wa-box wa-settings-injected';
-        box.innerHTML = `
-          <div class="wa-title">Wick Animate Add-On</div>
-          <div style="margin-bottom:4px;">Layout Mode:</div>
-          <select class="wa-sel" id="wa-layout-sel">
-            <option value="Standard" ${st.layout === 'Standard' ? 'selected' : ''}>Standard</option>
-            <option value="Desktop" ${st.layout === 'Desktop' ? 'selected' : ''}>Desktop (Full Inspector)</option>
-          </select>
-          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:pointer;">
-            <input type="checkbox" id="wa-borders-chk" ${st.hideBorders ? 'checked' : ''}/> Hide Clip Blue Borders
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;margin-bottom:8px;cursor:pointer;">
-            <input type="checkbox" id="wa-ram-chk" ${st.autoRAM ? 'checked' : ''}/> Auto RAM & Cache Cleaner
-          </label>
-          <button type="button" class="wa-btn" id="wa-clean-now-btn">Clear RAM & Cache Now</button>
-        `;
-        settingsBody.appendChild(box);
-        box.querySelector('#wa-layout-sel').onchange = (e) => applyLayout(e.target.value);
-        box.querySelector('#wa-borders-chk').onchange = (e) => {
-          st.hideBorders = e.target.checked;
-          localStorage.setItem('wa_hide_borders', String(st.hideBorders));
-          if (window.project && window.project.view) window.project.view.render();
-        };
-        box.querySelector('#wa-ram-chk').onchange = (e) => {
-          st.autoRAM = e.target.checked;
-          localStorage.setItem('wa_auto_ram', String(st.autoRAM));
-        };
-        box.querySelector('#wa-clean-now-btn').onclick = () => cleanRAM(true);
+    const syncDOM = () => {
+      const groups = document.querySelectorAll('.editor-settings-group');
+      if (groups.length > 0) {
+        const parent = groups[groups.length - 1].parentElement;
+        if (parent && !parent.querySelector('.wa-settings-group')) {
+          const g = document.createElement('div');
+          g.className = 'editor-settings-group wa-settings-group';
+          g.innerHTML = `
+            <div class="editor-settings-group-title">Layout</div>
+            <div style="color:#fff;font-size:14px;">Mode:</div>
+            <select class="wa-wick-select" id="wa-layout-sel">
+              <option value="Standard" ${st.layout === 'Standard' ? 'selected' : ''}>Standard</option>
+              <option value="Desktop" ${st.layout === 'Desktop' ? 'selected' : ''}>Desktop</option>
+            </select>
+            <div class="wa-wick-row"><span>Hide Clip Blue Borders</span><input type="checkbox" id="wa-borders-chk" ${st.hideBorders ? 'checked' : ''}/></div>
+            <div class="editor-settings-group-title" style="margin-top:14px;">Memory & Cache</div>
+            <div class="wa-wick-row"><span>Auto RAM & Cache Cleaner</span><input type="checkbox" id="wa-ram-chk" ${st.autoRAM ? 'checked' : ''}/></div>
+            <button type="button" class="wa-wick-btn" id="wa-clean-now-btn" style="margin-top:10px;">Clear RAM & Cache Now</button>
+          `;
+          parent.appendChild(g);
+          g.querySelector('#wa-layout-sel').onchange = (e) => applyLayout(e.target.value);
+          g.querySelector('#wa-borders-chk').onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem('wa_hide_borders', String(st.hideBorders)); if (window.project && window.project.view) window.project.view.render(); };
+          g.querySelector('#wa-ram-chk').onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem('wa_auto_ram', String(st.autoRAM)); };
+          g.querySelector('#wa-clean-now-btn').onclick = () => cleanRAM(true);
+        }
       }
 
-      // B. Inject Frame Picker, Layer Parenting & Save to Clip Library into Inspector when a Clip is selected
       const insp = document.querySelector('.inspector .inspector-content, .mobile-inspector .inspector-content');
-      const proj = window.project;
-      const sel = proj && proj.selection && proj.selection.getSelectedObjects();
+      const proj = window.project, sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) ? sel[0] : sel;
-      if (insp && clip && clip.classname === 'Clip' && !insp.querySelector('.wa-inspector-injected')) {
-        const panel = document.createElement('div');
-        panel.className = 'wa-box wa-inspector-injected';
-        const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [];
-        const curLayer = clip.parentLayer;
-        const parentOpts = '<option value="">Parent Layer: None</option>' + layers.filter(l => l !== curLayer).map(l => `<option value="${l.uuid}" ${curLayer && curLayer._waParentLayerUUID === l.uuid ? 'selected' : ''}>Parent: ${l.name || 'Layer'}</option>`).join('');
+      const existing = insp && insp.querySelector('.wa-inspector-group');
+      if (!insp || !clip || clip.classname !== 'Clip') { if (existing) existing.remove(); return; }
+      if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
 
-        panel.innerHTML = `
-          <div class="wa-title">Wick Animate Tools</div>
-          <select class="wa-sel" id="wa-parent-sel">${parentOpts}</select>
-          <button type="button" class="wa-btn" id="wa-save-clip-btn">Save to Clip Library</button>
-          <button type="button" class="wa-btn" style="background:#3a3a3a;color:#fff;" id="wa-toggle-fp-btn">Toggle Frame Picker</button>
-          <div class="wa-grid" id="wa-fp-grid" style="display:${st.pickerOpen ? 'grid' : 'none'};"></div>
+      if (!insp.querySelector('.wa-inspector-group')) {
+        const box = document.createElement('div');
+        box.className = 'inspector-item wa-inspector-group'; box.dataset.clipUuid = clip.uuid;
+        box.style.cssText = 'padding:10px;border-top:3px solid #141414;';
+        const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
+        const opts = '<option value="">None</option>' + layers.filter(l => l !== curLayer).map(l => `<option value="${l.uuid}" ${curLayer && curLayer._waParentLayerUUID === l.uuid ? 'selected' : ''}>${l.name || 'Layer'}</option>`).join('');
+        box.innerHTML = `
+          <button type="button" class="wa-wick-btn" id="wa-toggle-fp-btn">Toggle Frame Picker</button>
+          <div class="wa-fp-grid" id="wa-fp-grid" style="display:${st.pickerOpen ? 'grid' : 'none'};"></div>
+          <div class="wa-wick-row" style="margin-top:10px;"><span style="font-size:13px;color:#CCCCCC;">Parent Layer</span><select class="wa-wick-select" id="wa-parent-sel" style="width:58%;margin-top:0;">${opts}</select></div>
+          <button type="button" class="wa-wick-btn" id="wa-save-clip-btn" style="margin-top:10px;">Save to Clip Library</button>
         `;
-        insp.appendChild(panel);
-
-        panel.querySelector('#wa-parent-sel').onchange = (e) => {
-          if (curLayer) { curLayer._waParentLayerUUID = e.target.value || null; curLayer._waLastT = null; }
-        };
-        panel.querySelector('#wa-save-clip-btn').onclick = () => {
+        insp.appendChild(box);
+        box.querySelector('#wa-parent-sel').onchange = (e) => { if (curLayer) { curLayer._waParentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
+        box.querySelector('#wa-save-clip-btn').onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
-            Wick.ClipAsset.fromClip(clip, proj, (asset) => {
-              proj.addAsset(asset);
-              if (proj.projectDidChange) proj.projectDidChange();
-              alert('Saved "' + (clip.identifier || 'Clip') + '" to Asset Library!');
-            });
+            Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); if (window.editor && window.editor.toast) window.editor.toast('Saved "' + (clip.identifier || 'Clip') + '" to Clip Library!', 'success'); });
           }
         };
-        const grid = panel.querySelector('#wa-fp-grid');
+        const grid = box.querySelector('#wa-fp-grid');
         const renderGrid = () => {
           grid.innerHTML = '';
           (clip.view && clip.view.fetchSVGs ? clip.view.fetchSVGs() : []).forEach(item => {
-            const c = document.createElement('button');
-            c.type = 'button';
-            c.className = 'wa-card' + (clip.animationType === 'single' && clip.singleFrameNumber === item.index ? ' active' : '');
-            c.innerHTML = `<img src="${item.image}" style="width:48px;height:48px;object-fit:contain;background:#fff;border-radius:3px;"/><div style="font-size:10px;">${item.index}</div>`;
+            const c = document.createElement('button'); c.type = 'button';
+            c.className = 'wa-fp-card' + (clip.animationType === 'single' && clip.singleFrameNumber === item.index ? ' active' : '');
+            c.innerHTML = `<img src="${item.image}" style="width:46px;height:46px;object-fit:contain;background:#FFFFFF;border-radius:3px;display:block;margin:0 auto 3px;"/><div>${item.name || item.index}</div>`;
             c.onclick = () => {
               const frame = clip.parentFrame, layer = clip.parentLayer || (frame && frame.parent), pos = proj.activeTimeline && proj.activeTimeline.playheadPosition;
               const idx = frame && frame.clips ? frame.clips.indexOf(clip) : 0;
@@ -255,15 +226,13 @@
           });
         };
         if (st.pickerOpen) renderGrid();
-        panel.querySelector('#wa-toggle-fp-btn').onclick = () => {
-          st.pickerOpen = !st.pickerOpen;
-          grid.style.display = st.pickerOpen ? 'grid' : 'none';
-          if (st.pickerOpen) renderGrid();
-        };
+        box.querySelector('#wa-toggle-fp-btn').onclick = () => { st.pickerOpen = !st.pickerOpen; grid.style.display = st.pickerOpen ? 'grid' : 'none'; if (st.pickerOpen) renderGrid(); };
       }
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
+    };
+
+    new MutationObserver(syncDOM).observe(document.body, { childList: true, subtree: true });
+    setInterval(syncDOM, 400);
   }
 
-  const boot = setInterval(() => { if (window.Wick && window.project) { clearInterval(boot); patchEngine(); } }, 400);
+  const boot = setInterval(() => { if (window.Wick && window.project) { clearInterval(boot); patchEngine(); } }, 350);
 })();
