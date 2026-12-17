@@ -25,6 +25,8 @@ import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 import AddScriptPanel from './AddScriptPanel/AddScriptPanel';
 
 // Import Ace Editor and themes.
+import ace from 'ace-builds/src-noconflict/ace';
+if (typeof window !== 'undefined' && !window.ace) window.ace = ace;
 import AceEditor from 'react-ace';
 import 'ace-builds/src-noconflict/mode-javascript';
 import 'ace-builds/src-noconflict/ext-searchbox';
@@ -64,6 +66,25 @@ const editorThemes = [
 
 let classNames = require('classnames');
 let thValue = 'monokai';
+
+class SafeAceBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false }; }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <textarea
+          value={this.props.value || ""}
+          onChange={(e) => this.props.onChange && this.props.onChange(e.target.value)}
+          style={{ width: "100%", height: "100%", background: "#1e1e1e", color: "#f8f8f2", fontFamily: "monospace", fontSize: (this.props.fontSize || 14) + "px", border: "none", padding: "12px", resize: "none", outline: "none" }}
+          spellCheck={false}
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function WickCodeEditor(props) {
 
   const [addScriptTab, setAddScriptTab] = useState('Mouse');
@@ -325,7 +346,8 @@ export default function WickCodeEditor(props) {
         }
         {
           props.scriptToEdit !== 'add' &&
-          <AceEditor
+          <SafeAceBoundary value={scriptToShow} fontSize={props.codeEditorWindowProperties.fontSize} onChange={scriptOnChange}>
+            <AceEditor
             value={scriptToShow}
             mode="javascript"
             theme={props.codeEditorWindowProperties.theme}
@@ -342,6 +364,7 @@ export default function WickCodeEditor(props) {
             annotations={mapErrorToAnnotations(props.error)}
             readOnly={!props.script}
           />
+          </SafeAceBoundary>
         }
       </div>
     )
