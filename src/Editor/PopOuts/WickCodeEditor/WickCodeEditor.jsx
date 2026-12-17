@@ -23,7 +23,6 @@ import WickInput from 'Editor/Util/WickInput/WickInput';
 import { Rnd } from 'react-rnd';
 import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 import AddScriptPanel from './AddScriptPanel/AddScriptPanel';
-import { Console } from 'console-feed'
 
 // Import Ace Editor and themes.
 import AceEditor from 'react-ace';
@@ -476,7 +475,13 @@ export default function WickCodeEditor(props) {
 
                   </div>
 
-                  {consoleType === 'console' && <Console logs={props.consoleLogs} variant="dark" />}
+                  {consoleType === 'console' && <div style={{ padding: "6px 10px", fontFamily: "monospace", fontSize: "12px", color: "#e6e6e6", overflowY: "auto", height: "100%" }}>
+                        {(props.consoleLogs || []).map((log, idx) => (
+                          <div key={idx} style={{ padding: "2px 0", borderBottom: "1px solid #2a2a2a", color: log.method === "error" ? "#ff6b6b" : log.method === "warn" ? "#ffd166" : "#e6e6e6" }}>
+                            {Array.isArray(log.data) ? log.data.map(d => (typeof d === "object" ? JSON.stringify(d) : String(d))).join(" ") : String(log.data || "")}
+                          </div>
+                        ))}
+                      </div>}
                   {consoleType === 'options' && renderCodeEditorOptions()}
                 </div>
               </ReflexElement>
