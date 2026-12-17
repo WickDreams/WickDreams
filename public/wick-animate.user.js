@@ -200,7 +200,7 @@
           const p = getProject(), frame = clip.parentFrame, layer = clip.parentLayer || (frame && frame.parent), pos = p && p.activeTimeline && p.activeTimeline.playheadPosition;
           const idx = frame && frame.clips ? frame.clips.indexOf(clip) : 0; let target = clip;
           if (frame && frame.cut && pos && frame.start < pos) { frame.cut(); const rf = (layer && layer.frames && layer.frames.find(f => f.start === pos)) || (layer && layer.activeFrame); target = (rf && rf.clips && (rf.clips[idx] || rf.clips[0])) || clip; p.selection.clear(); p.selection.select(target); }
-          target.animationType = 'single'; target.singleFrameNumber = item.index;
+          if (target.animationType !== 'single') { alert("Switch Clip animation mode to Single Frame first!"); return; } target.singleFrameNumber = item.index;
           if (p && p.view) p.view.render(); if (p && p.guiElement) p.guiElement.draw();
           if (onPicked) onPicked(target);
         };
