@@ -2,7 +2,7 @@
 // @name         Wick Animate Add-On for Wick Editor
 // @namespace    https://pages.dev
 // @version      1.4.0
-// @description  Native Wick Animate tools & layouts for Wick Editor
+// @description  Exact Wick Animate Web tools & layouts for Wick Editor
 // @match        *://*about:sanitized*
 // @match        *://https://wickeditor.com*
 // @grant        none
@@ -38,8 +38,7 @@
       if (proj) window.Wick.ObjectCache.removeUnusedObjects(proj);
       freed = Math.max(0, before - window.Wick.ObjectCache.getAllObjects().length);
     }
-    if (manual && window.editor && window.editor.toast) window.editor.toast('Cleared RAM & Cache (' + freed + ' unused objects freed)', 'info');
-    else if (manual) alert('Cleared RAM & Cache (' + freed + ' unused objects freed)');
+    if (manual) alert('Cleared RAM & Cache (' + freed + ' unused objects freed)');
   }
 
   function patchEngine() {
@@ -117,7 +116,8 @@
         return origChange.apply(this, arguments);
       };
     }
-    injectNativeUI();
+
+    injectWickAnimateUI();
   }
 
   function applyLayout(mode) {
@@ -128,18 +128,22 @@
     setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   }
 
-  function injectNativeUI() {
+  function injectWickAnimateUI() {
     if (!document.getElementById('wa-native-css')) {
       const s = document.createElement('style'); s.id = 'wa-native-css';
       s.textContent = `
-        .wa-wick-btn { width: 100%; height: 28px; background-color: #3C3C3C; color: #FFFFFF; border: none; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 6px; }
-        .wa-wick-btn:hover { background-color: #4D4D4D; }
-        .wa-wick-select { width: 100%; height: 28px; background-color: #2B2B2B; color: #FFFFFF; border: 1px solid #4A4A4A; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; margin-top: 4px; }
+        .wa-green-btn { width: 100%; height: 28px; background-color: #1EE39A; color: #111111; border: none; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; margin-bottom: 6px; }
+        .wa-green-btn:hover { background-color: #36F0AC; }
+        .wa-light-select { width: 100%; height: 28px; background-color: #FFFFFF; color: #111111; border: none; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; font-weight: 600; margin-top: 4px; cursor: pointer; }
+        .wa-dark-select { width: 100%; height: 28px; background-color: #2B2B2B; color: #FFFFFF; border: 1px solid #444444; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; margin-top: 4px; cursor: pointer; }
         .wa-wick-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; color: #FFFFFF; }
         .wa-wick-row input[type="checkbox"] { accent-color: #1EE39A; width: 16px; height: 16px; cursor: pointer; }
-        .wa-fp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 220px; overflow-y: auto; margin-top: 8px; padding: 6px; background: #1A1A1A; border-radius: 4px; }
+        .wa-fp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 220px; overflow-y: auto; margin-bottom: 8px; padding: 6px; background: #1A1A1A; border-radius: 4px; }
         .wa-fp-card { background: #2D2D2D; border: 2px solid transparent; border-radius: 4px; padding: 4px; cursor: pointer; color: #FFFFFF; font-family: 'Nunito Sans', sans-serif; font-size: 11px; text-align: center; }
         .wa-fp-card.active { border-color: #1EE39A; }
+        .wa-desktop-tabs { display: flex; flex-direction: row; background: #181818; border-bottom: 2px solid #141414; height: 34px; flex-shrink: 0; }
+        .wa-desktop-tab { flex: 1; background: transparent; border: none; border-right: 1px solid #2B2B2B; color: #AAAAAA; font-family: 'Nunito Sans', sans-serif; font-size: 14px; cursor: pointer; white-space: nowrap; }
+        .wa-desktop-tab.active { background: #232323; color: #1EE39A; border-bottom: 2px solid #1EE39A; }
         .wa-desktop-layout .right-reflex-container > .reflex-splitter,
         .wa-desktop-layout .right-reflex-container > .reflex-element:last-child { display: none !important; }
         .wa-desktop-layout .right-reflex-container > .reflex-element:first-child { height: 100% !important; }
@@ -156,16 +160,16 @@
           const g = document.createElement('div');
           g.className = 'editor-settings-group wa-settings-group';
           g.innerHTML = `
-            <div class="editor-settings-group-title">Layout</div>
+            <div class="editor-settings-group-title">Memory & Cache</div>
+            <div class="wa-wick-row"><span>Auto RAM & Cache Cleaner</span><input type="checkbox" id="wa-ram-chk" ${st.autoRAM ? 'checked' : ''}/></div>
+            <button type="button" class="wa-green-btn" id="wa-clean-now-btn" style="margin-top:8px;">Clear RAM & Cache Now</button>
+            <div class="editor-settings-group-title" style="margin-top:12px;">Layout</div>
             <div style="color:#fff;font-size:14px;">Mode:</div>
-            <select class="wa-wick-select" id="wa-layout-sel">
+            <select class="wa-light-select" id="wa-layout-sel">
               <option value="Standard" ${st.layout === 'Standard' ? 'selected' : ''}>Standard</option>
               <option value="Desktop" ${st.layout === 'Desktop' ? 'selected' : ''}>Desktop</option>
             </select>
-            <div class="wa-wick-row"><span>Hide Clip Blue Borders</span><input type="checkbox" id="wa-borders-chk" ${st.hideBorders ? 'checked' : ''}/></div>
-            <div class="editor-settings-group-title" style="margin-top:14px;">Memory & Cache</div>
-            <div class="wa-wick-row"><span>Auto RAM & Cache Cleaner</span><input type="checkbox" id="wa-ram-chk" ${st.autoRAM ? 'checked' : ''}/></div>
-            <button type="button" class="wa-wick-btn" id="wa-clean-now-btn" style="margin-top:10px;">Clear RAM & Cache Now</button>
+            <div class="wa-wick-row" style="margin-top:10px;"><span>Hide Clip Blue Borders</span><input type="checkbox" id="wa-borders-chk" ${st.hideBorders ? 'checked' : ''}/></div>
           `;
           parent.appendChild(g);
           g.querySelector('#wa-layout-sel').onchange = (e) => applyLayout(e.target.value);
@@ -175,30 +179,60 @@
         }
       }
 
-      const insp = document.querySelector('.inspector .inspector-content, .mobile-inspector .inspector-content');
+      const rightContainer = document.querySelector('.right-reflex-container');
+      if (st.layout === 'Desktop' && rightContainer && !rightContainer.parentElement.querySelector('.wa-desktop-tabs')) {
+        const tabs = document.createElement('div');
+        tabs.className = 'wa-desktop-tabs';
+        tabs.innerHTML = `<button type="button" class="wa-desktop-tab active" data-tab="properties">Properties</button><button type="button" class="wa-desktop-tab" data-tab="library">Library</button>`;
+        rightContainer.parentElement.insertBefore(tabs, rightContainer);
+        tabs.querySelectorAll('.wa-desktop-tab').forEach(btn => {
+          btn.onclick = () => {
+            tabs.querySelectorAll('.wa-desktop-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const firstEl = rightContainer.querySelector('.reflex-element:first-child');
+            const lastEl = rightContainer.querySelector('.reflex-element:last-child');
+            if (btn.dataset.tab === 'library') {
+              if (firstEl) firstEl.style.setProperty('display', 'none', 'important');
+              if (lastEl) { lastEl.style.setProperty('display', 'block', 'important'); lastEl.style.setProperty('height', '100%', 'important'); }
+            } else {
+              if (lastEl) lastEl.style.setProperty('display', 'none', 'important');
+              if (firstEl) { firstEl.style.setProperty('display', 'block', 'important'); firstEl.style.setProperty('height', '100%', 'important'); }
+            }
+          };
+        });
+      }
+
+      const insp = document.querySelector('.inspector .inspector-content');
+      const titleEl = document.querySelector('.inspector .inspector-title');
+      const isClipTitle = titleEl && titleEl.textContent && titleEl.textContent.toLowerCase().includes('clip');
       const proj = window.project, sel = proj && proj.selection && proj.selection.getSelectedObjects();
-      const clip = Array.isArray(sel) ? sel[0] : sel;
+      const clip = Array.isArray(sel) && sel.length === 1 ? sel[0] : null;
       const existing = insp && insp.querySelector('.wa-inspector-group');
-      if (!insp || !clip || clip.classname !== 'Clip') { if (existing) existing.remove(); return; }
+
+      if (!insp || !isClipTitle || !clip || clip.classname !== 'Clip') {
+        if (existing) existing.remove();
+        return;
+      }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
 
       if (!insp.querySelector('.wa-inspector-group')) {
         const box = document.createElement('div');
         box.className = 'inspector-item wa-inspector-group'; box.dataset.clipUuid = clip.uuid;
-        box.style.cssText = 'padding:10px;border-top:3px solid #141414;';
+        box.style.cssText = 'padding:8px 10px;border-bottom:3px solid #141414;';
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = '<option value="">None</option>' + layers.filter(l => l !== curLayer).map(l => `<option value="${l.uuid}" ${curLayer && curLayer._waParentLayerUUID === l.uuid ? 'selected' : ''}>${l.name || 'Layer'}</option>`).join('');
         box.innerHTML = `
-          <button type="button" class="wa-wick-btn" id="wa-toggle-fp-btn">Toggle Frame Picker</button>
+          <button type="button" class="wa-green-btn" id="wa-save-clip-btn">Save to Clip Library</button>
+          <button type="button" class="wa-green-btn" id="wa-toggle-fp-btn">Toggle Frame Picker</button>
           <div class="wa-fp-grid" id="wa-fp-grid" style="display:${st.pickerOpen ? 'grid' : 'none'};"></div>
-          <div class="wa-wick-row" style="margin-top:10px;"><span style="font-size:13px;color:#CCCCCC;">Parent Layer</span><select class="wa-wick-select" id="wa-parent-sel" style="width:58%;margin-top:0;">${opts}</select></div>
-          <button type="button" class="wa-wick-btn" id="wa-save-clip-btn" style="margin-top:10px;">Save to Clip Library</button>
+          <div style="text-align:center;font-size:12px;color:#CCCCCC;margin-top:4px;font-weight:700;">Layer Parent:</div>
+          <select class="wa-dark-select" id="wa-parent-sel">${opts}</select>
         `;
-        insp.appendChild(box);
+        insp.insertBefore(box, insp.firstChild);
         box.querySelector('#wa-parent-sel').onchange = (e) => { if (curLayer) { curLayer._waParentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
         box.querySelector('#wa-save-clip-btn').onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
-            Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); if (window.editor && window.editor.toast) window.editor.toast('Saved "' + (clip.identifier || 'Clip') + '" to Clip Library!', 'success'); });
+            Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); });
           }
         };
         const grid = box.querySelector('#wa-fp-grid');
@@ -231,7 +265,7 @@
     };
 
     new MutationObserver(syncDOM).observe(document.body, { childList: true, subtree: true });
-    setInterval(syncDOM, 400);
+    setInterval(syncDOM, 300);
   }
 
   const boot = setInterval(() => { if (window.Wick && window.project) { clearInterval(boot); patchEngine(); } }, 350);
