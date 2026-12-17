@@ -139,6 +139,8 @@
     if (!document.getElementById('wa-native-css')) {
       const s = document.createElement('style'); s.id = 'wa-native-css';
       s.textContent = `
+        .editor-settings-body { overflow-y: auto !important; max-height: 360px !important; }
+        .editor-settings-group { height: auto !important; min-height: 0 !important; margin-bottom: 14px !important; position: relative !important; }
         .wa-green-btn { width: 100%; height: 28px; background-color: #28A745; color: #FFFFFF; border: none; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 6px; transition: background-color 0.15s; }
         .wa-green-btn:hover { background-color: #218838; }
         .wa-light-select { width: 100%; height: 28px; background-color: #FFFFFF; color: #111111; border: none; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; font-weight: 400; margin-top: 4px; cursor: pointer; }
