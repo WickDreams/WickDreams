@@ -173,8 +173,8 @@
       s.textContent = `
         .editor-settings-body, .editor-settings-modal-body, .settings-modal-body { overflow-y: auto !important; max-height: 330px !important; padding-bottom: 12px !important; }
         .editor-settings-group { height: auto !important; min-height: 0 !important; margin-bottom: 12px !important; position: relative !important; }
-        .wa-green-btn { width: 100%; height: 28px; background-color: #28A745 !important; color: #FFFFFF !important; border: none !important; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
-        .wa-green-btn:hover { background-color: #218838 !important; }
+        .wa-green-btn { width: 100%; height: 28px; background-color: #1EE39A !important; color: #111111 !important; border: none !important; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; margin-bottom: 6px; transition: background-color 0.15s; }
+        .wa-green-btn:hover { background-color: #36F0AC !important; }
         .wa-light-select { width: 100%; height: 28px; background-color: #FFFFFF; color: #111111; border: none; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; margin-top: 4px; cursor: pointer; }
         .wa-dark-select { width: 100%; height: 26px; background-color: #232323; color: #FFFFFF; border: 1px solid #3C3C3C; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; margin-top: 4px; cursor: pointer; }
         .wa-fp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 240px; overflow-y: auto; margin-top: 6px; margin-bottom: 6px; padding: 6px; background: #1A1A1A; border-radius: 4px; }
