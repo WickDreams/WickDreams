@@ -2,11 +2,8 @@
   'use strict';
   if (clipSelf && clipSelf.project) {
     window.project = clipSelf.project;
-    clipSelf.x = -99999;
-    clipSelf.y = -99999;
-    clipSelf.opacity = 0;
+    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0;
   }
-
   if (window.__wickAnimateAddonLoaded) return;
   window.__wickAnimateAddonLoaded = true;
 
@@ -25,6 +22,35 @@
       if (p) { window.project = p; return p; }
     }
     return null;
+  }
+
+  function getClipFrameSVGs(clip) {
+    if (!clip || !clip.timeline || !clip.timeline.layers) return [];
+    if (clip.view && typeof clip.view.fetchSVGs === 'function') return clip.view.fetchSVGs();
+    const layers = clip.timeline.layers.filter(l => !l.hidden).reverse();
+    const frameMarks = [];
+    layers.forEach(l => (l.frames || []).forEach(f => { frameMarks[f.start] = true; frameMarks[f.end + 1] = true; }));
+    frameMarks.pop();
+    const out = [];
+    frameMarks.forEach((ok, idx) => {
+      if (!ok) return;
+      let svg = '', bounds = null, name = idx;
+      layers.forEach(l => {
+        const f = l.getFrameAtPlayheadPosition(idx);
+        if (f && f.contentful && f.view && f.view.objectsLayer) {
+          const lay = f.view.objectsLayer;
+          svg += lay.exportSVG({ asString: true });
+          if (lay.strokeBounds && lay.strokeBounds.width > 0) {
+            bounds = bounds ? bounds.unite(lay.strokeBounds) : lay.strokeBounds.clone();
+          }
+          if (f.identifier) name = f.identifier;
+        }
+      });
+      const vb = bounds ? `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}` : '-50 -50 100 100';
+      const raw = `<svg version="1.1" xmlns="http://w3.org" viewBox="${vb}">${svg}</svg>`;
+      out.push({ image: 'data:image/svg+xml;base64,' + window.btoa(unescape(encodeURIComponent(raw))), name, index: idx });
+    });
+    return out;
   }
 
   function cleanRAM(manual) {
@@ -51,7 +77,6 @@
   function patchEngine() {
     if (!window.Wick || window.__wickAnimateEnginePatched) return;
     window.__wickAnimateEnginePatched = true;
-
     window.addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
     setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
 
@@ -73,9 +98,7 @@
           const baseStart = (this.focus.parentFrame && this.focus.parentFrame.projectFrameStart) || 1;
           const synced = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
           if (this.root.timeline.playheadPosition !== synced) this.root.timeline.playheadPosition = synced;
-          (this.root.timeline.layers || []).forEach(l => {
-            if (l.activeFrame && l.activeFrame.hasSound && l.activeFrame.playSound) l.activeFrame.playSound();
-          });
+          (this.root.timeline.layers || []).forEach(l => { if (l.activeFrame && l.activeFrame.hasSound && l.activeFrame.playSound) l.activeFrame.playSound(); });
         }
       };
     }
@@ -89,10 +112,7 @@
           tl.layers.forEach(cl => {
             if (cl._waParentLayerUUID === pLayer.uuid) {
               const cf = cl.activeFrame;
-              if (cf && cf.length > 1 && cf.inPosition(pos)) {
-                cf._waCutting = true;
-                try { cf.cut(); } finally { cf._waCutting = false; }
-              }
+              if (cf && cf.length > 1 && cf.inPosition(pos)) { cf._waCutting = true; try { cf.cut(); } finally { cf._waCutting = false; } }
             }
           });
         }
@@ -104,12 +124,10 @@
       if (!proj || !proj.activeTimeline || !proj.activeTimeline.layers) return;
       const tl = proj.activeTimeline;
       const propagate = (parentLayer) => {
-        const f = parentLayer.activeFrame;
-        const obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]));
+        const f = parentLayer.activeFrame, obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]));
         if (!obj) { parentLayer._waLastT = null; return; }
         const curr = { x: obj.x || 0, y: obj.y || 0, r: obj.rotation || 0, sx: obj.scaleX || 1, sy: obj.scaleY || 1, fUUID: f.uuid };
-        const prev = parentLayer._waLastT;
-        parentLayer._waLastT = curr;
+        const prev = parentLayer._waLastT; parentLayer._waLastT = curr;
         if (!prev || prev.fUUID !== curr.fUUID) return;
         const dx = curr.x - prev.x, dy = curr.y - prev.y, dr = curr.r - prev.r;
         const dsx = prev.sx ? curr.sx / prev.sx : 1, dsy = prev.sy ? curr.sy / prev.sy : 1;
@@ -119,8 +137,7 @@
           if (cl._waParentLayerUUID !== parentLayer.uuid || !cl.activeFrame) return;
           [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => {
             let rx = ((ci.x || 0) - prev.x) * dsx, ry = ((ci.y || 0) - prev.y) * dsy;
-            ci.x = curr.x + (rx * cos - ry * sin);
-            ci.y = curr.y + (rx * sin + ry * cos);
+            ci.x = curr.x + (rx * cos - ry * sin); ci.y = curr.y + (rx * sin + ry * cos);
             if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + dr;
             if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * dsx;
             if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * dsy;
@@ -134,13 +151,11 @@
     if (Wick.Project && Wick.Project.prototype.projectDidChange) {
       const origChange = Wick.Project.prototype.projectDidChange;
       Wick.Project.prototype.projectDidChange = function () {
-        window.project = this;
-        syncParentChildren(this);
+        window.project = this; syncParentChildren(this);
         return origChange.apply(this, arguments);
       };
     }
     setInterval(() => { const p = getProject(); if (p) syncParentChildren(p); }, 60);
-
     injectWickAnimateUI();
   }
 
@@ -156,8 +171,10 @@
     if (!document.getElementById('wa-native-css')) {
       const s = document.createElement('style'); s.id = 'wa-native-css';
       s.textContent = `
-        .editor-settings-body { overflow-y: auto !important; max-height: 360px !important; }
-        .editor-settings-group { height: auto !important; min-height: 0 !important; margin-bottom: 14px !important; position: relative !important; }
+        .editor-settings-body, .editor-settings-modal-body, .settings-modal-body { overflow-y: auto !important; max-height: 330px !important; padding-bottom: 12px !important; }
+        .editor-settings-group { height: auto !important; min-height: 0 !important; margin-bottom: 12px !important; position: relative !important; }
+        .wa-green-btn { width: 100%; height: 28px; background-color: #28A745 !important; color: #FFFFFF !important; border: none !important; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+        .wa-green-btn:hover { background-color: #218838 !important; }
         .wa-light-select { width: 100%; height: 28px; background-color: #FFFFFF; color: #111111; border: none; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; margin-top: 4px; cursor: pointer; }
         .wa-dark-select { width: 100%; height: 26px; background-color: #232323; color: #FFFFFF; border: 1px solid #3C3C3C; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; margin-top: 4px; cursor: pointer; }
         .wa-fp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 240px; overflow-y: auto; margin-top: 6px; margin-bottom: 6px; padding: 6px; background: #1A1A1A; border-radius: 4px; }
@@ -171,21 +188,39 @@
     }
     if (st.layout === 'Desktop') applyLayout('Desktop');
 
+    const renderThumbsInto = (clip, gridEl, onPicked) => {
+      gridEl.innerHTML = '';
+      const list = getClipFrameSVGs(clip);
+      if (!list.length) { gridEl.innerHTML = '<div style="grid-column:1/-1;color:#aaa;text-align:center;padding:8px;">No frames inside Clip</div>'; return; }
+      list.forEach(item => {
+        const c = document.createElement('button'); c.type = 'button';
+        c.className = 'wa-fp-card' + (clip.animationType === 'single' && clip.singleFrameNumber === item.index ? ' active' : '');
+        c.innerHTML = `<img src="${item.image}" style="width:46px;height:46px;object-fit:contain;background:#FFFFFF;border-radius:3px;display:block;margin:0 auto 3px;"/><div>${item.name || item.index}</div>`;
+        c.onclick = () => {
+          const p = getProject(), frame = clip.parentFrame, layer = clip.parentLayer || (frame && frame.parent), pos = p && p.activeTimeline && p.activeTimeline.playheadPosition;
+          const idx = frame && frame.clips ? frame.clips.indexOf(clip) : 0; let target = clip;
+          if (frame && frame.cut && pos && frame.start < pos) { frame.cut(); const rf = (layer && layer.frames && layer.frames.find(f => f.start === pos)) || (layer && layer.activeFrame); target = (rf && rf.clips && (rf.clips[idx] || rf.clips[0])) || clip; p.selection.clear(); p.selection.select(target); }
+          target.animationType = 'single'; target.singleFrameNumber = item.index;
+          if (p && p.view) p.view.render(); if (p && p.guiElement) p.guiElement.draw();
+          if (onPicked) onPicked(target);
+        };
+        gridEl.appendChild(c);
+      });
+    };
+
     const syncDOM = () => {
       const proj = getProject();
       const groups = document.querySelectorAll('.editor-settings-group');
       if (groups.length > 0) {
         const firstGroup = groups[0], parent = firstGroup.parentElement;
         if (parent && !parent.querySelector('.wa-settings-top')) {
-          const topG = document.createElement('div');
-          topG.className = 'editor-settings-group wa-settings-top';
-          topG.innerHTML = `<button type="button" class="action-button action-button-inspectorgreen" id="wa-clean-now-btn" style="width:100%;height:32px;font-size:14px;">Clear RAM & Cache Now</button><div class="editor-settings-group-title" style="margin-top:10px;">Layout</div><div style="color:#fff;font-size:14px;">Mode:</div><select class="wa-light-select" id="wa-layout-sel"><option value="Standard" ${st.layout === 'Standard' ? 'selected' : ''}>Standard</option><option value="Desktop" ${st.layout === 'Desktop' ? 'selected' : ''}>Desktop</option></select>`;
+          const topG = document.createElement('div'); topG.className = 'editor-settings-group wa-settings-top';
+          topG.innerHTML = `<button type="button" class="wa-green-btn" id="wa-clean-now-btn" style="height:32px;font-size:14px;">Clear RAM & Cache Now</button><div class="editor-settings-group-title" style="margin-top:10px;">Layout</div><div style="color:#fff;font-size:14px;">Mode:</div><select class="wa-light-select" id="wa-layout-sel"><option value="Standard" ${st.layout === 'Standard' ? 'selected' : ''}>Standard</option><option value="Desktop" ${st.layout === 'Desktop' ? 'selected' : ''}>Desktop</option></select>`;
           parent.insertBefore(topG, firstGroup);
           topG.querySelector('#wa-clean-now-btn').onclick = () => cleanRAM(true);
           topG.querySelector('#wa-layout-sel').onchange = (e) => applyLayout(e.target.value);
 
-          const botG = document.createElement('div');
-          botG.className = 'editor-settings-group wa-settings-bot';
+          const botG = document.createElement('div'); botG.className = 'editor-settings-group wa-settings-bot';
           botG.innerHTML = `<div class="editor-settings-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;"><span>Hide Clip Blue Borders</span><input type="checkbox" class="wick-checkbox" id="wa-borders-chk" ${st.hideBorders ? 'checked' : ''}/></div><div class="editor-settings-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;"><span>Auto RAM & Cache Cleaner</span><input type="checkbox" class="wick-checkbox" id="wa-ram-chk" ${st.autoRAM ? 'checked' : ''}/></div>`;
           parent.appendChild(botG);
           botG.querySelector('#wa-borders-chk').onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem('wa_hide_borders', String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
@@ -193,47 +228,50 @@
         }
       }
 
-      const rightPanel = document.querySelector('.right-container') || (document.querySelector('.inspector') && document.querySelector('.inspector').closest('.reflex-container'));
+      const rightPanel = document.querySelector('.right-reflex-container') || (document.querySelector('.inspector') && document.querySelector('.inspector').closest('.reflex-container'));
       if (rightPanel) {
         let tabs = rightPanel.parentElement.querySelector('.wa-desktop-tabs');
-        if (st.layout !== 'Desktop') { if (tabs) tabs.remove(); }
-        else if (!tabs) {
+        const fpPane = rightPanel.parentElement.querySelector('.wa-desktop-fp-pane');
+        if (st.layout !== 'Desktop') {
+          if (tabs) tabs.remove();
+          if (fpPane) fpPane.remove();
+          rightPanel.style.height = '100%'; rightPanel.style.display = 'flex';
+          const els = rightPanel.querySelectorAll(':scope > .reflex-element'), split = rightPanel.querySelector(':scope > .reflex-splitter');
+          if (split) split.style.display = 'block';
+          if (els[0]) { els[0].style.display = 'block'; els[0].style.height = ''; els[0].style.flex = ''; }
+          if (els[1]) { els[1].style.display = 'block'; els[1].style.height = ''; els[1].style.flex = ''; }
+        } else if (!tabs) {
           tabs = document.createElement('div'); tabs.className = 'wa-desktop-tabs';
           tabs.innerHTML = `<button type="button" class="wa-desktop-tab active" data-tab="properties">Properties</button><button type="button" class="wa-desktop-tab" data-tab="framepicker">Frame Picker</button><button type="button" class="wa-desktop-tab" data-tab="library">Library</button>`;
           rightPanel.parentElement.insertBefore(tabs, rightPanel);
           rightPanel.style.height = 'calc(100% - 34px)';
-          const fpPane = document.createElement('div'); fpPane.style.cssText = 'display:none;height:calc(100% - 34px);overflow-y:auto;padding:10px;background:#232323;color:#fff;';
-          rightPanel.parentElement.appendChild(fpPane);
-          const renderFP = () => {
+          const pane = document.createElement('div'); pane.className = 'wa-desktop-fp-pane';
+          pane.style.cssText = 'display:none;height:calc(100% - 34px);overflow-y:auto;padding:10px;background:#232323;color:#fff;';
+          rightPanel.parentElement.appendChild(pane);
+          const refreshDesktopFP = () => {
             const p = getProject(), s = p && p.selection && p.selection.getSelectedObjects();
             const c = Array.isArray(s) && s.length === 1 && s[0].classname === 'Clip' ? s[0] : null;
-            if (!c) { fpPane.innerHTML = '<div style="color:#aaa;text-align:center;padding:24px 8px;">Select a Clip on the stage to pick frames.</div>'; return; }
-            fpPane.innerHTML = '<div class="wa-fp-grid" style="max-height:none;"></div>';
-            const g = fpPane.querySelector('.wa-fp-grid');
-            (c.view && c.view.fetchSVGs ? c.view.fetchSVGs() : []).forEach(item => {
-              const b = document.createElement('button'); b.type = 'button';
-              b.className = 'wa-fp-card' + (c.animationType === 'single' && c.singleFrameNumber === item.index ? ' active' : '');
-              b.innerHTML = `<img src="${item.image}" style="width:52px;height:52px;object-fit:contain;background:#fff;border-radius:3px;display:block;margin:0 auto 3px;"/><div>${item.name || item.index}</div>`;
-              b.onclick = () => {
-                const f = c.parentFrame, l = c.parentLayer || (f && f.parent), pos = p.activeTimeline && p.activeTimeline.playheadPosition;
-                const idx = f && f.clips ? f.clips.indexOf(c) : 0; let target = c;
-                if (f && f.cut && pos && f.start < pos) { f.cut(); const rf = (l && l.frames && l.frames.find(fr => fr.start === pos)) || (l && l.activeFrame); target = (rf && rf.clips && (rf.clips[idx] || rf.clips[0])) || c; p.selection.clear(); p.selection.select(target); }
-                target.animationType = 'single'; target.singleFrameNumber = item.index;
-                if (p.view) p.view.render(); if (p.guiElement) p.guiElement.draw(); renderFP();
-              };
-              g.appendChild(b);
-            });
+            if (!c) { pane.innerHTML = '<div style="color:#aaa;text-align:center;padding:24px 8px;">Select a Clip on the stage to pick frames.</div>'; return; }
+            pane.innerHTML = '<div class="wa-fp-grid" style="max-height:none;"></div>';
+            renderThumbsInto(c, pane.querySelector('.wa-fp-grid'), () => refreshDesktopFP());
           };
           tabs.querySelectorAll('.wa-desktop-tab').forEach(btn => {
             btn.onclick = () => {
               tabs.querySelectorAll('.wa-desktop-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); st.desktopTab = btn.dataset.tab;
               const els = rightPanel.querySelectorAll(':scope > .reflex-element'), split = rightPanel.querySelector(':scope > .reflex-splitter');
-              if (st.desktopTab === 'framepicker') { rightPanel.style.display = 'none'; fpPane.style.display = 'block'; renderFP(); }
-              else { fpPane.style.display = 'none'; rightPanel.style.display = 'flex'; if (split) split.style.display = 'none'; if (els[0]) { els[0].style.display = st.desktopTab === 'properties' ? 'block' : 'none'; els[0].style.height = '100%'; } if (els[1]) { els[1].style.display = st.desktopTab === 'library' ? 'block' : 'none'; els[1].style.height = '100%'; } }
+              if (st.desktopTab === 'framepicker') { rightPanel.style.display = 'none'; pane.style.display = 'block'; refreshDesktopFP(); }
+              else {
+                pane.style.display = 'none'; rightPanel.style.display = 'flex'; if (split) split.style.display = 'none';
+                if (els[0]) { els[0].style.display = st.desktopTab === 'properties' ? 'block' : 'none'; els[0].style.height = '100%'; els[0].style.flex = '1 1 100%'; }
+                if (els[1]) { els[1].style.display = st.desktopTab === 'library' ? 'block' : 'none'; els[1].style.height = '100%'; els[1].style.flex = '1 1 100%'; }
+                window.dispatchEvent(new Event('resize'));
+              }
             };
           });
           const els = rightPanel.querySelectorAll(':scope > .reflex-element'), split = rightPanel.querySelector(':scope > .reflex-splitter');
-          if (split) split.style.display = 'none'; if (els[0]) els[0].style.height = '100%'; if (els[1]) els[1].style.display = 'none';
+          if (split) split.style.display = 'none';
+          if (els[0]) { els[0].style.display = 'block'; els[0].style.height = '100%'; els[0].style.flex = '1 1 100%'; }
+          if (els[1]) { els[1].style.display = 'none'; }
         }
       }
 
@@ -250,29 +288,13 @@
         box.style.cssText = 'padding:8px 10px;border-bottom:3px solid #141414;';
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = '<option value="">None</option>' + layers.filter(l => l !== curLayer).map(l => `<option value="${l.uuid}" ${curLayer && curLayer._waParentLayerUUID === l.uuid ? 'selected' : ''}>${l.name || 'Layer'}</option>`).join('');
-        box.innerHTML = `<button type="button" class="action-button action-button-inspectorgreen" id="wa-save-clip-btn" style="width:100%;margin-bottom:6px;">Save to Clip Library</button><button type="button" class="action-button action-button-inspectorgreen" id="wa-toggle-fp-btn" style="width:100%;margin-bottom:6px;">Toggle Frame Picker</button><div class="wa-fp-grid" id="wa-fp-grid" style="display:${st.pickerOpen ? 'grid' : 'none'};"></div><div style="text-align:center;font-size:12px;color:#CCCCCC;margin-top:4px;font-weight:700;">Layer Parent:</div><select class="wa-dark-select" id="wa-parent-sel">${opts}</select>`;
+        box.innerHTML = `<button type="button" class="wa-green-btn" id="wa-save-clip-btn">Save to Clip Library</button><button type="button" class="wa-green-btn" id="wa-toggle-fp-btn">Toggle Frame Picker</button><div class="wa-fp-grid" id="wa-fp-grid" style="display:${st.pickerOpen ? 'grid' : 'none'};"></div><div style="text-align:center;font-size:12px;color:#CCCCCC;margin-top:4px;font-weight:700;">Layer Parent:</div><select class="wa-dark-select" id="wa-parent-sel">${opts}</select>`;
         insp.insertBefore(box, insp.firstChild);
         box.querySelector('#wa-parent-sel').onchange = (e) => { if (curLayer) { curLayer._waParentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
         box.querySelector('#wa-save-clip-btn').onclick = () => { if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); }); };
         const grid = box.querySelector('#wa-fp-grid');
-        const renderGrid = () => {
-          grid.innerHTML = '';
-          (clip.view && clip.view.fetchSVGs ? clip.view.fetchSVGs() : []).forEach(item => {
-            const c = document.createElement('button'); c.type = 'button';
-            c.className = 'wa-fp-card' + (clip.animationType === 'single' && clip.singleFrameNumber === item.index ? ' active' : '');
-            c.innerHTML = `<img src="${item.image}" style="width:46px;height:46px;object-fit:contain;background:#FFFFFF;border-radius:3px;display:block;margin:0 auto 3px;"/><div>${item.name || item.index}</div>`;
-            c.onclick = () => {
-              const frame = clip.parentFrame, layer = clip.parentLayer || (frame && frame.parent), pos = proj.activeTimeline && proj.activeTimeline.playheadPosition;
-              const idx = frame && frame.clips ? frame.clips.indexOf(clip) : 0; let target = clip;
-              if (frame && frame.cut && pos && frame.start < pos) { frame.cut(); const rf = (layer && layer.frames && layer.frames.find(f => f.start === pos)) || (layer && layer.activeFrame); target = (rf && rf.clips && (rf.clips[idx] || rf.clips[0])) || clip; proj.selection.clear(); proj.selection.select(target); }
-              target.animationType = 'single'; target.singleFrameNumber = item.index;
-              if (proj.view) proj.view.render(); if (proj.guiElement) proj.guiElement.draw(); renderGrid();
-            };
-            grid.appendChild(c);
-          });
-        };
-        if (st.pickerOpen) renderGrid();
-        box.querySelector('#wa-toggle-fp-btn').onclick = () => { st.pickerOpen = !st.pickerOpen; grid.style.display = st.pickerOpen ? 'grid' : 'none'; if (st.pickerOpen) renderGrid(); };
+        if (st.pickerOpen) renderThumbsInto(clip, grid, (t) => renderThumbsInto(t, grid));
+        box.querySelector('#wa-toggle-fp-btn').onclick = () => { st.pickerOpen = !st.pickerOpen; grid.style.display = st.pickerOpen ? 'grid' : 'none'; if (st.pickerOpen) renderThumbsInto(clip, grid, (t) => renderThumbsInto(t, grid)); };
       }
     };
 
