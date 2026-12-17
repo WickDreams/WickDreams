@@ -1,20 +1,11 @@
-// ==UserScript==
-// @name         Wick Animate Add-On for Wick Editor
-// @namespace    https://pages.dev
-// @version      1.4.0
-// @description  Full Wick Animate Engine & UI Add-On for wickeditor.com
-// @match        *://*about:sanitized*
-// @match        *://wickeditor.com/*
-// @grant        none
-// ==/UserScript==
-
-(function () {
+(function (clipSelf) {
   'use strict';
-  try {
-    if (typeof this !== 'undefined' && this && this.identifier === 'WickAnimateAddon') {
-      this.x = -99999; this.y = -99999; this.opacity = 0;
-    }
-  } catch (e) {}
+  if (clipSelf && clipSelf.project) {
+    window.project = clipSelf.project;
+    clipSelf.x = -99999;
+    clipSelf.y = -99999;
+    clipSelf.opacity = 0;
+  }
 
   if (window.__wickAnimateAddonLoaded) return;
   window.__wickAnimateAddonLoaded = true;
@@ -64,7 +55,6 @@
     window.addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; });
     setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
 
-    // 1. Hide Clip Blue Borders
     if (Wick.View && Wick.View.Clip && Wick.View.Clip.prototype.generateBorder) {
       const origGen = Wick.View.Clip.prototype.generateBorder;
       Wick.View.Clip.prototype.generateBorder = function () {
@@ -74,7 +64,6 @@
       };
     }
 
-    // 2. Nested Clip Audio Scrubbing
     if (Wick.Project && Wick.Project.prototype.playAudioScrubSounds) {
       const origScrub = Wick.Project.prototype.playAudioScrubSounds;
       Wick.Project.prototype.playAudioScrubSounds = function () {
@@ -91,7 +80,6 @@
       };
     }
 
-    // 3. Cascade Frame.cut() to child layers
     if (Wick.Frame && Wick.Frame.prototype.cut) {
       const origCut = Wick.Frame.prototype.cut;
       Wick.Frame.prototype.cut = function () {
@@ -112,7 +100,6 @@
       };
     }
 
-    // 4. Sync child layers on parent transform change & playhead move
     function syncParentChildren(proj) {
       if (!proj || !proj.activeTimeline || !proj.activeTimeline.layers) return;
       const tl = proj.activeTimeline;
@@ -152,7 +139,7 @@
         return origChange.apply(this, arguments);
       };
     }
-    setInterval(() => { const p = getProject(); if (p) syncParentChildren(p); }, 80);
+    setInterval(() => { const p = getProject(); if (p) syncParentChildren(p); }, 60);
 
     injectWickAnimateUI();
   }
@@ -171,13 +158,9 @@
       s.textContent = `
         .editor-settings-body { overflow-y: auto !important; max-height: 360px !important; }
         .editor-settings-group { height: auto !important; min-height: 0 !important; margin-bottom: 14px !important; position: relative !important; }
-        .wa-green-btn { width: 100%; height: 28px; background-color: #28A745; color: #FFFFFF; border: none; border-radius: 3px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
-        .wa-green-btn:hover { background-color: #218838; }
         .wa-light-select { width: 100%; height: 28px; background-color: #FFFFFF; color: #111111; border: none; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; margin-top: 4px; cursor: pointer; }
         .wa-dark-select { width: 100%; height: 26px; background-color: #232323; color: #FFFFFF; border: 1px solid #3C3C3C; border-radius: 3px; padding: 0 8px; font-family: 'Nunito Sans', sans-serif; font-size: 13px; margin-top: 4px; cursor: pointer; }
-        .wa-wick-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; color: #FFFFFF; }
-        .wa-wick-row input[type="checkbox"] { accent-color: #28A745; width: 16px; height: 16px; cursor: pointer; }
-        .wa-fp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 240px; overflow-y: auto; margin-bottom: 8px; padding: 6px; background: #1A1A1A; border-radius: 4px; }
+        .wa-fp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 240px; overflow-y: auto; margin-top: 6px; margin-bottom: 6px; padding: 6px; background: #1A1A1A; border-radius: 4px; }
         .wa-fp-card { background: #2D2D2D; border: 2px solid transparent; border-radius: 4px; padding: 4px; cursor: pointer; color: #FFFFFF; font-family: 'Nunito Sans', sans-serif; font-size: 11px; text-align: center; }
         .wa-fp-card.active { border-color: #1EE39A; }
         .wa-desktop-tabs { display: flex; flex-direction: row; background: #181818; border-bottom: 2px solid #141414; height: 34px; flex-shrink: 0; }
@@ -196,14 +179,14 @@
         if (parent && !parent.querySelector('.wa-settings-top')) {
           const topG = document.createElement('div');
           topG.className = 'editor-settings-group wa-settings-top';
-          topG.innerHTML = `<button type="button" class="wa-green-btn" id="wa-clean-now-btn" style="height:32px;font-size:14px;">Clear RAM & Cache Now</button><div class="editor-settings-group-title" style="margin-top:10px;">Layout</div><div style="color:#fff;font-size:14px;">Mode:</div><select class="wa-light-select" id="wa-layout-sel"><option value="Standard" ${st.layout === 'Standard' ? 'selected' : ''}>Standard</option><option value="Desktop" ${st.layout === 'Desktop' ? 'selected' : ''}>Desktop</option></select>`;
+          topG.innerHTML = `<button type="button" class="action-button action-button-inspectorgreen" id="wa-clean-now-btn" style="width:100%;height:32px;font-size:14px;">Clear RAM & Cache Now</button><div class="editor-settings-group-title" style="margin-top:10px;">Layout</div><div style="color:#fff;font-size:14px;">Mode:</div><select class="wa-light-select" id="wa-layout-sel"><option value="Standard" ${st.layout === 'Standard' ? 'selected' : ''}>Standard</option><option value="Desktop" ${st.layout === 'Desktop' ? 'selected' : ''}>Desktop</option></select>`;
           parent.insertBefore(topG, firstGroup);
           topG.querySelector('#wa-clean-now-btn').onclick = () => cleanRAM(true);
           topG.querySelector('#wa-layout-sel').onchange = (e) => applyLayout(e.target.value);
 
           const botG = document.createElement('div');
           botG.className = 'editor-settings-group wa-settings-bot';
-          botG.innerHTML = `<div class="wa-wick-row"><span>Hide Clip Blue Borders</span><input type="checkbox" id="wa-borders-chk" ${st.hideBorders ? 'checked' : ''}/></div><div class="wa-wick-row"><span>Auto RAM & Cache Cleaner</span><input type="checkbox" id="wa-ram-chk" ${st.autoRAM ? 'checked' : ''}/></div>`;
+          botG.innerHTML = `<div class="editor-settings-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;"><span>Hide Clip Blue Borders</span><input type="checkbox" class="wick-checkbox" id="wa-borders-chk" ${st.hideBorders ? 'checked' : ''}/></div><div class="editor-settings-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;"><span>Auto RAM & Cache Cleaner</span><input type="checkbox" class="wick-checkbox" id="wa-ram-chk" ${st.autoRAM ? 'checked' : ''}/></div>`;
           parent.appendChild(botG);
           botG.querySelector('#wa-borders-chk').onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem('wa_hide_borders', String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
           botG.querySelector('#wa-ram-chk').onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem('wa_auto_ram', String(st.autoRAM)); };
@@ -267,7 +250,7 @@
         box.style.cssText = 'padding:8px 10px;border-bottom:3px solid #141414;';
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = '<option value="">None</option>' + layers.filter(l => l !== curLayer).map(l => `<option value="${l.uuid}" ${curLayer && curLayer._waParentLayerUUID === l.uuid ? 'selected' : ''}>${l.name || 'Layer'}</option>`).join('');
-        box.innerHTML = `<button type="button" class="wa-green-btn" id="wa-save-clip-btn">Save to Clip Library</button><button type="button" class="wa-green-btn" id="wa-toggle-fp-btn">Toggle Frame Picker</button><div class="wa-fp-grid" id="wa-fp-grid" style="display:${st.pickerOpen ? 'grid' : 'none'};"></div><div style="text-align:center;font-size:13px;color:#FFFFFF;margin-top:4px;font-weight:600;">Layer Parent:</div><select class="wa-dark-select" id="wa-parent-sel">${opts}</select>`;
+        box.innerHTML = `<button type="button" class="action-button action-button-inspectorgreen" id="wa-save-clip-btn" style="width:100%;margin-bottom:6px;">Save to Clip Library</button><button type="button" class="action-button action-button-inspectorgreen" id="wa-toggle-fp-btn" style="width:100%;margin-bottom:6px;">Toggle Frame Picker</button><div class="wa-fp-grid" id="wa-fp-grid" style="display:${st.pickerOpen ? 'grid' : 'none'};"></div><div style="text-align:center;font-size:12px;color:#CCCCCC;margin-top:4px;font-weight:700;">Layer Parent:</div><select class="wa-dark-select" id="wa-parent-sel">${opts}</select>`;
         insp.insertBefore(box, insp.firstChild);
         box.querySelector('#wa-parent-sel').onchange = (e) => { if (curLayer) { curLayer._waParentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
         box.querySelector('#wa-save-clip-btn').onclick = () => { if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); }); };
@@ -298,4 +281,4 @@
   }
 
   const boot = setInterval(() => { if (window.Wick && getProject()) { clearInterval(boot); patchEngine(); } }, 300);
-})();
+})(typeof this !== 'undefined' ? this : null);
