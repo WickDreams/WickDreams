@@ -10,7 +10,7 @@
   const st = {
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",
     filterClips: false,
-    layout: localStorage.getItem("wa_layout") || "Standard",
+    layout: "Desktop",
     pickerOpen: false,
     desktopTab: "properties"
   };
@@ -205,7 +205,7 @@
         const firstGroup = groups[0], parent = firstGroup.parentElement;
         if (parent && !parent.querySelector(".wa-settings-top")) {
           const topG = document.createElement("div"); topG.className = "editor-settings-group wa-settings-top";
-          topG.innerHTML = "<div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#fff;font-size:14px;\">Mode:</div><select class=\"wa-light-select\" id=\"wa-layout-sel\"><option value=\"Standard\" " + (st.layout === "Standard" ? "selected" : "") + ">Standard</option><option value=\"Desktop\" " + (st.layout === "Desktop" ? "selected" : "") + ">Desktop</option></select>";
+          topG.innerHTML = "<div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div>";
           parent.insertBefore(topG, firstGroup);
           topG.querySelector("#wa-layout-sel").onchange = (e) => applyLayout(e.target.value);
 
@@ -235,7 +235,7 @@
       if (rightPanel) {
         let tabs = rightPanel.parentElement.querySelector(".wa-desktop-tabs");
         const fpPane = rightPanel.parentElement.querySelector(".wa-desktop-fp-pane");
-        if (st.layout !== "Desktop") {
+        if (false) {
           if (tabs) tabs.remove(); if (fpPane) fpPane.remove();
           rightPanel.style.height = "100%"; rightPanel.style.display = "flex";
           const els = rightPanel.querySelectorAll(":scope > .reflex-element"), split = rightPanel.querySelector(":scope > .reflex-splitter");
