@@ -28,9 +28,9 @@
     let t = document.getElementById("wa-toast");
     if (!t) {
       t = document.createElement("div"); t.id = "wa-toast";
-      t.style.cssText = "position:fixed;top:44px;right:10px;z-index:99999;background:#2D2D2D;color:#FFFFFF;padding:14px 32px 14px 16px;border-radius:4px;font-family:'Nunito Sans',sans-serif;font-size:16px;line-height:1.35;box-shadow:0 2px 10px rgba(0,0,0,0.55);transition:opacity 0.2s;width:290px;box-sizing:border-box;";
+      t.style.cssText = "position:fixed;top:46px;right:12px;z-index:99999;background:#323232;color:#FFFFFF;padding:12px 36px 14px 14px;border-radius:4px;font-family:'Nunito Sans',sans-serif;font-size:18px;font-weight:400;line-height:1.4;box-shadow:0 3px 12px rgba(0,0,0,0.55);transition:opacity 0.2s;width:320px;min-height:68px;box-sizing:border-box;display:flex;align-items:center;";
       const x = document.createElement("span"); x.textContent = "×";
-      x.style.cssText = "position:absolute;top:6px;right:10px;color:#888;font-size:16px;cursor:pointer;font-weight:700;";
+      x.style.cssText = "position:absolute;top:8px;right:10px;color:#999999;font-size:18px;line-height:1;cursor:pointer;font-weight:700;";
       x.onclick = () => { t.style.opacity = "0"; t.style.pointerEvents = "none"; };
       const txt = document.createElement("div"); txt.id = "wa-toast-txt";
       t.appendChild(x); t.appendChild(txt); document.body.appendChild(t);
