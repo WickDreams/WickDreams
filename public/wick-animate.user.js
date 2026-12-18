@@ -4,11 +4,14 @@
     window.project = clipSelf.project;
     clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0;
   }
-  if (window.__waAddonV2) return;
-  window.__waAddonV2 = true;
+  if (window.__waAddonV3) return;
+  window.__waAddonV3 = true;
   const st = {
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",
     autoRAM: localStorage.getItem("wa_auto_ram") !== "false",
+    uniform: localStorage.getItem("wa_uniform") === "true",
+    skew: localStorage.getItem("wa_skew") === "true",
+    filterClips: false,
     layout: localStorage.getItem("wa_layout") || "Standard",
     pickerOpen: false,
     desktopTab: "properties"
@@ -21,6 +24,16 @@
     }
     return null;
   }
+  function showToast(msg) {
+    let t = document.getElementById("wa-toast");
+    if (!t) {
+      t = document.createElement("div"); t.id = "wa-toast";
+      t.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:99999;background:#232323;color:#fff;border-left:4px solid #54B948;padding:10px 14px;border-radius:4px;font-family:'Nunito Sans',sans-serif;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,0.4);transition:opacity 0.25s;";
+      document.body.appendChild(t);
+    }
+    t.textContent = msg; t.style.opacity = "1";
+    clearTimeout(t._tid); t._tid = setTimeout(() => { t.style.opacity = "0"; }, 2600);
+  }
 
   function getClipFrameSVGs(clip) {
     if (!clip || !clip.timeline || !clip.timeline.layers) return [];
@@ -28,6 +41,7 @@
     const marks = [];
     layers.forEach(l => (l.frames || []).forEach(f => { marks[f.start] = true; marks[f.end + 1] = true; }));
     marks.pop();
+    const ns = ["http:/", "/www.w3.org", "/2000/svg"].join("");
     const out = [];
     marks.forEach((ok, idx) => {
       if (!ok) return;
@@ -41,8 +55,9 @@
           if (f.identifier) name = f.identifier;
         }
       });
-      const vb = bounds ? bounds.x + " " + bounds.y + " " + bounds.width + " " + bounds.height : "-50 -50 100 100";
-      const raw = "<svg version=\"1.1\" xmlns=\"http://w3.org\" viewBox=\"" + vb + "\">" + svg + "</svg>";
+      const pad = 4;
+      const vb = bounds ? (bounds.x - pad) + " " + (bounds.y - pad) + " " + (bounds.width + pad * 2) + " " + (bounds.height + pad * 2) : "-50 -50 100 100";
+      const raw = "<svg version=\"1.1\" xmlns=\"" + ns + "\" viewBox=\"" + vb + "\">" + svg + "</svg>";
       out.push({ image: "data:image/svg+xml;base64," + window.btoa(unescape(encodeURIComponent(raw))), name, index: idx });
     });
     return out;
@@ -59,7 +74,7 @@
       if (proj) Wick.ObjectCache.removeUnusedObjects(proj);
       freed = Math.max(0, before - Wick.ObjectCache.getAllObjects().length);
     }
-    if (manual) alert("Cleared RAM & Cache (" + freed + " unused objects freed)");
+    if (manual) showToast("Cleared RAM & Cache (" + freed + " unused objects freed)");
   }
 
   function startEngineLoop() {
@@ -100,6 +115,19 @@
           const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
           if (st.hideBorders && pProj && pProj.layers) {
             pProj.layers.forEach(lay => (lay.children || []).forEach(it => { if (it && it.data && typeof it.data.wickType === "string" && it.data.wickType.startsWith("clip_border_")) it.visible = false; }));
+          }
+          const sw = proj.view && proj.view._selectionWidget;
+          if (sw && !sw.__waHooked) {
+            sw.__waHooked = true;
+            const origUpd = sw.updateTransformation.bind(sw);
+            sw.updateTransformation = function (item, e) {
+              if (e && e.modifiers) {
+                if (st.uniform && this.currentTransformation === "scale-corner") e.modifiers.shift = true;
+                if (!st.skew && this.currentTransformation === "scale-edge") { e.modifiers.command = false; this._detectEdgeSkew = false; }
+                if (st.skew && this.currentTransformation === "scale-edge") { e.modifiers.command = true; this._detectEdgeSkew = "skew"; }
+              }
+              origUpd(item, e);
+            };
           }
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame, obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]));
@@ -143,10 +171,9 @@
   function startUI() {
     if (!document.getElementById("wa-native-css")) {
       const s = document.createElement("style"); s.id = "wa-native-css";
-      s.textContent = ".editor-settings-body,.editor-settings-modal-body,.settings-modal-body{overflow-y:auto!important;max-height:330px!important;padding-bottom:12px!important;}.editor-settings-group{height:auto!important;min-height:0!important;margin-bottom:12px!important;position:relative!important;}.wa-green-btn{width:100%;height:28px;background-color:#54B948!important;color:#FFFFFF!important;border:none!important;border-radius:3px;font-family:'Nunito Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:6px;}.wa-green-btn:hover{background-color:#65CC58!important;}.wa-light-select{width:100%;height:28px;background-color:#FFFFFF;color:#111111;border:none;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:14px;margin-top:4px;cursor:pointer;}.wa-dark-select{width:100%;height:26px;background-color:#232323;color:#FFFFFF;border:1px solid #3C3C3C;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:13px;margin-top:4px;cursor:pointer;}.wa-fp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:240px;overflow-y:auto;margin-top:6px;margin-bottom:6px;padding:6px;background:#1A1A1A;border-radius:4px;}.wa-fp-card{background:#2D2D2D;border:2px solid transparent;border-radius:4px;padding:4px;cursor:pointer;color:#FFFFFF;font-family:'Nunito Sans',sans-serif;font-size:11px;text-align:center;}.wa-fp-card.active{border-color:#54B948;}.wa-desktop-tabs{display:flex;flex-direction:row;background:#181818;border-bottom:2px solid #141414;height:34px;flex-shrink:0;}.wa-desktop-tab{flex:1;background:transparent;border:none;border-right:1px solid #2B2B2B;color:#AAAAAA;font-family:'Nunito Sans',sans-serif;font-size:14px;cursor:pointer;white-space:nowrap;padding:0 6px;}.wa-desktop-tab.active{background:#232323;color:#1EE39A;border-bottom:2px solid #1EE39A;}";
+      s.textContent = ".editor-settings-body,.editor-settings-modal-body,.settings-modal-body{overflow-y:auto!important;max-height:330px!important;padding-bottom:12px!important;}.editor-settings-group{height:auto!important;min-height:0!important;margin-bottom:12px!important;position:relative!important;}.wa-green-btn{width:100%;height:28px;background-color:#54B948!important;color:#FFFFFF!important;border:none!important;border-radius:3px;font-family:'Nunito Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:6px;}.wa-green-btn:hover{background-color:#65CC58!important;}.wa-light-select{width:100%;height:28px;background-color:#FFFFFF;color:#111111;border:none;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:14px;margin-top:4px;cursor:pointer;}.wa-dark-select{width:100%;height:26px;background-color:#232323;color:#FFFFFF;border:1px solid #3C3C3C;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:13px;margin-top:4px;cursor:pointer;}.wa-fp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:240px;overflow-y:auto;margin-top:6px;margin-bottom:6px;padding:6px;background:#1A1A1A;border-radius:4px;}.wa-fp-card{background:#2D2D2D;border:2px solid transparent;border-radius:4px;padding:4px;cursor:pointer;color:#FFFFFF;font-family:'Nunito Sans',sans-serif;font-size:11px;text-align:center;}.wa-fp-card.active{border-color:#54B948;}.wa-desktop-tabs{display:flex;flex-direction:row;background:#181818;border-bottom:2px solid #141414;height:34px;flex-shrink:0;}.wa-desktop-tab{flex:1;background:transparent;border:none;border-right:1px solid #2B2B2B;color:#AAAAAA;font-family:'Nunito Sans',sans-serif;font-size:14px;cursor:pointer;white-space:nowrap;padding:0 6px;}.wa-desktop-tab.active{background:#232323;color:#1EE39A;border-bottom:2px solid #1EE39A;}.wa-clip-hidden{display:none!important;}";
       document.head.appendChild(s);
     }
-
     const renderThumbsInto = (clip, gridEl, onPicked) => {
       gridEl.innerHTML = "";
       const list = getClipFrameSVGs(clip);
@@ -166,6 +193,7 @@
         gridEl.appendChild(c);
       });
     };
+
     const syncDOM = () => {
       const proj = getProject(), groups = document.querySelectorAll(".editor-settings-group");
       if (groups.length > 0) {
@@ -183,7 +211,66 @@
           botG.querySelector("#wa-ram-chk").onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem("wa_auto_ram", String(st.autoRAM)); };
         }
       }
+      const assetLib = document.querySelector(".asset-library");
+      if (assetLib && !assetLib.querySelector(".wa-filter-clips-btn")) {
+        const fb = document.createElement("button"); fb.type = "button"; fb.className = "wa-filter-clips-btn";
+        fb.style.cssText = "width:calc(100% - 12px);margin:4px 6px 6px;height:24px;background:#3a3a3a;color:#fff;border:1px solid #555;border-radius:3px;font-size:12px;font-weight:700;cursor:pointer;";
+        fb.textContent = "Filter: Clips Library";
+        fb.onclick = () => {
+          st.filterClips = !st.filterClips;
+          fb.style.background = st.filterClips ? "#54B948" : "#3a3a3a";
+          assetLib.querySelectorAll(".asset-item").forEach(el => {
+            el.classList.toggle("wa-clip-hidden", st.filterClips && !(el.textContent || "").includes(".wickobj"));
+          });
+        };
+        assetLib.appendChild(fb);
+      }
 
+      const rightPanel = document.querySelector(".right-reflex-container") || (document.querySelector(".inspector") && document.querySelector(".inspector").closest(".reflex-container"));
+      if (rightPanel) {
+        let tabs = rightPanel.parentElement.querySelector(".wa-desktop-tabs");
+        const fpPane = rightPanel.parentElement.querySelector(".wa-desktop-fp-pane");
+        if (st.layout !== "Desktop") {
+          if (tabs) tabs.remove(); if (fpPane) fpPane.remove();
+          rightPanel.style.height = "100%"; rightPanel.style.display = "flex";
+          const els = rightPanel.querySelectorAll(":scope > .reflex-element"), split = rightPanel.querySelector(":scope > .reflex-splitter");
+          if (split) split.style.display = "block";
+          if (els[0]) { els[0].style.display = "block"; els[0].style.height = ""; els[0].style.flex = ""; }
+          if (els[1]) { els[1].style.display = "block"; els[1].style.height = ""; els[1].style.flex = ""; }
+        } else if (!tabs) {
+          tabs = document.createElement("div"); tabs.className = "wa-desktop-tabs";
+          tabs.innerHTML = "<button type=\"button\" class=\"wa-desktop-tab active\" data-tab=\"properties\">Properties</button><button type=\"button\" class=\"wa-desktop-tab\" data-tab=\"framepicker\">Frame Picker</button><button type=\"button\" class=\"wa-desktop-tab\" data-tab=\"library\">Library</button>";
+          rightPanel.parentElement.insertBefore(tabs, rightPanel);
+          rightPanel.style.height = "calc(100% - 34px)";
+          const pane = document.createElement("div"); pane.className = "wa-desktop-fp-pane";
+          pane.style.cssText = "display:none;height:calc(100% - 34px);overflow-y:auto;padding:10px;background:#232323;color:#fff;";
+          rightPanel.parentElement.appendChild(pane);
+          const refreshDesktopFP = () => {
+            const p = getProject(), s = p && p.selection && p.selection.getSelectedObjects();
+            const c = Array.isArray(s) && s.length === 1 && s[0].classname === "Clip" ? s[0] : null;
+            if (!c) { pane.innerHTML = "<div style=\"color:#aaa;text-align:center;padding:24px 8px;\">Select a Clip on the stage to pick frames.</div>"; return; }
+            pane.innerHTML = "<div class=\"wa-fp-grid\" style=\"max-height:none;\"></div>";
+            renderThumbsInto(c, pane.querySelector(".wa-fp-grid"), () => refreshDesktopFP());
+          };
+          tabs.querySelectorAll(".wa-desktop-tab").forEach(btn => {
+            btn.onclick = () => {
+              tabs.querySelectorAll(".wa-desktop-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); st.desktopTab = btn.dataset.tab;
+              const els = rightPanel.querySelectorAll(":scope > .reflex-element"), split = rightPanel.querySelector(":scope > .reflex-splitter");
+              if (st.desktopTab === "framepicker") { rightPanel.style.display = "none"; pane.style.display = "block"; refreshDesktopFP(); }
+              else {
+                pane.style.display = "none"; rightPanel.style.display = "flex"; if (split) split.style.display = "none";
+                if (els[0]) { els[0].style.display = st.desktopTab === "properties" ? "block" : "none"; els[0].style.height = "100%"; els[0].style.flex = "1 1 100%"; }
+                if (els[1]) { els[1].style.display = st.desktopTab === "library" ? "block" : "none"; els[1].style.height = "100%"; els[1].style.flex = "1 1 100%"; }
+                window.dispatchEvent(new Event("resize"));
+              }
+            };
+          });
+          const els = rightPanel.querySelectorAll(":scope > .reflex-element"), split = rightPanel.querySelector(":scope > .reflex-splitter");
+          if (split) split.style.display = "none";
+          if (els[0]) { els[0].style.display = "block"; els[0].style.height = "100%"; els[0].style.flex = "1 1 100%"; }
+          if (els[1]) { els[1].style.display = "none"; }
+        }
+      }
       const insp = document.querySelector(".inspector .inspector-content"), titleEl = document.querySelector(".inspector .inspector-title");
       const isClipTitle = titleEl && titleEl.textContent && titleEl.textContent.toLowerCase().includes("clip");
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
@@ -196,10 +283,12 @@
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer).map(l => "<option value=\"" + l.uuid + "\" " + (curLayer && curLayer.parentLayerUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
-        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button><button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-grid\" id=\"wa-fp-grid\" style=\"display:" + (st.pickerOpen ? "grid" : "none") + ";\"></div><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
+        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button><button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-grid\" id=\"wa-fp-grid\" style=\"display:" + (st.pickerOpen ? "grid" : "none") + ";\"></div><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"display:flex;justify-content:space-around;margin-top:8px;font-size:12px;color:#fff;\"><label style=\"display:flex;align-items:center;gap:4px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:4px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label></div>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { curLayer.parentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
-        box.querySelector("#wa-save-clip-btn").onclick = () => { if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); }); };
+        box.querySelector("#wa-uni-chk").onchange = (e) => { st.uniform = e.target.checked; localStorage.setItem("wa_uniform", String(st.uniform)); };
+        box.querySelector("#wa-skew-chk").onchange = (e) => { st.skew = e.target.checked; localStorage.setItem("wa_skew", String(st.skew)); };
+        box.querySelector("#wa-save-clip-btn").onclick = () => { if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast("Saved to Clip Library!"); }); };
         const grid = box.querySelector("#wa-fp-grid");
         if (st.pickerOpen) renderThumbsInto(clip, grid, (t) => renderThumbsInto(t, grid));
         box.querySelector("#wa-toggle-fp-btn").onclick = () => { st.pickerOpen = !st.pickerOpen; grid.style.display = st.pickerOpen ? "grid" : "none"; if (st.pickerOpen) renderThumbsInto(clip, grid, (t) => renderThumbsInto(t, grid)); };
