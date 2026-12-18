@@ -1,4 +1,354 @@
 (function(){
+const injectAll = setInterval(() => {
+  if (!window.Wick || !Wick.Layer || !Wick.Frame || !Wick.Timeline || !Wick.Project || !Wick.View || !Wick.View.Clip) return;
+  if (window.__waAllEngineMethodsInjected) { clearInterval(injectAll); return; }
+  window.__waAllEngineMethodsInjected = true;
+  clearInterval(injectAll);
+  const applyMethods = (proto, objLit) => { Object.getOwnPropertyNames(objLit).forEach(k => Object.defineProperty(proto, k, Object.getOwnPropertyDescriptor(objLit, k))); };
+  applyMethods(Wick.Layer.prototype, {
+_getPrimaryTransform () {
+        const frame = this.activeFrame;
+        if (!frame) return null;
+        const obj = (frame.clips && frame.clips[0]) || (frame.paths && frame.paths[0]);
+        if (!obj) return null;
+        return {
+            x: obj.x || 0,
+            y: obj.y || 0,
+            rotation: obj.rotation || 0,
+            scaleX: obj.scaleX || 1,
+            scaleY: obj.scaleY || 1
+        };
+    },
+syncLastKnownTransform () {
+        this._lastParentTransform = this._getPrimaryTransform();
+    },
+applyDeltaToChildLayers () {
+        if (this.activeFrame) {
+            [].concat(this.activeFrame.clips || [], this.activeFrame.paths || []).forEach(o => { delete o._preTweenX; });
+        }
+        if (!this.parent || !this.parent.layers) return;
+        const curr = this._getPrimaryTransform();
+        const prev = this._lastParentTransform;
+        this._lastParentTransform = curr;
+        if (!curr || !prev) return;
+
+        const dx = curr.x - prev.x;
+        const dy = curr.y - prev.y;
+        const dRot = curr.rotation - prev.rotation;
+        const dSX = prev.scaleX ? (curr.scaleX / prev.scaleX) : 1;
+        const dSY = prev.scaleY ? (curr.scaleY / prev.scaleY) : 1;
+
+        if (Math.abs(dx) < 0.0001 && Math.abs(dy) < 0.0001 && Math.abs(dRot) < 0.0001 && Math.abs(dSX - 1) < 0.0001 && Math.abs(dSY - 1) < 0.0001) {
+            return;
+        }
+
+        const rad = (dRot * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+
+        this.parent.layers.forEach(childLayer => {
+            if (childLayer.parentLayerUUID !== this.uuid) return;
+            const cFrame = childLayer.activeFrame;
+            if (!cFrame) return;
+            const items = [].concat(cFrame.clips || [], cFrame.paths || []);
+            items.forEach(item => {
+                // Position relative to parent pivot
+                let rx = (item.x || 0) - prev.x;
+                let ry = (item.y || 0) - prev.y;
+                rx *= dSX;
+                ry *= dSY;
+                const rotX = rx * cos - ry * sin;
+                const rotY = rx * sin + ry * cos;
+
+                item.x = curr.x + rotX;
+                item.y = curr.y + rotY;
+                if (item.rotation !== undefined) item.rotation = (item.rotation || 0) + dRot;
+                if (item.scaleX !== undefined) item.scaleX = (item.scaleX || 1) * dSX;
+                if (item.scaleY !== undefined) item.scaleY = (item.scaleY || 1) * dSY;
+            });
+            if (childLayer.view) childLayer.view.render();
+            childLayer.applyDeltaToChildLayers();
+        });
+    }
+});
+  applyMethods(Wick.Frame.prototype, {
+cut() {
+        // Can't cut a frame that doesn't beolong to a timeline + layer
+        if (!this.parentTimeline) return;
+
+        // Also cut active frames on any child layers parented to this frame's layer
+        if (!this._isCuttingChild && this.parent && this.parentTimeline.layers) {
+            const pLayerUUID = this.parent.uuid;
+            const playheadPos = this.parentTimeline.playheadPosition;
+            this.parentTimeline.layers.forEach(childLayer => {
+                if (childLayer.parentLayerUUID === pLayerUUID) {
+                    const childFrame = childLayer.activeFrame;
+                    if (childFrame && childFrame.length > 1 && childFrame.inPosition(playheadPos)) {
+                        childFrame._isCuttingChild = true;
+                        try {
+                            childFrame.cut();
+                        } finally {
+                            childFrame._isCuttingChild = false;
+                        }
+                    }
+                }
+            });
+        }
+
+        // Can't cut a frame with length 1
+        if (this.length === 1) return;
+
+        // Can't cut a frame that isn't under the playhead
+        var playheadPosition = this.parentTimeline.playheadPosition;
+        if (!this.inPosition(playheadPosition)) return;
+
+        // Create right half (leftover) frame
+        var rightHalf = this.copy();
+        rightHalf.identifier = null;
+        rightHalf.removeSound();
+        rightHalf.removeAllTweens();
+        rightHalf.start = playheadPosition = playheadPosition;
+
+        // Cut this frame shorter
+        this.end = playheadPosition - 1;
+
+        // Add right frame
+        this.parentLayer.addFrame(rightHalf);
+    }
+});
+  applyMethods(Wick.Timeline.prototype, {
+set playheadPosition(playheadPosition) {
+        let changed = this._playheadPosition !== playheadPosition;// Automatically clear selection when any playhead in the project moves
+        if(this.project && this._playheadPosition !== playheadPosition && this.parentClip.isFocus) {
+            const prevSel = this.project.selection.getSelectedObjects();
+            const prevClip = Array.isArray(prevSel) ? prevSel.find(o => o && o.classname === "Clip") : (prevSel && prevSel.classname === "Clip" ? prevSel : null);
+            const prevLayer = prevClip && prevClip.parentLayer;
+            const prevId = prevClip && prevClip.identifier;
+            this.project.selection.clear('Canvas');
+            this.project.resetTools();
+            this._reselectAfterMove = prevLayer ? { layer: prevLayer, identifier: prevId } : null;
+        }
+
+        this._playheadPosition = playheadPosition;
+        if (this._playheadPosition < 1) {
+            this._playheadPosition = 1;
+        }
+
+                // Automatically apply tween transforms on child frames when playhead moves
+        this.activeFrames.forEach(frame => {
+            const items = [].concat(frame.clips || [], frame.paths || [], frame.images || [], frame.texts || []);
+            if (frame.tweens && frame.tweens.length > 0) {
+                items.forEach(item => {
+                    if (item._preTweenX === undefined) {
+                        item._preTweenX = item.x || 0;
+                        item._preTweenY = item.y || 0;
+                        item._preTweenRot = item.rotation || 0;
+                        item._preTweenSX = item.scaleX || 1;
+                        item._preTweenSY = item.scaleY || 1;
+                    } else {
+                        item.x = item._preTweenX;
+                        item.y = item._preTweenY;
+                        if (item.rotation !== undefined) item.rotation = item._preTweenRot;
+                        if (item.scaleX !== undefined) item.scaleX = item._preTweenSX;
+                        if (item.scaleY !== undefined) item.scaleY = item._preTweenSY;
+                    }
+                });
+                frame.applyTweenTransforms();
+            } else {
+                items.forEach(item => { delete item._preTweenX; });
+            }
+            frame.updateClipTimelinesForAnimationType();
+        });
+
+        // Propagate parent layer tween offsets to any child layers
+        const layers = this.layers || [];
+        const applyChildTween = (parentLayer) => {
+            const pFrame = parentLayer.activeFrame;
+            if (!pFrame) return;
+            const pObj = (pFrame.clips && pFrame.clips[0]) || (pFrame.paths && pFrame.paths[0]) || (pFrame.images && pFrame.images[0]) || (pFrame.texts && pFrame.texts[0]);
+            if (!pObj || pObj._preTweenX === undefined) return;
+
+            const dx = (pObj.x || 0) - pObj._preTweenX;
+            const dy = (pObj.y || 0) - pObj._preTweenY;
+            const dRot = (pObj.rotation || 0) - pObj._preTweenRot;
+            const dSX = pObj._preTweenSX ? ((pObj.scaleX || 1) / pObj._preTweenSX) : 1;
+            const dSY = pObj._preTweenSY ? ((pObj.scaleY || 1) / pObj._preTweenSY) : 1;
+
+            if (Math.abs(dx) < 0.0001 && Math.abs(dy) < 0.0001 && Math.abs(dRot) < 0.0001 && Math.abs(dSX - 1) < 0.0001 && Math.abs(dSY - 1) < 0.0001) return;
+
+            const rad = (dRot * Math.PI) / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+
+            layers.forEach(childLayer => {
+                if (childLayer.parentLayerUUID !== parentLayer.uuid) return;
+                const cFrame = childLayer.activeFrame;
+                if (!cFrame) return;
+                const cItems = [].concat(cFrame.clips || [], cFrame.paths || [], cFrame.images || [], cFrame.texts || []);
+                cItems.forEach(ci => {
+                    let rx = (ci.x || 0) - pObj._preTweenX;
+                    let ry = (ci.y || 0) - pObj._preTweenY;
+                    rx *= dSX;
+                    ry *= dSY;
+                    const rotX = rx * cos - ry * sin;
+                    const rotY = rx * sin + ry * cos;
+                    ci.x = (pObj.x || 0) + rotX;
+                    ci.y = (pObj.y || 0) + rotY;
+                    if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + dRot;
+                    if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * dSX;
+                    if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * dSY;
+                });
+                applyChildTween(childLayer);
+            });
+        };
+        layers.forEach(l => {
+            if (!l.parentLayerUUID) applyChildTween(l);
+        });
+
+        if (changed && this.parentClip) {
+            this.parentClip._onVisualDirty();
+        }
+        if (changed && this._reselectAfterMove) {
+            const { layer, identifier } = this._reselectAfterMove;
+            this._reselectAfterMove = null;
+            const newFrame = layer && layer.activeFrame;
+            const matchClip = newFrame && newFrame.clips && (newFrame.clips.find(c => c.identifier === identifier) || newFrame.clips[0]);
+            if (matchClip && this.project && this.project.selection) {
+                this.project.selection.select(matchClip);
+            }
+        }
+    }
+});
+  applyMethods(Wick.Project.prototype, {
+playAudioScrubSounds () {
+        if (this.playing) return;
+        let targetLayers = [...this.activeTimeline.layers];
+        if (this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
+            const baseStart = (this.focus.parentFrame && this.focus.parentFrame.projectFrameStart) || 1;
+            const syncedRootFrame = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
+            if (this.root.timeline.playheadPosition !== syncedRootFrame) {
+                this.root.timeline.playheadPosition = syncedRootFrame;
+            }
+            targetLayers = targetLayers.concat(this.root.timeline.layers);
+        }
+        targetLayers.forEach(layer => {
+            // We want to start activated sounds, adjust time of active sounds, and stop deactivated sounds.
+            // If audioScrubSounds doesn't have a sound for this layer:
+            //     Create a new sound object
+            // Else if the current frame doesn't have a sound:
+            //     Stop the previous sound
+            // Else if the active sound didn't change:
+            //     Move the sound to the new time
+            // Else if the active sound changed:
+            //     Stop the previous sound and create a new sound object
+            const frame = layer.activeFrame;
+            if (!frame) return;
+
+            const frameUUID = frame.uuid, soundAsset = frame.sound;
+            let stopPrevSound = false, startNewSound = false, moveExistingSound = false;
+            if (!(layer.uuid in this.audioScrubSounds)) {
+                // No sound currently playing for this layer
+                if (soundAsset) {
+                    // If the new frame has a sound, start playing it
+                    startNewSound = true;
+                    moveExistingSound = true;
+                }
+            }
+            else if (!soundAsset) {
+                // Sound currently playing, but new frame has no sound
+                stopPrevSound = true;
+            }
+            else if (frameUUID === this.audioScrubSounds[layer.uuid].frameUUID) {
+                // Stayed inside last frame with sound
+                moveExistingSound = true;
+            }
+            else {
+                // Switched to new frame with sound
+                stopPrevSound = true;
+                startNewSound = true;
+                moveExistingSound = true;
+            }
+
+            if (stopPrevSound) {
+                this.audioScrubSounds[layer.uuid].stopSound();
+            }
+            if (startNewSound) {
+                // Initializing an object (entering frame or audio scrubbing first time)
+                this.audioScrubSounds[layer.uuid] = {
+                    frameUUID,
+                    soundAsset,
+                    soundID: null,
+                    autostopID: null,
+                    playSound (options) {
+                        // Cancel the function that auto-stops the sound after a frame
+                        if (this.autostopID) {
+                            // Sound already started
+                            clearTimeout(this.autostopID);
+                            soundAsset._howl.seek(options.seekMS / 1000, this.soundID);
+                        }
+                        else {
+                            // Initiate sound
+                            this.soundID = soundAsset.play(options);
+                        }
+                        // frame length in ms
+                        this.autostopID = setTimeout(this.stopSound, 1000 / soundAsset.project.framerate);
+                    },
+                    stopSound () {
+                        // Stop sound asset and clean up
+                        soundAsset.stop(this.soundID);
+                        clearTimeout(this.autostopID);
+                        delete soundAsset.project.audioScrubSounds[layer.uuid];
+                    }
+                }
+            }
+            if (moveExistingSound) {
+                this.audioScrubSounds[layer.uuid].playSound({
+                    seekMS: frame.playheadSoundOffsetMS + frame.soundStart,
+                    volume: frame.soundVolume,
+                    loop: frame.soundLoop
+                });
+            }
+        });
+    }
+});
+  applyMethods(Wick.View.Clip.prototype, {
+generateBorder () {
+        var group = new this.paper.Group({insert:false});
+        group.locked = true;
+        group.data.wickType = 'clip_border_' + this.model.uuid;
+        if (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateHideClipBorders") === "true") {
+            return group;
+        }
+
+        var bounds = this.bounds;
+
+        // Change border colors based on if the Clip caused an error
+        var strokeColor = Wick.View.Clip.BORDER_STROKE_COLOR_NORMAL;
+        if(this.model.project.error && this.model.project.error.uuid === this.model.uuid) {
+            strokeColor = Wick.View.Clip.BORDER_STROKE_COLOR_HAS_CODE_ERROR;
+        } else if(this.model.hasContentfulScripts) {
+            strokeColor = Wick.View.Clip.BORDER_STROKE_COLOR_HAS_CODE;
+        }
+
+        var border = new paper.Path.Rectangle({
+            name: 'border',
+            from: bounds.topLeft,
+            to: bounds.bottomRight,
+            strokeWidth: Wick.View.Clip.BORDER_STROKE_WIDTH / this.paper.view.zoom,
+            strokeColor: strokeColor,
+            insert: false,
+        });
+        group.addChild(border);
+
+        group.pivot = this.model.pivot || new this.paper.Point(0,0);
+        group.matrix.translate(this.group.pivot.multiply(-1)).prepend(new paper.Matrix(this.model.transformation.matrix));
+
+        return group;
+    }
+});
+}, 200);
+})();
+(function(){
 if (typeof paper !== "undefined" && !window.__waSWInjected) {
   window.__waSWInjected = true;
 /*
