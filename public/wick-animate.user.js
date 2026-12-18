@@ -262,7 +262,7 @@
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
-      if (!insp || !clip || !(proj && proj.selection && proj.selection.numObjects === 1)) { if (existing) existing.remove(); return; }
+      if (!insp || !clip || !(insp.textContent || "").includes("Edit Timeline")) { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
 
       if (!insp.querySelector(".wa-inspector-group")) {
