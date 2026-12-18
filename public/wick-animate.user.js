@@ -102,6 +102,17 @@
         const proj = getProject();
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
+          if (!proj.playing && proj.focus && !proj.focus.isRoot && proj.root && proj.root.timeline && tl._waLastPos !== tl.playheadPosition) {
+            tl._waLastPos = tl.playheadPosition;
+            const baseStart = (proj.focus.parentFrame && proj.focus.parentFrame.projectFrameStart) || 1;
+            const synced = Math.max(1, baseStart + tl.playheadPosition - 1);
+            if (proj.root.timeline.playheadPosition !== synced) proj.root.timeline.playheadPosition = synced;
+            if (proj.playAudioScrubSounds) proj.playAudioScrubSounds();
+            (proj.root.timeline.layers || []).forEach(l => {
+              const af = l.getFrameAtPlayheadPosition ? l.getFrameAtPlayheadPosition(synced) : l.activeFrame;
+              if (af && af.hasSound && af.playSound) af.playSound();
+            });
+          } else if (tl) { tl._waLastPos = tl.playheadPosition; }
           if (false && st.hideBorders && pProj && pProj.layers) {
             pProj.layers.forEach(lay => (lay.children || []).forEach(it => { if (it && it.data && typeof it.data.wickType === "string" && it.data.wickType.startsWith("clip_border_")) it.visible = false; }));
           }
@@ -262,7 +273,7 @@
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
-      if (!insp || !clip || !(insp.textContent || "").includes("Edit Timeline")) { if (existing) existing.remove(); return; }
+      if (!insp || !clip || !((document.querySelector(".inspector") || insp).textContent || "").includes("Edit Timeline")) { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
 
       if (!insp.querySelector(".wa-inspector-group")) {
