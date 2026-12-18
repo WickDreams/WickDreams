@@ -281,24 +281,22 @@
           if (els[1]) { els[1].style.display = "none"; }
         }
       }
-      const insp = document.querySelector(".inspector .inspector-content"), titleEl = document.querySelector(".inspector .inspector-title");
+      const insp = document.querySelector(".inspector .inspector-content");
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       if (insp && sel && sel.length > 0 && !insp.querySelector(".wa-scale-checks")) {
-        insp.querySelectorAll(".inspector-row").forEach(r => {
-          if ((r.textContent || "").includes("Scale W") && !insp.querySelector(".wa-scale-checks")) {
-            const sc = document.createElement("div"); sc.className = "wa-scale-checks";
-            sc.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 6px;font-size:13px;color:#fff;";
-            sc.innerHTML = "<label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wa-blue-chk\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wa-blue-chk\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label>";
-            r.parentElement.insertBefore(sc, r.nextSibling);
-            sc.querySelector("#wa-uni-chk").onchange = e => { st.uniform = e.target.checked; localStorage.setItem("wa_uniform", String(st.uniform)); };
-            sc.querySelector("#wa-skew-chk").onchange = e => { st.skew = e.target.checked; localStorage.setItem("wa_skew", String(st.skew)); };
-          }
-        });
+        const scaleRow = Array.from(insp.querySelectorAll("div")).find(d => d.children.length > 0 && d.children.length <= 4 && (d.textContent || "").includes("Scale W") && (d.textContent || "").includes("Scale H"));
+        if (scaleRow) {
+          const sc = document.createElement("div"); sc.className = "wa-scale-checks";
+          sc.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 6px;font-size:13px;color:#fff;";
+          sc.innerHTML = "<label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wa-blue-chk\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wa-blue-chk\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label>";
+          scaleRow.insertAdjacentElement("afterend", sc);
+          sc.querySelector("#wa-uni-chk").onchange = e => { st.uniform = e.target.checked; localStorage.setItem("wa_uniform", String(st.uniform)); };
+          sc.querySelector("#wa-skew-chk").onchange = e => { st.skew = e.target.checked; localStorage.setItem("wa_skew", String(st.skew)); };
+        }
       }
-      const isClipTitle = titleEl && titleEl.textContent && titleEl.textContent.replace(/\s+/g, " ").trim() === "Inspector Clip";
-      const clip = Array.isArray(sel) && sel.length === 1 ? sel[0] : null;
+      const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
-      if (!insp || !isClipTitle || !clip || clip.classname !== "Clip") { if (existing) existing.remove(); return; }
+      if (!insp || !clip) { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
       if (!insp.querySelector(".wa-inspector-group")) {
         const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = clip.uuid;
