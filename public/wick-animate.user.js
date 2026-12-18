@@ -441,26 +441,6 @@
       }
       const insp = document.querySelector(".inspector .inspector-content");
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
-      if (insp && sel && sel.length > 0 && !insp.querySelector(".wa-scale-checks")) {
-        const scaleRow = Array.from(insp.querySelectorAll("div")).find(d => d.children.length > 0 && d.children.length <= 4 && (d.textContent || "").includes("Scale W") && (d.textContent || "").includes("Scale H"));
-        if (scaleRow) {
-          const sc = document.createElement("div");
-          sc.className = "wa-scale-checks";
-          sc.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 6px;font-size:13px;color:#fff;";
-          sc.innerHTML = "<label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wa-blue-chk\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wa-blue-chk\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label>";
-          scaleRow.insertAdjacentElement("afterend", sc);
-          sc.querySelector("#wa-uni-chk").onchange = e => {
-            st.uniform = e.target.checked;
-            localStorage.setItem("wa_uniform", String(st.uniform));
-            localStorage.setItem("wickAnimateUniformTransform", String(st.uniform));
-          };
-          sc.querySelector("#wa-skew-chk").onchange = e => {
-            st.skew = e.target.checked;
-            localStorage.setItem("wa_skew", String(st.skew));
-            localStorage.setItem("wickAnimateMobileSkew", String(st.skew));
-          };
-        }
-      }
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
       if (!insp || !clip) {
