@@ -102,16 +102,26 @@
         const proj = getProject();
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
-          if (!proj.playing && proj.focus && !proj.focus.isRoot && proj.root && proj.root.timeline && tl._waLastPos !== tl.playheadPosition) {
+          if (!proj.playing && tl._waLastPos !== tl.playheadPosition) {
             tl._waLastPos = tl.playheadPosition;
-            const baseStart = (proj.focus.parentFrame && proj.focus.parentFrame.projectFrameStart) || 1;
-            const synced = Math.max(1, baseStart + tl.playheadPosition - 1);
-            if (proj.root.timeline.playheadPosition !== synced) proj.root.timeline.playheadPosition = synced;
-            if (proj.playAudioScrubSounds) proj.playAudioScrubSounds();
-            (proj.root.timeline.layers || []).forEach(l => {
-              const af = l.getFrameAtPlayheadPosition ? l.getFrameAtPlayheadPosition(synced) : l.activeFrame;
-              if (af && af.hasSound && af.playSound) af.playSound();
-            });
+            const scrubTimeline = (targetTL) => {
+              if (!targetTL || !targetTL.layers) return;
+              targetTL.layers.forEach(l => {
+                const af = l.getFrameAtPlayheadPosition ? l.getFrameAtPlayheadPosition(targetTL.playheadPosition) : l.activeFrame;
+                if (af && af.sound && proj.playSoundFromAsset) {
+                  if (af.stopSound) af.stopSound();
+                  const sid = proj.playSoundFromAsset(af.sound, { seekMS: (af.playheadSoundOffsetMS || 0) + (af.soundStart || 0), volume: af.soundVolume !== undefined ? af.soundVolume : 1, loop: false, frame: af });
+                  setTimeout(() => { try { af.sound.stop(sid); } catch (e) {} }, 95);
+                }
+              });
+            };
+            scrubTimeline(tl);
+            if (proj.focus && !proj.focus.isRoot && proj.root && proj.root.timeline) {
+              const baseStart = (proj.focus.parentFrame && proj.focus.parentFrame.projectFrameStart) || 1;
+              const synced = Math.max(1, baseStart + tl.playheadPosition - 1);
+              if (proj.root.timeline.playheadPosition !== synced) proj.root.timeline.playheadPosition = synced;
+              scrubTimeline(proj.root.timeline);
+            }
           } else if (tl) { tl._waLastPos = tl.playheadPosition; }
           if (false && st.hideBorders && pProj && pProj.layers) {
             pProj.layers.forEach(lay => (lay.children || []).forEach(it => { if (it && it.data && typeof it.data.wickType === "string" && it.data.wickType.startsWith("clip_border_")) it.visible = false; }));
