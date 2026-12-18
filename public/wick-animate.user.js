@@ -185,7 +185,7 @@
       if (!list.length) { gridEl.innerHTML = "<div style=\"grid-column:1/-1;color:#aaa;text-align:center;padding:8px;\">No frames inside Clip</div>"; return; }
       list.forEach(item => {
         const c = document.createElement("button"); c.type = "button";
-        c.className = "wa-fp-card" + (clip.animationType === "single" && clip.singleFrameNumber === item.index ? " active" : "");
+        c.className = "wa-fp-card" + (((clip.animationType === "single" ? clip.singleFrameNumber : 1) === item.index) ? " active" : "");
         c.innerHTML = "<img src=\"" + item.image + "\" style=\"width:54px;height:54px;object-fit:contain;background:#FFF;border-radius:2px;flex-shrink:0;\"/><span style=\"font-size:14px;font-weight:600;\">" + (item.name || item.index) + "</span>";
         c.onclick = () => {
           const p = getProject(), frame = clip.parentFrame, layer = clip.parentLayer || (frame && frame.parent), pos = p && p.activeTimeline && p.activeTimeline.playheadPosition;
@@ -283,27 +283,16 @@
       const existing = insp && insp.querySelector(".wa-inspector-group");
       if (!insp || !isClipTitle || !clip || clip.classname !== "Clip") { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
-      if (!insp.querySelector(".wa-scale-checks")) {
-        const rows = insp.querySelectorAll(".inspector-row");
-        rows.forEach(r => {
-          if ((r.textContent || "").includes("Scale W") && !insp.querySelector(".wa-scale-checks")) {
-            const scBox = document.createElement("div"); scBox.className = "wa-scale-checks";
-            scBox.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 6px;font-size:12px;color:#fff;";
-            scBox.innerHTML = "<label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label>";
-            r.parentElement.insertBefore(scBox, r.nextSibling);
-            scBox.querySelector("#wa-uni-chk").onchange = (e) => { st.uniform = e.target.checked; localStorage.setItem("wa_uniform", String(st.uniform)); };
-            scBox.querySelector("#wa-skew-chk").onchange = (e) => { st.skew = e.target.checked; localStorage.setItem("wa_skew", String(st.skew)); };
-          }
-        });
-      }
       if (!insp.querySelector(".wa-inspector-group")) {
         const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = clip.uuid;
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer).map(l => "<option value=\"" + l.uuid + "\" " + (curLayer && curLayer.parentLayerUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
-        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (st.layout !== "Desktop" ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-grid\" id=\"wa-fp-grid\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
+        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (st.layout !== "Desktop" ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-grid\" id=\"wa-fp-grid\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#fff;\"><label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label></div>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { curLayer.parentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
+        box.querySelector("#wa-uni-chk").onchange = (e) => { st.uniform = e.target.checked; localStorage.setItem("wa_uniform", String(st.uniform)); };
+        box.querySelector("#wa-skew-chk").onchange = (e) => { st.skew = e.target.checked; localStorage.setItem("wa_skew", String(st.skew)); }; curLayer._waLastT = null; } };
                 box.querySelector("#wa-save-clip-btn").onclick = () => { if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Clip Library!'); }); };
         const grid = box.querySelector("#wa-fp-grid"), fpBtn = box.querySelector("#wa-toggle-fp-btn");
         if (grid && st.pickerOpen) renderThumbsInto(clip, grid, (t) => renderThumbsInto(t, grid));
