@@ -4,7 +4,7 @@
     window.project = clipSelf.project;
     clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0;
   }
-  if (window.__waAddonV3) return;
+  if (window.__waAddonV3 || (document.title && document.title.includes("Wick Animate"))) return;
   window.__waAddonV3 = true;
   const st = {
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",
