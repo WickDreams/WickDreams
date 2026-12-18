@@ -205,9 +205,8 @@
         const firstGroup = groups[0], parent = firstGroup.parentElement;
         if (parent && !parent.querySelector(".wa-settings-top")) {
           const topG = document.createElement("div"); topG.className = "editor-settings-group wa-settings-top";
-          topG.innerHTML = "<div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div>";
-          parent.insertBefore(topG, firstGroup);
-          topG.querySelector("#wa-layout-sel").onchange = (e) => applyLayout(e.target.value);
+          topG.innerHTML = "<div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div>"; parent.insertBefore(topG, firstGroup);
+          
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
           botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
