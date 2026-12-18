@@ -132,6 +132,11 @@
                 if (st.skew && this.currentTransformation === "scale-edge") { e.modifiers.command = true; this._detectEdgeSkew = "skew"; }
               }
               origUpd(item, e);
+              if (st.uniform && this.currentTransformation === "scale-corner" && this._ghost && this._ghost.data && this._ghost.data.scale) {
+                const s = Math.max(Math.abs(this._ghost.data.scale.x), Math.abs(this._ghost.data.scale.y));
+                this._ghost.data.scale.x = Math.sign(this._ghost.data.scale.x || 1) * s;
+                this._ghost.data.scale.y = Math.sign(this._ghost.data.scale.y || 1) * s;
+              }
             };
           }
           const syncChildren = (parentLayer) => {
@@ -290,7 +295,7 @@
           }
         });
       }
-      const isClipTitle = titleEl && titleEl.textContent && titleEl.textContent.trim() === "Inspector Clip";
+      const isClipTitle = titleEl && titleEl.textContent && titleEl.textContent.replace(/\s+/g, " ").trim() === "Inspector Clip";
       const clip = Array.isArray(sel) && sel.length === 1 ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
       if (!insp || !isClipTitle || !clip || clip.classname !== "Clip") { if (existing) existing.remove(); return; }
