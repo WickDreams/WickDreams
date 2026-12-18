@@ -66,7 +66,7 @@
     return out;
   }
 
-  function startEngine() { if (window.Wick && Wick.View && Wick.View.Clip && Wick.View.Clip.prototype.generateBorder) { const _ob = Wick.View.Clip.prototype.generateBorder; Wick.View.Clip.prototype.generateBorder = function () { const g = _ob.apply(this, arguments); if (st.hideBorders && g) g.removeChildren(); return g; }; }
+  function startEngine() { if (window.Wick && Wick.View && Wick.View.Clip && Wick.View.Clip.prototype.generateBorder) { const _ob = Wick.View.Clip.prototype.generateBorder; Wick.View.Clip.prototype.generateBorder = function () { const g = _ob.apply(this, arguments); if (st.hideBorders && g) { g.visible = false; g.opacity = 0; } return g; }; }
     if (window.Wick && Wick.Frame && Wick.Frame.prototype.cut) {
       const origCut = Wick.Frame.prototype.cut;
       Wick.Frame.prototype.cut = function () {
@@ -262,7 +262,7 @@
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
-      const inspHeader = document.querySelector(".inspector .inspector-title, .inspector > div:first-child"); const headerHasClip = inspHeader && /clip/i.test(inspHeader.textContent || ""); if (!insp || !clip || !headerHasClip) { if (existing) existing.remove(); return; }
+      if (!insp || !clip || !(proj && proj.selection && proj.selection.numObjects === 1)) { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
 
       if (!insp.querySelector(".wa-inspector-group")) {
