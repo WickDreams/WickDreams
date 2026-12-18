@@ -28,11 +28,16 @@
     let t = document.getElementById("wa-toast");
     if (!t) {
       t = document.createElement("div"); t.id = "wa-toast";
-      t.style.cssText = "position:fixed;top:46px;right:14px;z-index:99999;background:#2A2A2A;color:#FFFFFF;padding:12px 16px;border-radius:4px;font-family:'Nunito Sans',sans-serif;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,0.45);transition:opacity 0.25s;min-width:240px;";
-      document.body.appendChild(t);
+      t.style.cssText = "position:fixed;top:44px;right:10px;z-index:99999;background:#2D2D2D;color:#FFFFFF;padding:14px 32px 14px 16px;border-radius:4px;font-family:'Nunito Sans',sans-serif;font-size:16px;line-height:1.35;box-shadow:0 2px 10px rgba(0,0,0,0.55);transition:opacity 0.2s;width:290px;box-sizing:border-box;";
+      const x = document.createElement("span"); x.textContent = "×";
+      x.style.cssText = "position:absolute;top:6px;right:10px;color:#888;font-size:16px;cursor:pointer;font-weight:700;";
+      x.onclick = () => { t.style.opacity = "0"; };
+      const txt = document.createElement("div"); txt.id = "wa-toast-txt";
+      t.appendChild(x); t.appendChild(txt); document.body.appendChild(t);
     }
-    t.textContent = msg; t.style.opacity = "1";
-    clearTimeout(t._tid); t._tid = setTimeout(() => { t.style.opacity = "0"; }, 2600);
+    t.querySelector("#wa-toast-txt").textContent = msg;
+    t.style.opacity = "1"; t.style.pointerEvents = "auto";
+    clearTimeout(t._tid); t._tid = setTimeout(() => { t.style.opacity = "0"; t.style.pointerEvents = "none"; }, 3200);
   }
 
   function getClipFrameSVGs(clip) {
@@ -171,7 +176,7 @@
   function startUI() {
     if (!document.getElementById("wa-native-css")) {
       const s = document.createElement("style"); s.id = "wa-native-css";
-      s.textContent = ".editor-settings-body,.editor-settings-modal-body,.settings-modal-body{overflow-y:auto!important;max-height:330px!important;padding-bottom:12px!important;}.editor-settings-group{height:auto!important;min-height:0!important;margin-bottom:12px!important;position:relative!important;}.wa-green-btn{width:100%;height:28px;background-color:#54B948!important;color:#FFFFFF!important;border:none!important;border-radius:3px;font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:6px;}.wa-green-btn:hover{background-color:#65CC58!important;}.wa-light-select{width:100%;height:28px;background-color:#FFFFFF;color:#111111;border:none;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:14px;margin-top:4px;cursor:pointer;}.wa-dark-select{width:100%;height:26px;background-color:#232323;color:#FFFFFF;border:1px solid #3C3C3C;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:13px;margin-top:4px;cursor:pointer;}.wa-fp-grid{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto;margin-top:6px;margin-bottom:6px;background:#1E1E1E;border-radius:3px;}.wa-fp-card{display:flex;align-items:center;gap:12px;width:100%;background:#262626;border:none;border-bottom:1px solid #1C1C1C;padding:6px 10px;cursor:pointer;color:#FFFFFF;font-family:'Nunito Sans',sans-serif;font-size:13px;text-align:left;}.wa-fp-card:hover{background:#303030;}.wa-fp-card.active{background:#3A5878;}.wa-desktop-tabs{display:flex;flex-direction:row;background:#181818;border-bottom:2px solid #141414;height:34px;flex-shrink:0;}.wa-desktop-tab{flex:1;background:transparent;border:none;border-right:1px solid #2B2B2B;color:#AAAAAA;font-family:'Nunito Sans',sans-serif;font-size:14px;cursor:pointer;white-space:nowrap;padding:0 6px;}.wa-desktop-tab.active{background:#232323;color:#1EE39A;border-bottom:2px solid #1EE39A;}.wa-clip-hidden{display:none!important;}";
+      s.textContent = ".editor-settings-body,.editor-settings-modal-body,.settings-modal-body{overflow-y:auto!important;max-height:330px!important;padding-bottom:12px!important;}.editor-settings-group{height:auto!important;min-height:0!important;margin-bottom:12px!important;position:relative!important;}.wa-green-btn{width:100%;height:28px;background-color:#54B948!important;color:#FFFFFF!important;border:none!important;border-radius:3px;font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:6px;}.wa-green-btn:hover{background-color:#65CC58!important;}.wa-light-select{width:100%;height:28px;background-color:#FFFFFF;color:#111111;border:none;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:14px;margin-top:4px;cursor:pointer;}.wa-dark-select{width:100%;height:26px;background-color:#232323;color:#FFFFFF;border:1px solid #3C3C3C;border-radius:3px;padding:0 8px;font-family:'Nunito Sans',sans-serif;font-size:13px;margin-top:4px;cursor:pointer;}.wa-fp-grid{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto;margin-top:6px;margin-bottom:6px;background:#1E1E1E;border-radius:3px;}.wa-fp-card{display:flex;align-items:center;gap:12px;width:100%;background:#262626;border:none;border-bottom:1px solid #1C1C1C;padding:6px 10px;cursor:pointer;color:#FFFFFF;font-family:'Nunito Sans',sans-serif;font-size:13px;text-align:left;}.wa-fp-card:hover{background:#303030;}.wa-fp-card.active{background:#3A5878;}.wa-desktop-tabs{display:flex;flex-direction:row;background:#181818;border-bottom:2px solid #141414;height:34px;flex-shrink:0;position:relative;z-index:50;pointer-events:auto;}.wa-desktop-tab{flex:1;background:transparent;border:none;border-right:1px solid #2B2B2B;color:#AAAAAA;font-family:'Nunito Sans',sans-serif;font-size:14px;cursor:pointer;white-space:nowrap;padding:0 6px;}.wa-desktop-tab.active{background:#232323;color:#1EE39A;border-bottom:2px solid #1EE39A;}.wa-clip-hidden{display:none!important;}";
       document.head.appendChild(s);
     }
     const renderThumbsInto = (clip, gridEl, onPicked) => {
@@ -253,7 +258,7 @@
             renderThumbsInto(c, pane.querySelector(".wa-fp-grid"), () => refreshDesktopFP());
           };
           tabs.querySelectorAll(".wa-desktop-tab").forEach(btn => {
-            btn.onclick = () => {
+            btn.onmousedown = (e) => { e.stopPropagation(); }; btn.onclick = (e) => { e.stopPropagation();
               tabs.querySelectorAll(".wa-desktop-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); st.desktopTab = btn.dataset.tab;
               const els = rightPanel.querySelectorAll(":scope > .reflex-element"), split = rightPanel.querySelector(":scope > .reflex-splitter");
               if (st.desktopTab === "framepicker") { rightPanel.style.display = "none"; pane.style.display = "block"; refreshDesktopFP(); }
@@ -278,17 +283,28 @@
       const existing = insp && insp.querySelector(".wa-inspector-group");
       if (!insp || !isClipTitle || !clip || clip.classname !== "Clip") { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
+      if (!insp.querySelector(".wa-scale-checks")) {
+        const rows = insp.querySelectorAll(".inspector-row");
+        rows.forEach(r => {
+          if ((r.textContent || "").includes("Scale W") && !insp.querySelector(".wa-scale-checks")) {
+            const scBox = document.createElement("div"); scBox.className = "wa-scale-checks";
+            scBox.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 6px;font-size:12px;color:#fff;";
+            scBox.innerHTML = "<label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label>";
+            r.parentElement.insertBefore(scBox, r.nextSibling);
+            scBox.querySelector("#wa-uni-chk").onchange = (e) => { st.uniform = e.target.checked; localStorage.setItem("wa_uniform", String(st.uniform)); };
+            scBox.querySelector("#wa-skew-chk").onchange = (e) => { st.skew = e.target.checked; localStorage.setItem("wa_skew", String(st.skew)); };
+          }
+        });
+      }
       if (!insp.querySelector(".wa-inspector-group")) {
         const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = clip.uuid;
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer).map(l => "<option value=\"" + l.uuid + "\" " + (curLayer && curLayer.parentLayerUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
-        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (st.layout !== "Desktop" ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-grid\" id=\"wa-fp-grid\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#fff;\"><label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Uniform <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-uni-chk\" " + (st.uniform ? "checked" : "") + "/></label><label style=\"display:flex;align-items:center;gap:6px;cursor:pointer;\">Skew <input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-skew-chk\" " + (st.skew ? "checked" : "") + "/></label></div>";
+        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (st.layout !== "Desktop" ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-grid\" id=\"wa-fp-grid\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { curLayer.parentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
-        box.querySelector("#wa-uni-chk").onchange = (e) => { st.uniform = e.target.checked; localStorage.setItem("wa_uniform", String(st.uniform)); };
-        box.querySelector("#wa-skew-chk").onchange = (e) => { st.skew = e.target.checked; localStorage.setItem("wa_skew", String(st.skew)); };
-        box.querySelector("#wa-save-clip-btn").onclick = () => { if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast("Saved to Clip Library!"); }); };
+                box.querySelector("#wa-save-clip-btn").onclick = () => { if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Clip Library!'); }); };
         const grid = box.querySelector("#wa-fp-grid"), fpBtn = box.querySelector("#wa-toggle-fp-btn");
         if (grid && st.pickerOpen) renderThumbsInto(clip, grid, (t) => renderThumbsInto(t, grid));
         if (fpBtn && grid) fpBtn.onclick = () => { st.pickerOpen = !st.pickerOpen; grid.style.display = st.pickerOpen ? "flex" : "none"; if (st.pickerOpen) renderThumbsInto(clip, grid, (t) => renderThumbsInto(t, grid)); };
