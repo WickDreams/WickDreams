@@ -18,7 +18,7 @@
   function getProject() {
     if (window.project && window.project.activeTimeline) return window.project;
     if (window.Wick && Wick.ObjectCache && Wick.ObjectCache.getAllObjects) {
-      const p = Wick.ObjectCache.getAllObjects().find(o => o && o.classname === "Project");
+      const allP = Wick.ObjectCache.getAllObjects().filter(o => o && o.classname === "Project"); const p = allP[allP.length - 1];
       if (p) { window.project = p; return p; }
     }
     return null;
@@ -66,7 +66,7 @@
     return out;
   }
 
-  function startEngine() {
+  function startEngine() { if (window.Wick && Wick.View && Wick.View.Clip && Wick.View.Clip.prototype.generateBorder) { const _ob = Wick.View.Clip.prototype.generateBorder; Wick.View.Clip.prototype.generateBorder = function () { const g = _ob.apply(this, arguments); if (st.hideBorders && g) g.removeChildren(); return g; }; }
     if (window.Wick && Wick.Frame && Wick.Frame.prototype.cut) {
       const origCut = Wick.Frame.prototype.cut;
       Wick.Frame.prototype.cut = function () {
@@ -102,7 +102,7 @@
         const proj = getProject();
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
-          if (st.hideBorders && pProj && pProj.layers) {
+          if (false && st.hideBorders && pProj && pProj.layers) {
             pProj.layers.forEach(lay => (lay.children || []).forEach(it => { if (it && it.data && typeof it.data.wickType === "string" && it.data.wickType.startsWith("clip_border_")) it.visible = false; }));
           }
           const syncChildren = (parentLayer) => {
@@ -262,7 +262,7 @@
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
-      if (!insp || !clip) { if (existing) existing.remove(); return; }
+      const inspHeader = document.querySelector(".inspector .inspector-title, .inspector > div:first-child"); const headerHasClip = inspHeader && /clip/i.test(inspHeader.textContent || ""); if (!insp || !clip || !headerHasClip) { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
 
       if (!insp.querySelector(".wa-inspector-group")) {
