@@ -1673,20 +1673,7 @@ function _toPrimitive(t, r) { if ("object" != typeof t || !t) return t; var e = 
     paper.PaperScope.inject({
       SelectionWidget: SelectionWidget
     });
-    const swapSW = setInterval(() => {
-      const p = window.project || window.Wick && Wick.ObjectCache && Wick.ObjectCache.getAllObjects().find(o => o && o.classname === "Project");
-      if (p && p.view && p.view._selectionWidget && !p.view._selectionWidget.__isWickAnimateSW) {
-        const oldSW = p.view._selectionWidget;
-        const newSW = new paper.SelectionWidget({
-          layer: oldSW._layer
-        });
-        newSW.__isWickAnimateSW = true;
-        if (oldSW.item) oldSW.item.remove();
-        p.view._selectionWidget = newSW;
-        if (p.view.render) p.view.render();
-        clearInterval(swapSW);
-      }
-    }, 250);
+    
   }
 })();
 (function (clipSelf) {
