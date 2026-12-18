@@ -154,7 +154,7 @@
 
     const renderThumbsInto = (clip, listEl, onPicked) => {
       listEl.innerHTML = "";
-      const list = getClipFrameSVGs(clip);
+      if (clip.animationType !== "single") { listEl.innerHTML = "<div style=\"color:#aaa;text-align:center;padding:14px 8px;font-size:13px;\">Requires Animation set to \"Single Frame\"</div>"; return; } const list = getClipFrameSVGs(clip);
       if (!list.length) { listEl.innerHTML = "<div style=\"color:#aaa;text-align:center;padding:8px;\">No frames inside Clip</div>"; return; }
       list.forEach(item => {
         const row = document.createElement("button"); row.type = "button";
