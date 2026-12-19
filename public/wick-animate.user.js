@@ -4,7 +4,7 @@
     window.project = clipSelf.project;
     clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0;
   }
-  if (window.__waCleanAddon || (document.title && document.title.includes("Wick Animate"))) return;
+  if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
 
   const st = {
