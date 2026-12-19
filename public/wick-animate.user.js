@@ -212,7 +212,12 @@
               });
               syncChildren(cl);
             });
-            if (moved && proj.view) proj.view.render();
+            if (moved) {
+              if (proj.view) proj.view.render();
+              if (proj.history && Array.isArray(proj.history._undoStack) && proj.history._undoStack.length > 0 && !proj.playing && proj.export) {
+                try { proj.history._undoStack[proj.history._undoStack.length - 1] = proj.export(); } catch (e) {}
+              }
+            }
           };
           tl.layers.forEach(l => { if (!l.parentLayerUUID) syncChildren(l); });
         }
