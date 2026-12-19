@@ -248,7 +248,7 @@
       if (firstGroup && parent) {
         if (parent && !parent.querySelector(".wa-settings-top")) {
           const topG = document.createElement("div"); topG.className = "editor-settings-group wa-settings-top";
-          topG.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-clean-now-btn\" style=\"margin-bottom:10px;\">Clear RAM & Cache Now</button><div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div>"; parent.insertBefore(topG, firstGroup); topG.querySelector("#wa-clean-now-btn").onclick=()=>cleanRAM(true);
+          topG.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-clean-now-btn\" style=\"margin-bottom:10px;\">Clear RAM & Cache Now</button><div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div>"; parent.insertBefore(topG, firstGroup); topG.querySelector("#wa-clean-now-btn").onclick=()=>cleanRAM(true);
           
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
@@ -321,7 +321,7 @@
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer).map(l => "<option value=\"" + l.uuid + "\" " + (curLayer && curLayer.parentLayerUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
-        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
+        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none");
             if (v) {
@@ -347,7 +347,7 @@
       }
     };
     const hideNativeFP=()=>{const insp=document.querySelector(".inspector");if(!insp)return;insp.querySelectorAll("button").forEach(b=>{if(b.id!=="wa-toggle-fp-btn"&&/frame\s*picker/i.test(b.textContent||"")){const box=b.closest(".inspector-item")||b.parentElement;if(box&&!box.classList.contains("wa-inspector-group"))box.style.display="none";}});insp.querySelectorAll("select").forEach(sel=>{if(sel.id!=="wa-parent-sel"){const opts=Array.from(sel.options).map(o=>o.value.toLowerCase());if(opts.includes("freeform")&&opts.includes("uniform")){const row=sel.closest(".inspector-item")||sel.parentElement;if(row)row.style.display="none";}}});};new MutationObserver(()=>{hideNativeFP();syncDOM();}).observe(document.body, { childList: true, subtree: true });
-    setInterval(()=>{hideNativeFP();syncDOM();}, 300);
+    const matchNativeStyles=()=>{const refSel=document.querySelector(".inspector select:not(#wa-parent-sel)"),mySel=document.getElementById("wa-parent-sel");if(refSel&&mySel&&!mySel.dataset.styled){const cs=getComputedStyle(refSel);mySel.style.cssText="width:100%;height:"+cs.height+";background:"+cs.backgroundColor+";color:"+cs.color+";border:"+cs.border+";border-radius:"+cs.borderRadius+";font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+";padding:"+cs.padding+";margin-top:4px;";mySel.dataset.styled="1";}const refBtn=Array.from(document.querySelectorAll(".inspector button")).find(b=>!b.id.startsWith("wa-")&&b.offsetParent);document.querySelectorAll(".wa-green-btn").forEach(btn=>{if(refBtn&&!btn.dataset.styled){const bs=getComputedStyle(refBtn);btn.style.fontFamily=bs.fontFamily;btn.style.fontSize=bs.fontSize;btn.style.borderRadius=bs.borderRadius;btn.style.height=bs.height;btn.dataset.styled="1";}});};setInterval(()=>{hideNativeFP();syncDOM();matchNativeStyles();}, 300);
     }
 
   const boot = setInterval(() => { if (window.Wick && getProject()) { clearInterval(boot); startEngine(); startUI(); } }, 250);
