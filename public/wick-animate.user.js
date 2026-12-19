@@ -25,19 +25,59 @@
   }
 
   function showToast(msg) {
+    if (!document.getElementById("wa-wick-popup-css")) {
+      const stEl = document.createElement("style");
+      stEl.id = "wa-wick-popup-css";
+      stEl.textContent = `
+        @keyframes waWickPopIn {
+          0% { opacity: 0; transform: translate(-50%, 16px) scale(0.94); }
+          100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        @keyframes waWickPopOut {
+          0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+          100% { opacity: 0; transform: translate(-50%, 10px) scale(0.96); }
+        }
+        #wa-toast {
+          position: fixed;
+          bottom: 24px;
+          left: 50%;
+          transform: translate(-50%, 0) scale(1);
+          background: #1e1e1e;
+          color: #ffffff;
+          border: 1px solid #3c3c3c;
+          border-radius: 6px;
+          padding: 10px 18px;
+          font-family: 'Nunito', 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 0.2px;
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+          z-index: 999999;
+          pointer-events: none;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        #wa-toast.wa-pop-in { animation: waWickPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        #wa-toast.wa-pop-out { animation: waWickPopOut 0.2s cubic-bezier(0.4, 0, 1, 1) forwards; }
+      `;
+      document.head.appendChild(stEl);
+    }
     let t = document.getElementById("wa-toast");
     if (!t) {
-      t = document.createElement("div"); t.id = "wa-toast";
-      t.style.cssText = "position:fixed;top:46px;right:12px;z-index:99999;background:#323232;color:#FFFFFF;padding:12px 36px 14px 14px;border-radius:4px;font-family:'Nunito Sans',sans-serif;font-size:18px;font-weight:400;line-height:1.4;box-shadow:0 3px 12px rgba(0,0,0,0.55);transition:opacity 0.2s;width:320px;min-height:68px;box-sizing:border-box;display:flex;align-items:center;";
-      const x = document.createElement("span"); x.textContent = "×";
-      x.style.cssText = "position:absolute;top:8px;right:10px;color:#999999;font-size:18px;line-height:1;cursor:pointer;font-weight:700;";
-      x.onclick = () => { t.style.opacity = "0"; t.style.pointerEvents = "none"; };
-      const txt = document.createElement("div"); txt.id = "wa-toast-txt";
-      t.appendChild(x); t.appendChild(txt); document.body.appendChild(t);
+      t = document.createElement("div");
+      t.id = "wa-toast";
+      document.body.appendChild(t);
     }
-    t.querySelector("#wa-toast-txt").textContent = msg;
-    t.style.opacity = "1"; t.style.pointerEvents = "auto";
-    clearTimeout(t._tid); t._tid = setTimeout(() => { t.style.opacity = "0"; t.style.pointerEvents = "none"; }, 3000);
+    t.innerHTML = '<span style="width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;"></span><span>' + msg + '</span>';
+    t.classList.remove("wa-pop-out");
+    void t.offsetWidth;
+    t.classList.add("wa-pop-in");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => {
+      t.classList.remove("wa-pop-in");
+      t.classList.add("wa-pop-out");
+    }, 2200);
   }
 
   function getClipFrameSVGs(clip) {
