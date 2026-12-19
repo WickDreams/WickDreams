@@ -67,6 +67,28 @@
   }
 
   function startEngine() {
+
+    if (window.Wick && Wick.History && Wick.History.prototype && !Wick.History.prototype.__waProtoHooked) {
+      Wick.History.prototype.__waProtoHooked = true;
+      ["undo", "redo"].forEach(fn => {
+        if (typeof Wick.History.prototype[fn] === "function") {
+          const orig = Wick.History.prototype[fn];
+          Wick.History.prototype[fn] = function () {
+            const p = getProject();
+            if (p) p._waHistoryLock = Date.now() + 250;
+            if (p && p.activeTimeline && p.activeTimeline.layers) {
+              p.activeTimeline.layers.forEach(l => { l._waLastT = null; });
+            }
+            const res = orig.apply(this, arguments);
+            if (p && p.activeTimeline && p.activeTimeline.layers) {
+              p.activeTimeline.layers.forEach(l => { l._waLastT = null; });
+            }
+            return res;
+          };
+        }
+      });
+    }
+
     window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
 
