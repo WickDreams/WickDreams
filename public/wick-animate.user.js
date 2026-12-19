@@ -50,7 +50,7 @@
     return out;
   }
 
-  function startEngine() { setInterval(()=>{const p=getProject();if(st.autoRAM&&p&&!p.playing)cleanRAM(false);},60000);
+  function startEngine() { const syncScaleMode=(isUni)=>{const insp=document.querySelector(".inspector");if(!insp)return;insp.querySelectorAll("select").forEach(sel=>{const opts=Array.from(sel.options).map(o=>o.value.toLowerCase());if(opts.includes("freeform")&&opts.includes("uniform")){const target=Array.from(sel.options).find(o=>o.value.toLowerCase()===(isUni?"uniform":"freeform"));if(target&&sel.value!==target.value){sel.value=target.value;sel.dispatchEvent(new Event("change",{bubbles:true}));}}});};window.addEventListener("keydown",e=>{if(e.key==="Shift"&&!e.repeat)syncScaleMode(true);});window.addEventListener("keyup",e=>{if(e.key==="Shift")syncScaleMode(false);}); setInterval(()=>{const p=getProject();if(st.autoRAM&&p&&!p.playing)cleanRAM(false);},60000);
 
   window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
