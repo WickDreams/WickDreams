@@ -68,6 +68,27 @@
 
   function startEngine() {
 
+    if (window.Wick && Wick.Project && Wick.Project.prototype && !Wick.Project.prototype.__waUndoRedoHooked) {
+      Wick.Project.prototype.__waUndoRedoHooked = true;
+      ["undo", "redo"].forEach(fn => {
+        if (typeof Wick.Project.prototype[fn] === "function") {
+          const orig = Wick.Project.prototype[fn];
+          Wick.Project.prototype[fn] = function () {
+            this._waHistoryLock = Date.now() + 350;
+            if (this.activeTimeline && this.activeTimeline.layers) {
+              this.activeTimeline.layers.forEach(l => { l._waLastT = null; });
+            }
+            const res = orig.apply(this, arguments);
+            if (this.activeTimeline && this.activeTimeline.layers) {
+              this.activeTimeline.layers.forEach(l => { l._waLastT = null; });
+            }
+            return res;
+          };
+        }
+      });
+    }
+
+
     if (window.Wick && Wick.History && Wick.History.prototype && !Wick.History.prototype.__waProtoHooked) {
       Wick.History.prototype.__waProtoHooked = true;
       ["undo", "redo"].forEach(fn => {
@@ -259,7 +280,7 @@
           
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Outside Clip Viewer</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-outside-chk\" " + (st.outsideClip ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"wa-outside-viewer-box\" style=\"margin-top:14px;\"><div style=\"font-size:18px;color:#ccc;margin-bottom:6px;\">Outside Clip Viewer</div><div style=\"font-size:13px;color:#ccc;margin-bottom:4px;\">Style:</div><select id=\"wa-outside-style\" style=\"width:100%;height:28px;background:#fff;color:#222;border:none;border-radius:3px;padding:0 8px;font-size:13px;cursor:pointer;\"><option value=\"none\">none</option><option value=\"standard\">standard</option><option value=\"tint\">tint</option></select></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
         }
