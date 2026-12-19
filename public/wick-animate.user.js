@@ -8,7 +8,7 @@
   window.__waCleanAddon = true;
 
   const st = {
-    hideBorders: localStorage.getItem("wa_hide_borders") === "true",
+    hideBorders: localStorage.getItem("wa_hide_borders") === "true", autoRAM: localStorage.getItem("wa_auto_ram") !== "false",
     filterClips: false,
     layout: "Desktop",
     pickerOpen: false,
@@ -24,63 +24,7 @@
     return null;
   }
 
-  function showToast(msg) {
-    if (!document.getElementById("wa-wick-popup-css")) {
-      const stEl = document.createElement("style");
-      stEl.id = "wa-wick-popup-css";
-      stEl.textContent = `
-        @keyframes waWickPopIn {
-          0% { opacity: 0; transform: translate(-50%, 16px) scale(0.94); }
-          100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-        }
-        @keyframes waWickPopOut {
-          0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-          100% { opacity: 0; transform: translate(-50%, 10px) scale(0.96); }
-        }
-        #wa-toast {
-          position: fixed;
-          bottom: 24px;
-          left: 50%;
-          transform: translate(-50%, 0) scale(1);
-          background: #1e1e1e;
-          color: #ffffff;
-          border: 1px solid #3c3c3c;
-          border-radius: 6px;
-          padding: 10px 18px;
-          font-family: 'Nunito', 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
-          font-size: 13px;
-          font-weight: 700;
-          letter-spacing: 0.2px;
-          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
-          z-index: 999999;
-          pointer-events: none;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-        #wa-toast.wa-pop-in { animation: waWickPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        #wa-toast.wa-pop-out { animation: waWickPopOut 0.2s cubic-bezier(0.4, 0, 1, 1) forwards; }
-      `;
-      document.head.appendChild(stEl);
-    }
-    let t = document.getElementById("wa-toast");
-    if (!t) {
-      t = document.createElement("div");
-      t.id = "wa-toast";
-      document.body.appendChild(t);
-    }
-    t.innerHTML = '<span style="width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;"></span><span>' + msg + '</span>';
-    t.classList.remove("wa-pop-out");
-    void t.offsetWidth;
-    t.classList.add("wa-pop-in");
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => {
-      t.classList.remove("wa-pop-in");
-      t.classList.add("wa-pop-out");
-    }, 2200);
-  }
-
-  function getClipFrameSVGs(clip) {
+  function showToast(msg){let t=document.getElementById("wa-toast");if(!t){t=document.createElement("div");t.id="wa-toast";t.style.cssText="position:fixed;top:44px;right:12px;z-index:99999;background:#323232;color:#FFFFFF;padding:14px 36px 14px 16px;border-radius:4px;font-family:'Nunito Sans',sans-serif;font-size:18px;font-weight:600;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,0.65);transition:opacity 0.2s;width:310px;box-sizing:border-box;";const x=document.createElement("span");x.textContent="×";x.style.cssText="position:absolute;top:8px;right:12px;color:#888;font-size:16px;line-height:1;cursor:pointer;font-weight:700;";x.onclick=()=>{t.style.opacity="0";t.style.pointerEvents="none";};const txt=document.createElement("div");txt.id="wa-toast-txt";t.appendChild(x);t.appendChild(txt);document.body.appendChild(t);}t.querySelector("#wa-toast-txt").textContent=msg;t.style.opacity="1";t.style.pointerEvents="auto";clearTimeout(t._tid);t._tid=setTimeout(()=>{t.style.opacity="0";t.style.pointerEvents="none";},3000);}function cleanRAM(m){let f=0;const p=getProject();if(p&&p.history){if(m){p.history._redoStack=[];if(Array.isArray(p.history._undoStack)&&p.history._undoStack.length>4)p.history._undoStack=p.history._undoStack.slice(-4);p.history._snapshots={};}else if(Array.isArray(p.history._undoStack)&&p.history._undoStack.length>16)p.history._undoStack=p.history._undoStack.slice(-16);}if(window.Wick&&Wick.ObjectCache){const b=Wick.ObjectCache.getAllObjects().length;Wick.ObjectCache.removeTemporaryObjects();if(p)Wick.ObjectCache.removeUnusedObjects(p);f=Math.max(0,b-Wick.ObjectCache.getAllObjects().length);}if(m)showToast("Cleared RAM & Cache ("+f+" unused objects freed)");}function getClipFrameSVGs(clip) {
     if (!clip || !clip.timeline || !clip.timeline.layers) return [];
     const layers = clip.timeline.layers.filter(l => !l.hidden).reverse();
     const marks = [];
@@ -106,7 +50,7 @@
     return out;
   }
 
-  function startEngine() {
+  function startEngine() { setInterval(()=>{const p=getProject();if(st.autoRAM&&p&&!p.playing)cleanRAM(false);},60000);
 
   window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
@@ -304,13 +248,13 @@
         const firstGroup = groups[0], parent = firstGroup.parentElement;
         if (parent && !parent.querySelector(".wa-settings-top")) {
           const topG = document.createElement("div"); topG.className = "editor-settings-group wa-settings-top";
-          topG.innerHTML = "<div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div>"; parent.insertBefore(topG, firstGroup);
+          topG.innerHTML = "<div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div><button type=\"button\" class=\"wa-green-btn\" id=\"wa-clean-now-btn\" style=\"margin-top:10px;\">Clear RAM & Cache Now</button>"; parent.insertBefore(topG, firstGroup); topG.querySelector("#wa-clean-now-btn").onclick=()=>cleanRAM(true);
           
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Auto RAM & Cache Cleaner</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-ram-chk\" " + (st.autoRAM ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
-          botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
+          botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders));}; botG.querySelector("#wa-ram-chk").onchange=(e)=>{st.autoRAM=e.target.checked;localStorage.setItem("wa_auto_ram",String(st.autoRAM)); const p = getProject(); if (p && p.view) p.view.render(); };
         }
       }
 
