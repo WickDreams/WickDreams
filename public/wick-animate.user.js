@@ -67,6 +67,32 @@
   }
 
   function startEngine() {
+
+  if (!window.__waKeySyncBound) {
+    window.__waKeySyncBound = true;
+    const fireMod = (type, mode) => {
+      if (mode === "uniform") {
+        window.dispatchEvent(new KeyboardEvent(type, { key: "Shift", code: "ShiftLeft", shiftKey: type === "keydown", bubbles: true }));
+        document.dispatchEvent(new KeyboardEvent(type, { key: "Shift", code: "ShiftLeft", shiftKey: type === "keydown", bubbles: true }));
+      } else if (mode === "skew") {
+        window.dispatchEvent(new KeyboardEvent(type, { key: "Meta", code: "MetaLeft", metaKey: type === "keydown", ctrlKey: type === "keydown", bubbles: true }));
+        document.dispatchEvent(new KeyboardEvent(type, { key: "Meta", code: "MetaLeft", metaKey: type === "keydown", ctrlKey: type === "keydown", bubbles: true }));
+      }
+    };
+    window.addEventListener("pointerdown", e => {
+      if (e.target && e.target.tagName === "CANVAS" && (st.scaleMode === "uniform" || st.scaleMode === "skew")) {
+        window.__waActiveMod = st.scaleMode;
+        fireMod("keydown", st.scaleMode);
+      }
+    }, true);
+    window.addEventListener("pointerup", () => {
+      if (window.__waActiveMod) {
+        fireMod("keyup", window.__waActiveMod);
+        window.__waActiveMod = null;
+      }
+    }, true);
+  }
+
     window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
 
@@ -133,7 +159,7 @@
           const hU = proj.history && proj.history._undoStack ? proj.history._undoStack.length : -1;
           const hR = proj.history && proj.history._redoStack ? proj.history._redoStack.length : -1;
           if (proj._waLastU !== undefined && (proj._waLastU !== hU || proj._waLastR !== hR)) {
-            proj._waHLock = Date.now() + 180;
+            proj._waHLock = Date.now() + 150;
             tl.layers.forEach(l => { l._waLastT = null; });
             setTimeout(() => {
               try {
@@ -164,87 +190,10 @@
           proj._waLastU = hU;
           proj._waLastR = hR;
 
-          const curMode = sw && sw.currentTransformation ? sw.currentTransformation : null;
-          if (curMode && !proj._waDragState) {
-            const preScales = new Map();
-            if (proj.selection && proj.selection.numObjects > 0) {
-              proj.selection.getSelectedObjects().forEach(o => { if (o) preScales.set(o.uuid, { sx: o.scaleX || 1, sy: o.scaleY || 1 }); });
-            }
-            const prePiv = sw._truePivot ? { x: sw._truePivot.x, y: sw._truePivot.y } : (sw._pivot ? { x: sw._pivot.x, y: sw._pivot.y } : null);
-            proj._waDragState = { mode: curMode, preScales, prePiv };
-          } else if (!curMode && proj._waDragState) {
-            const ds = proj._waDragState;
-            proj._waDragState = null;
-            if (proj.selection && proj.selection.numObjects > 0) {
-              if (ds.mode && ds.mode.includes("pivot") && proj.selection.numObjects === 1) {
-                const o = proj.selection.getSelectedObjects()[0];
-                const postPiv = (sw && (sw._truePivot || sw._pivot)) || ds.prePiv;
-                if (o && postPiv) {
-                  const rel = { dx: postPiv.x - (o.x || 0), dy: postPiv.y - (o.y || 0) };
-                  o._waSavedPivot = rel;
-                  try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {}
-                }
-              }
-              if (st.scaleMode === "uniform" && (ds.mode === "scale-corner" || ds.mode === "scale-edge")) {
-                proj.selection.getSelectedObjects().forEach(o => {
-                  const ps = o && ds.preScales.get(o.uuid);
-                  if (!o || !ps) return;
-                  const rx = ps.sx ? (o.scaleX || 1) / ps.sx : 1;
-                  const ry = ps.sy ? (o.scaleY || 1) / ps.sy : 1;
-                  const r = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
-                  o.scaleX = ps.sx * r;
-                  o.scaleY = ps.sy * r;
-                });
-                if (proj.view) proj.view.render();
-              }
-              if (st.scaleMode === "skew" && ds.mode === "scale-edge") {
-                proj.selection.getSelectedObjects().forEach(o => {
-                  const ps = o && ds.preScales.get(o.uuid);
-                  if (!o || !ps) return;
-                  const dx = (o.scaleX || 1) - ps.sx;
-                  const dy = (o.scaleY || 1) - ps.sy;
-                  const shX = Math.abs(dy) >= Math.abs(dx) ? dy * 1.5 : 0;
-                  const shY = Math.abs(dx) > Math.abs(dy) ? dx * 1.5 : 0;
-                  o.scaleX = ps.sx;
-                  o.scaleY = ps.sy;
-                  const shearTarget = (item) => {
-                    if (!item) return;
-                    if (item.shear) item.shear(shX, shY);
-                    if (item.children) item.children.forEach(shearTarget);
-                  };
-                  shearTarget(o.view && o.view.item);
-                  if (o.timeline && o.timeline.layers) {
-                    o.timeline.layers.forEach(l => l.activeFrame && (l.activeFrame.paths || []).forEach(p => shearTarget(p.view && p.view.item)));
-                  }
-                });
-                if (proj.view) proj.view.render();
-              }
-            }
-          }
-
-          if ((proj._waHLock && Date.now() < proj._waHLock) || curMode) {
+          if (proj._waHLock && Date.now() < proj._waHLock) {
             tl.layers.forEach(l => { l._waLastT = null; });
             requestAnimationFrame(tick);
             return;
-          }
-
-          if (sw && proj.selection && proj.selection.numObjects === 1 && window.paper) {
-            const selObj = proj.selection.getSelectedObjects()[0];
-            if (selObj) {
-              if (!selObj._waSavedPivot) {
-                try { const r = localStorage.getItem("wa_pivot_" + selObj.uuid); if (r) selObj._waSavedPivot = JSON.parse(r); } catch (e) {}
-              }
-              if (selObj._waSavedPivot) {
-                const px = (selObj.x || 0) + selObj._waSavedPivot.dx, py = (selObj.y || 0) + selObj._waSavedPivot.dy;
-                const cur = sw._truePivot || sw._pivot;
-                if (!cur || Math.abs(cur.x - px) > 0.1 || Math.abs(cur.y - py) > 0.1) {
-                  const pt = new paper.Point(px, py);
-                  if (sw._truePivot) sw._truePivot = pt.clone();
-                  if (sw._pivot) sw._pivot = pt.clone();
-                  if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
-                }
-              }
-            }
           }
 
           const syncChildren = (parentLayer) => {
