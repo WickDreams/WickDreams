@@ -279,9 +279,20 @@
                     if (srcIt && srcIt.exportJSON) wObj.json = srcIt.exportJSON({ asString: false });
                     if (wObj.view && wObj.view.render) wObj.view.render();
                   } else {
+                    const clipCenter = (wObj.view && wObj.view.item && wObj.view.item.bounds)
+                      ? wObj.view.item.bounds.center
+                      : { x: 0, y: 0 };
                     wObj.timeline.layers.forEach(ly => {
-                      if (!ly.activeFrame) return;
-                      [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(child => bakeObj(child, true));
+                      const frames = (ly.frames && ly.frames.length) ? ly.frames : (ly.activeFrame ? [ly.activeFrame] : []);
+                      frames.forEach(fr => {
+                        [].concat(fr.paths || [], fr.clips || []).forEach(child => {
+                          if (child && child.path) {
+                            shearSegments(child.path, clipCenter, finalX, finalY);
+                            if (child.path.exportJSON) child.json = child.path.exportJSON({ asString: false });
+                          }
+                          bakeObj(child, true);
+                        });
+                      });
                     });
                     if (wObj.view && wObj.view.render) wObj.view.render();
                   }
