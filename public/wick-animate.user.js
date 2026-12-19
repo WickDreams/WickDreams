@@ -297,14 +297,17 @@
             btn.onmousedown = (e) => e.stopPropagation();
             btn.onclick = (e) => {
               e.stopPropagation();
+              const outerEl = rightPanel.closest(".reflex-element") || rightPanel.parentElement;
+              const savedW = outerEl ? Math.round(outerEl.getBoundingClientRect().width) : 0;
+              if (outerEl && savedW > 100) { outerEl.style.flex = "0 0 " + savedW + "px"; outerEl.style.width = savedW + "px"; }
+              if (rightPanel.parentElement) rightPanel.parentElement.style.position = "relative";
               tabs.querySelectorAll(".wa-desktop-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); st.desktopTab = btn.dataset.tab;
               const els = rightPanel.querySelectorAll(":scope > .reflex-element"), split = rightPanel.querySelector(":scope > .reflex-splitter");
-              const outerWrap = rightPanel.parentElement; if (outerWrap) outerWrap.style.position = "relative";
               if (st.desktopTab === "framepicker") { rightPanel.style.visibility = "hidden"; rightPanel.style.pointerEvents = "none"; pane.style.display = "block"; pane.style.position = "absolute"; pane.style.top = "34px"; pane.style.left = "0"; pane.style.right = "0"; pane.style.bottom = "0"; refreshDesktopFP(); }
-              else { pane.style.display = "none"; rightPanel.style.visibility = "visible"; rightPanel.style.pointerEvents = "auto"; rightPanel.style.display = "flex"; if (split) split.style.display = "none";
+              else {
+                pane.style.display = "none"; rightPanel.style.visibility = "visible"; rightPanel.style.pointerEvents = "auto"; rightPanel.style.display = "flex"; if (split) split.style.display = "none";
                 if (els[0]) { els[0].style.display = st.desktopTab === "properties" ? "block" : "none"; els[0].style.height = "100%"; els[0].style.flex = "1 1 100%"; }
                 if (els[1]) { els[1].style.display = st.desktopTab === "library" ? "block" : "none"; els[1].style.height = "100%"; els[1].style.flex = "1 1 100%"; }
-                window.dispatchEvent(new Event("resize"));
               }
             };
           });
