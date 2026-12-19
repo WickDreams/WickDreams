@@ -68,6 +68,15 @@
 
   function startEngine() {
 
+  window.__waSkewShortcut = false;
+  window.addEventListener("keydown", e => {
+    if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") window.__waSkewShortcut = true;
+  }, true);
+  window.addEventListener("keyup", e => {
+    if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") window.__waSkewShortcut = false;
+  }, true);
+
+
   if (!window.__waKeySyncBound) {
     window.__waKeySyncBound = true;
     const fireMod = (type, mode) => {
@@ -227,6 +236,45 @@
               }
             });
           });
+
+          
+          const swLive = proj.view && proj.view._selectionWidget;
+          if (swLive && !swLive.__waLiveSkewHooked && typeof swLive.updateTransformation === "function") {
+            swLive.__waLiveSkewHooked = true;
+            const origStart = swLive.startTransformation.bind(swLive);
+            swLive.startTransformation = function (item, e) {
+              origStart(item, e);
+              this._waStartPt = e && e.point ? e.point.clone() : null;
+              this._waHandleEdge = item && item.data ? item.data.handleEdge : "";
+              this._waLastShear = { x: 0, y: 0 };
+            };
+            const origUpdate = swLive.updateTransformation.bind(swLive);
+            swLive.updateTransformation = function (item, e) {
+              const isSkewActive = (st.scaleMode === "skew" || window.__waSkewShortcut || (e && e.modifiers && (e.modifiers.command || e.modifiers.control || e.modifiers.alt)));
+              if (this.currentTransformation === "scale-edge" && isSkewActive && e && e.point && this._waStartPt && window.paper) {
+                const edge = (item && item.data && item.data.handleEdge) || this._waHandleEdge || "";
+                const vert = edge === "topCenter" || edge === "bottomCenter";
+                const sign = (edge === "topCenter" || edge === "leftCenter") ? -1 : 1;
+                const d = e.point.subtract(this._waStartPt);
+                const piv = this._truePivot || this.pivot;
+                const h = Math.max(20, this.boundingBox ? this.boundingBox.height : 100);
+                const w = Math.max(20, this.boundingBox ? this.boundingBox.width : 100);
+                const targetX = vert ? (d.x / h) * sign : 0;
+                const targetY = !vert ? (d.y / w) * sign : 0;
+                const stepX = targetX - this._waLastShear.x;
+                const stepY = targetY - this._waLastShear.y;
+                if (Math.abs(stepX) > 1e-4 || Math.abs(stepY) > 1e-4) {
+                  this._waLastShear = { x: targetX, y: targetY };
+                  if (this._ghost && this._ghost.shear) this._ghost.shear(stepX, stepY, piv);
+                  if (this.item && this.item.shear) this.item.shear(stepX, stepY, piv);
+                  const targets = this._itemsInSelection || (proj.selection ? proj.selection.getSelectedObjects().map(o => o && o.view && o.view.item).filter(Boolean) : []);
+                  targets.forEach(it => { if (it && it.shear) it.shear(stepX, stepY, piv); });
+                }
+                return;
+              }
+              return origUpdate(item, e);
+            };
+          }
 
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame;
