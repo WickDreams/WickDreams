@@ -133,26 +133,53 @@
             sw.__waFinishHooked = true;
             const origFinish = sw.finishTransformation.bind(sw);
             sw.finishTransformation = function () {
-              const mode = this.currentTransformation, wasEdge = mode === "scale-edge"; const prePiv = this._truePivot ? { x: this._truePivot.x, y: this._truePivot.y } : (this._pivot ? { x: this._pivot.x, y: this._pivot.y } : null);
-              const delta = this._ghost && this._ghost.data && this._ghost.data.scale
-                ? { x: this._ghost.data.scale.x || 1, y: this._ghost.data.scale.y || 1 }
-                : null;
+              const mode = this.currentTransformation, wasEdge = mode === "scale-edge";
+              const prePiv = this._truePivot ? { x: this._truePivot.x, y: this._truePivot.y } : (this._pivot ? { x: this._pivot.x, y: this._pivot.y } : null);
+              const preScales = new Map();
+              if (proj.selection && proj.selection.numObjects > 0) {
+                proj.selection.getSelectedObjects().forEach(o => { if (o) preScales.set(o.uuid, { sx: o.scaleX || 1, sy: o.scaleY || 1 }); });
+              }
               origFinish.apply(this, arguments);
+              const delta = { x: 1, y: 1 };
+              if (proj.selection && proj.selection.numObjects > 0) {
+                const first = proj.selection.getSelectedObjects()[0];
+                const ps = first && preScales.get(first.uuid);
+                if (first && ps) {
+                  delta.x = ps.sx ? (first.scaleX || 1) / ps.sx : 1;
+                  delta.y = ps.sy ? (first.scaleY || 1) / ps.sy : 1;
+                }
+              }
               if (proj.selection && proj.selection.numObjects > 0) {
                 if (mode && mode.includes("pivot") && proj.selection.numObjects === 1) {
                   const o = proj.selection.getSelectedObjects()[0], postPiv = this._truePivot || this._pivot || prePiv;
                   if (o && postPiv) { const rel = { dx: postPiv.x - (o.x || 0), dy: postPiv.y - (o.y || 0) }; o._waSavedPivot = rel; try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {} }
                 }
-                if (delta && st.scaleMode === "uniform" && (mode === "scale-corner" || wasEdge)) {
-                  proj.selection.getSelectedObjects().forEach(o => { if (o && o.scaleX !== undefined) { const s = Math.max(Math.abs(o.scaleX), Math.abs(o.scaleY)); o.scaleX = (o.scaleX < 0 ? -1 : 1) * s; o.scaleY = (o.scaleY < 0 ? -1 : 1) * s; } });
+                if (st.scaleMode === "uniform" && (mode === "scale-corner" || wasEdge)) {
+                  proj.selection.getSelectedObjects().forEach(o => {
+                    const ps = o && preScales.get(o.uuid);
+                    if (!o || !ps) return;
+                    const rx = ps.sx ? (o.scaleX || 1) / ps.sx : 1;
+                    const ry = ps.sy ? (o.scaleY || 1) / ps.sy : 1;
+                    const r = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
+                    o.scaleX = ps.sx * r;
+                    o.scaleY = ps.sy * r;
+                  });
                   if (proj.view) proj.view.render();
                 }
-                if (delta && st.scaleMode === "skew" && wasEdge) {
-                  const sx = Math.abs(delta.x - 1) > 0.005 ? Math.round((delta.x - 1) * 45) : 0, sy = Math.abs(delta.y - 1) > 0.005 ? Math.round((delta.y - 1) * 45) : 0;
-                  if (sx !== 0 || sy !== 0) {
-                    proj.selection.getSelectedObjects().forEach(o => { if (!o) return; if (sx && o.scaleX && delta.x) o.scaleX /= delta.x; if (sy && o.scaleY && delta.y) o.scaleY /= delta.y; if (o.shear !== undefined) o.shear = (o.shear || 0) + (sx || sy); const v = o.view && o.view.item; if (v && v.skew) v.skew(sx, sy); });
-                    if (proj.view) proj.view.render();
-                  }
+                if (st.scaleMode === "skew" && wasEdge) {
+                  proj.selection.getSelectedObjects().forEach(o => {
+                    const ps = o && preScales.get(o.uuid);
+                    if (!o || !ps) return;
+                    const dx = (o.scaleX || 1) - ps.sx;
+                    const dy = (o.scaleY || 1) - ps.sy;
+                    const shX = Math.abs(dy) >= Math.abs(dx) ? dy * 0.8 : 0;
+                    const shY = Math.abs(dx) > Math.abs(dy) ? dx * 0.8 : 0;
+                    o.scaleX = ps.sx;
+                    o.scaleY = ps.sy;
+                    const v = o.view && o.view.item;
+                    if (v && v.shear) v.shear(shX, shY);
+                  });
+                  if (proj.view) proj.view.render();
                 }
               }
             };
@@ -185,7 +212,7 @@
               });
               syncChildren(cl);
             });
-            if (moved) { if (proj.view) proj.view.render(); if (proj.history && proj.history.pushState && !proj._waPushingHistory && !proj.playing) { proj._waPushingHistory = true; try { proj.history.pushState(); } catch (e) {} proj._waPushingHistory = false; } }
+            if (moved && proj.view) proj.view.render();
           };
           tl.layers.forEach(l => { if (!l.parentLayerUUID) syncChildren(l); });
         }
