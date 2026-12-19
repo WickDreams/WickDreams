@@ -258,20 +258,7 @@
         }
       }
 
-      const assetLib = document.querySelector(".asset-library");
-      if (assetLib && !assetLib.querySelector(".wa-filter-clips-btn")) {
-        const fb = document.createElement("button"); fb.type = "button"; fb.className = "wa-filter-clips-btn";
-        fb.style.cssText = "width:calc(100% - 12px);margin:4px 6px 6px;height:24px;background:#3a3a3a;color:#fff;border:1px solid #555;border-radius:3px;font-size:12px;font-weight:700;cursor:pointer;";
-        fb.textContent = "Filter: Clips Library";
-        fb.onclick = () => {
-          st.filterClips = !st.filterClips;
-          fb.style.background = st.filterClips ? "#4CA64C" : "#3a3a3a";
-          assetLib.querySelectorAll(".asset-item").forEach(el => {
-            el.classList.toggle("wa-clip-hidden", st.filterClips && !(el.textContent || "").includes(".wickobj"));
-          });
-        };
-        assetLib.appendChild(fb);
-      }
+      
 
       const rightPanel = document.querySelector(".right-reflex-container") || (document.querySelector(".inspector") && document.querySelector(".inspector").closest(".reflex-container"));
       if (rightPanel) {
@@ -334,7 +321,7 @@
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer).map(l => "<option value=\"" + l.uuid + "\" " + (curLayer && curLayer.parentLayerUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
-        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:6px;font-weight:700;\">Scale Mode:</div><select class=\"wa-dark-select\" id=\"wa-scale-mode-sel\"><option value=\"freeform\" " + (st.scaleMode === "freeform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option></select>";
+        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:6px;font-weight:700;\">Scale Mode:</div><select class=\"wa-dark-select\" id=\"wa-scale-mode-sel\"><option value=\"freeform\" " + (st.scaleMode === "freeform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option></select>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none");
             if (v) {
@@ -351,7 +338,7 @@
           } }; const sm = box.querySelector("#wa-scale-mode-sel"); if (sm) sm.onchange = (e) => { window._waSetScaleMode(e.target.value); };
         box.querySelector("#wa-save-clip-btn").onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
-            Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Clip Library!'); });
+            Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Library!'); });
           }
         };
         const listEl = box.querySelector("#wa-fp-list"), fpBtn = box.querySelector("#wa-toggle-fp-btn");
