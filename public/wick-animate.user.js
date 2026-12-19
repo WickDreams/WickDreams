@@ -243,9 +243,9 @@
     };
 
     const syncDOM = () => {
-      const proj = getProject(), groups = document.querySelectorAll(".editor-settings-group");
-      if (groups.length > 0) {
-        const firstGroup = groups[0], parent = firstGroup.parentElement;
+      const proj = getProject(), onionEl = Array.from(document.querySelectorAll("div, span, h1, h2, h3, h4, label, p")).find(el => el.children.length === 0 && (el.textContent || "").trim() === "Onion Skinning");
+      const firstGroup = document.querySelector(".editor-settings-group") || (onionEl && onionEl.parentElement), parent = firstGroup && firstGroup.parentElement;
+      if (firstGroup && parent) {
         if (parent && !parent.querySelector(".wa-settings-top")) {
           const topG = document.createElement("div"); topG.className = "editor-settings-group wa-settings-top";
           topG.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-clean-now-btn\" style=\"margin-bottom:10px;\">Clear RAM & Cache Now</button><div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#aaa;font-size:13px;\">Desktop Layout Active</div>"; parent.insertBefore(topG, firstGroup); topG.querySelector("#wa-clean-now-btn").onclick=()=>cleanRAM(true);
