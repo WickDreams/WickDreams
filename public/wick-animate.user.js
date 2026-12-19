@@ -86,13 +86,9 @@
   };
 
   
-  window._waToggleUniform = function(checked) {
-    st.uniform = !!checked;
-    localStorage.setItem("wa_uniform", st.uniform ? "true" : "false");
-  };
-  window._waToggleSkew = function(checked) {
-    st.skew = !!checked;
-    localStorage.setItem("wa_skew", st.skew ? "true" : "false");
+  window._waSetScaleMode = function(val) {
+    st.scaleMode = val || "freeform";
+    localStorage.setItem("wa_scale_mode", st.scaleMode);
   };
 
   function startEngine() {
