@@ -156,15 +156,41 @@
             }));
           }
 
-          // Skew Engine: works in vanilla Wick 1.19.3 AND Candlestick by transforming live pProj Paper.js paths + updating wObj.json
+          // Skew Engine: measures Paper.js bounding box (works for BOTH Paths & Clips in vanilla Wick 1.19.3!)
           if (!window.__waPointerSkewBound) {
             window.__waPointerSkewBound = true;
-            window.addEventListener("pointerdown", () => {
+            const findPaperItem = (p, uuid) => {
+              const pp = p && p.view && p.view.paper && p.view.paper.project;
+              if (!pp || !pp.layers) return null;
+              let found = null;
+              const walk = (it) => {
+                if (!it || found) return;
+                if (it.data && (it.data.wickUUID === uuid || it.data.uuid === uuid)) { found = it; return; }
+                if (it.children) it.children.forEach(walk);
+              };
+              pp.layers.forEach(walk);
+              return found;
+            };
+
+            window.addEventListener("pointerdown", e => {
+              if (!e.target || e.target.tagName !== "CANVAS") return;
               const p = getProject();
               if (!p || !p.selection || p.selection.numObjects === 0) return;
               const snap = new Map();
               p.selection.getSelectedObjects().forEach(o => {
-                if (o) snap.set(o.uuid, { sx: o.scaleX || 1, sy: o.scaleY || 1, x: o.x || 0, y: o.y || 0 });
+                if (!o) return;
+                const pIt = (o.view && o.view.item) || findPaperItem(p, o.uuid);
+                const b = pIt && pIt.bounds;
+                snap.set(o.uuid, {
+                  sx: o.scaleX || 1,
+                  sy: o.scaleY || 1,
+                  x: o.x || 0,
+                  y: o.y || 0,
+                  w: b ? b.width : 0,
+                  h: b ? b.height : 0,
+                  cx: b ? b.center.x : 0,
+                  cy: b ? b.center.y : 0
+                });
               });
               p._waPtrSnap = snap;
             }, true);
@@ -176,41 +202,40 @@
               p._waPtrSnap = null;
               if (st.scaleMode !== "skew" && !window.__waSkewShortcut) return;
 
-              const pp = p.view && p.view.paper && p.view.paper.project;
-              const findPaperItem = (uuid) => {
-                if (!pp || !pp.layers) return null;
-                let found = null;
-                const walk = (it) => {
-                  if (!it || found) return;
-                  if (it.data && (it.data.wickUUID === uuid || it.data.uuid === uuid)) { found = it; return; }
-                  if (it.children) it.children.forEach(walk);
-                };
-                pp.layers.forEach(walk);
-                return found;
-              };
-
               let skewed = false;
               p.selection.getSelectedObjects().forEach(o => {
                 const s0 = o && snap.get(o.uuid);
-                if (!o || !s0) return;
-                const dX = (o.scaleX || 1) - s0.sx;
-                const dY = (o.scaleY || 1) - s0.sy;
-                const changedX = Math.abs(dX) > 0.005;
-                const changedY = Math.abs(dY) > 0.005;
-                if (changedX === changedY) return;
+                if (!o || !s0 || !s0.w || !s0.h) return;
+                const pIt = (o.view && o.view.item) || findPaperItem(p, o.uuid);
+                const b1 = pIt && pIt.bounds;
+                if (!pIt || !b1 || !b1.width || !b1.height) return;
 
-                const shX = changedY ? dY * 1.25 : 0;
-                const shY = changedX ? dX * 1.25 : 0;
+                const ratioW = b1.width / s0.w;
+                const ratioH = b1.height / s0.h;
+                const changedW = Math.abs(ratioW - 1) > 0.015;
+                const changedH = Math.abs(ratioH - 1) > 0.015;
+                // Only trigger on single-axis edge drag
+                if (changedW === changedH) return;
+
+                const shX = changedH ? (ratioH - 1) * 1.15 : 0;
+                const shY = changedW ? (ratioW - 1) * 1.15 : 0;
+
+                // Restore original un-stretched scale & bounds
                 o.scaleX = s0.sx;
                 o.scaleY = s0.sy;
                 o.x = s0.x;
                 o.y = s0.y;
+                if (pIt.scale && pIt.position) {
+                  pIt.scale(1 / ratioW, 1 / ratioH, b1.center);
+                  pIt.position.x = s0.cx;
+                  pIt.position.y = s0.cy;
+                }
 
-                const shearPaperItem = (pIt, centerPt) => {
-                  if (!pIt) return;
-                  if (pIt.segments && pIt.segments.length > 0) {
-                    const c = centerPt || pIt.position;
-                    pIt.segments.forEach(seg => {
+                const shearPaperItem = (it, centerPt) => {
+                  if (!it) return;
+                  if (it.segments && it.segments.length > 0) {
+                    const c = centerPt || it.position;
+                    it.segments.forEach(seg => {
                       const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
                       seg.point.x = c.x + dx + shX * dy;
                       seg.point.y = c.y + dy + shY * dx;
@@ -226,19 +251,17 @@
                       }
                     });
                   }
-                  if (pIt.children) pIt.children.forEach(ch => shearPaperItem(ch, centerPt || pIt.position));
+                  if (it.children) it.children.forEach(ch => shearPaperItem(ch, centerPt || it.position));
                 };
 
                 const bakeWickObj = (wObj) => {
                   if (!wObj) return;
-                  const pIt = (wObj.view && wObj.view.item) || findPaperItem(wObj.uuid);
-                  if (pIt) {
-                    shearPaperItem(pIt, pIt.position);
-                    if (pIt.exportJSON) {
-                      wObj.json = pIt.exportJSON({ asString: false });
-                    }
-                    if (wObj.path && wObj.path.importJSON && pIt.exportJSON) {
-                      wObj.path.importJSON(pIt.exportJSON({ asString: false }));
+                  const item = (wObj.view && wObj.view.item) || findPaperItem(p, wObj.uuid);
+                  if (item) {
+                    shearPaperItem(item, item.position);
+                    if (item.exportJSON) wObj.json = item.exportJSON({ asString: false });
+                    if (wObj.path && wObj.path.importJSON && item.exportJSON) {
+                      wObj.path.importJSON(item.exportJSON({ asString: false }));
                     }
                   }
                   if (wObj.timeline && wObj.timeline.layers) {
@@ -256,6 +279,8 @@
               if (skewed && p.view) p.view.render();
             }, true);
           }
+
+          
 
           let needRender = false;
           const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
