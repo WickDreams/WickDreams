@@ -66,6 +66,25 @@
     return out;
   }
 
+  
+  window._waSetOutsideStyle = function(val) {
+    st.outsideClipStyle = val;
+    localStorage.setItem("wa_outside_clip_style", val);
+    const p = getProject(); if (p && p.view) p.view.render();
+  };
+  window._waSetOutsideOpacity = function(val) {
+    const num = Math.max(0, Math.min(1, parseFloat(val) || 0));
+    st.outsideClipOpacity = num;
+    localStorage.setItem("wa_outside_clip_opacity", String(num));
+    document.querySelectorAll("#wa-outside-op-range, #wa-outside-op-num").forEach(el => { el.value = num; });
+    const p = getProject(); if (p && p.view) p.view.render();
+  };
+  window._waSetOutsideBorders = function(checked) {
+    st.outsideShowBorders = !!checked;
+    localStorage.setItem("wa_outside_borders", st.outsideShowBorders ? "true" : "false");
+    const p = getProject(); if (p && p.view) p.view.render();
+  };
+
   function startEngine() {
 
     if (window.Wick && Wick.Project && Wick.Project.prototype && !Wick.Project.prototype.__waUndoRedoHooked) {
@@ -280,7 +299,7 @@
           
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"wa-outside-viewer-box\" style=\"margin-top:14px;\"><div style=\"font-size:18px;color:#ccc;margin-bottom:6px;\">Outside Clip Viewer</div><div style=\"font-size:13px;color:#ccc;margin-bottom:4px;\">Style:</div><select id=\"wa-outside-style\" style=\"width:100%;height:28px;background:#fff;color:#222;border:none;border-radius:3px;padding:0 8px;font-size:13px;cursor:pointer;\"><option value=\"none\">none</option><option value=\"standard\">standard</option><option value=\"tint\">tint</option></select></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"wa-outside-viewer-box\" style=\"margin-top:14px;\"><div style=\"font-size:18px;color:#ccc;margin-bottom:6px;\">Outside Clip Viewer</div><div style=\"font-size:13px;color:#ccc;margin-bottom:4px;\">Style:</div><select id=\"wa-outside-style\" onchange=\"window._waSetOutsideStyle(this.value)\" style=\"width:100%;height:28px;background:#fff;color:#222;border:none;border-radius:3px;padding:0 8px;font-size:13px;cursor:pointer;\"><option value=\"none\" " + (st.outsideClipStyle === "none" ? "selected" : "") + ">none</option><option value=\"standard\" " + (st.outsideClipStyle === "standard" ? "selected" : "") + ">standard</option><option value=\"tint\" " + (st.outsideClipStyle === "tint" ? "selected" : "") + ">tint</option></select><div style=\"font-size:13px;color:#ccc;margin-top:10px;margin-bottom:4px;\">Object Opacity:</div><div style=\"display:flex;align-items:center;gap:8px;\"><input id=\"wa-outside-op-range\" type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" value=\"" + st.outsideClipOpacity + "\" oninput=\"window._waSetOutsideOpacity(this.value)\" style=\"flex:1;accent-color:#1e90ff;cursor:pointer;\"/><input id=\"wa-outside-op-num\" type=\"number\" min=\"0\" max=\"1\" step=\"0.05\" value=\"" + st.outsideClipOpacity + "\" onchange=\"window._waSetOutsideOpacity(this.value)\" style=\"width:48px;height:24px;background:#fff;color:#222;border:none;border-radius:3px;padding:0 4px;font-size:12px;text-align:center;\"/></div><label style=\"display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#ccc;cursor:pointer;\">Show Main Borders <input id=\"wa-outside-borders\" type=\"checkbox\" onchange=\"window._waSetOutsideBorders(this.checked)\" " + (st.outsideShowBorders ? "checked" : "") + " style=\"width:16px;height:16px;accent-color:#1e90ff;cursor:pointer;\"/></label></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
         }
