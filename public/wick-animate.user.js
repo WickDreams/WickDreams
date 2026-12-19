@@ -156,7 +156,7 @@
             }));
           }
 
-          // Skew Engine: measures Paper.js bounding box (works for BOTH Paths & Clips in vanilla Wick 1.19.3!)
+          // Skew Engine: uses canvas mousedown -> mouseup (after Wick commits) + drag delta so Skew ALWAYS fires!
           if (!window.__waPointerSkewBound) {
             window.__waPointerSkewBound = true;
             const findPaperItem = (p, uuid) => {
@@ -172,7 +172,7 @@
               return found;
             };
 
-            window.addEventListener("pointerdown", e => {
+            window.addEventListener("mousedown", e => {
               if (!e.target || e.target.tagName !== "CANVAS") return;
               const p = getProject();
               if (!p || !p.selection || p.selection.numObjects === 0) return;
@@ -186,99 +186,108 @@
                   sy: o.scaleY || 1,
                   x: o.x || 0,
                   y: o.y || 0,
-                  w: b ? b.width : 0,
-                  h: b ? b.height : 0,
+                  w: b ? b.width : 100,
+                  h: b ? b.height : 100,
                   cx: b ? b.center.x : 0,
                   cy: b ? b.center.y : 0
                 });
               });
-              p._waPtrSnap = snap;
+              p._waPtrSnap = { snap, mx: e.clientX, my: e.clientY };
             }, true);
 
-            window.addEventListener("pointerup", () => {
+            window.addEventListener("mouseup", e => {
               const p = getProject();
               if (!p || !p._waPtrSnap || !p.selection || p.selection.numObjects === 0) return;
-              const snap = p._waPtrSnap;
+              const { snap, mx, my } = p._waPtrSnap;
               p._waPtrSnap = null;
               if (st.scaleMode !== "skew" && !window.__waSkewShortcut) return;
 
-              let skewed = false;
-              p.selection.getSelectedObjects().forEach(o => {
-                const s0 = o && snap.get(o.uuid);
-                if (!o || !s0 || !s0.w || !s0.h) return;
-                const pIt = (o.view && o.view.item) || findPaperItem(p, o.uuid);
-                const b1 = pIt && pIt.bounds;
-                if (!pIt || !b1 || !b1.width || !b1.height) return;
+              const dragDX = e.clientX - mx;
+              const dragDY = e.clientY - my;
+              if (Math.hypot(dragDX, dragDY) < 4) return;
 
-                const ratioW = b1.width / s0.w;
-                const ratioH = b1.height / s0.h;
-                const changedW = Math.abs(ratioW - 1) > 0.015;
-                const changedH = Math.abs(ratioH - 1) > 0.015;
-                // Only trigger on single-axis edge drag
-                if (changedW === changedH) return;
+              setTimeout(() => {
+                let skewed = false;
+                p.selection.getSelectedObjects().forEach(o => {
+                  const s0 = o && snap.get(o.uuid);
+                  if (!o || !s0) return;
+                  const pIt = (o.view && o.view.item) || findPaperItem(p, o.uuid);
+                  const b1 = pIt && pIt.bounds;
+                  if (!pIt || !b1) return;
 
-                const shX = changedH ? (ratioH - 1) * 1.15 : 0;
-                const shY = changedW ? (ratioW - 1) * 1.15 : 0;
+                  // Check if object was moved (translated) rather than edge-dragged
+                  const movedX = Math.abs((o.x || 0) - s0.x) > 3 && Math.abs(b1.width - s0.w) < 2 && Math.abs(b1.height - s0.h) < 2;
+                  const movedY = Math.abs((o.y || 0) - s0.y) > 3 && Math.abs(b1.width - s0.w) < 2 && Math.abs(b1.height - s0.h) < 2;
+                  if (movedX || movedY) return;
 
-                // Restore original un-stretched scale & bounds
-                o.scaleX = s0.sx;
-                o.scaleY = s0.sy;
-                o.x = s0.x;
-                o.y = s0.y;
-                if (pIt.scale && pIt.position) {
-                  pIt.scale(1 / ratioW, 1 / ratioH, b1.center);
-                  pIt.position.x = s0.cx;
-                  pIt.position.y = s0.cy;
-                }
+                  const ratioW = s0.w ? b1.width / s0.w : 1;
+                  const ratioH = s0.h ? b1.height / s0.h : 1;
+                  const horizSkew = Math.abs(dragDX) >= Math.abs(dragDY);
+                  const shX = horizSkew ? (dragDX / Math.max(40, s0.h)) : 0;
+                  const shY = !horizSkew ? (dragDY / Math.max(40, s0.w)) : 0;
 
-                const shearPaperItem = (it, centerPt) => {
-                  if (!it) return;
-                  if (it.segments && it.segments.length > 0) {
-                    const c = centerPt || it.position;
-                    it.segments.forEach(seg => {
-                      const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
-                      seg.point.x = c.x + dx + shX * dy;
-                      seg.point.y = c.y + dy + shY * dx;
-                      if (seg.handleIn) {
-                        const hx = seg.handleIn.x, hy = seg.handleIn.y;
-                        seg.handleIn.x = hx + shX * hy;
-                        seg.handleIn.y = hy + shY * hx;
-                      }
-                      if (seg.handleOut) {
-                        const hx = seg.handleOut.x, hy = seg.handleOut.y;
-                        seg.handleOut.x = hx + shX * hy;
-                        seg.handleOut.y = hy + shY * hx;
-                      }
-                    });
+                  // Revert any accidental edge stretch back to original size/position
+                  o.scaleX = s0.sx;
+                  o.scaleY = s0.sy;
+                  o.x = s0.x;
+                  o.y = s0.y;
+                  if (pIt.scale && ratioW && ratioH) {
+                    pIt.scale(1 / ratioW, 1 / ratioH, b1.center);
+                    pIt.position.x = s0.cx;
+                    pIt.position.y = s0.cy;
                   }
-                  if (it.children) it.children.forEach(ch => shearPaperItem(ch, centerPt || it.position));
-                };
 
-                const bakeWickObj = (wObj) => {
-                  if (!wObj) return;
-                  const item = (wObj.view && wObj.view.item) || findPaperItem(p, wObj.uuid);
-                  if (item) {
-                    shearPaperItem(item, item.position);
-                    if (item.exportJSON) wObj.json = item.exportJSON({ asString: false });
-                    if (wObj.path && wObj.path.importJSON && item.exportJSON) {
-                      wObj.path.importJSON(item.exportJSON({ asString: false }));
+                  const shearPaperItem = (it, centerPt) => {
+                    if (!it) return;
+                    if (it.segments && it.segments.length > 0) {
+                      const c = centerPt || it.position;
+                      it.segments.forEach(seg => {
+                        const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
+                        seg.point.x = c.x + dx + shX * dy;
+                        seg.point.y = c.y + dy + shY * dx;
+                        if (seg.handleIn) {
+                          const hx = seg.handleIn.x, hy = seg.handleIn.y;
+                          seg.handleIn.x = hx + shX * hy;
+                          seg.handleIn.y = hy + shY * hx;
+                        }
+                        if (seg.handleOut) {
+                          const hx = seg.handleOut.x, hy = seg.handleOut.y;
+                          seg.handleOut.x = hx + shX * hy;
+                          seg.handleOut.y = hy + shY * hx;
+                        }
+                      });
                     }
-                  }
-                  if (wObj.timeline && wObj.timeline.layers) {
-                    wObj.timeline.layers.forEach(ly => {
-                      if (!ly.activeFrame) return;
-                      [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(bakeWickObj);
-                    });
-                  }
-                };
+                    if (it.children) it.children.forEach(ch => shearPaperItem(ch, centerPt || it.position));
+                  };
 
-                bakeWickObj(o);
-                skewed = true;
-              });
+                  const bakeWickObj = (wObj) => {
+                    if (!wObj) return;
+                    const item = (wObj.view && wObj.view.item) || findPaperItem(p, wObj.uuid);
+                    if (item) {
+                      shearPaperItem(item, item.position);
+                      if (item.exportJSON) wObj.json = item.exportJSON({ asString: false });
+                      if (wObj.path && wObj.path.importJSON && item.exportJSON) {
+                        wObj.path.importJSON(item.exportJSON({ asString: false }));
+                      }
+                    }
+                    if (wObj.timeline && wObj.timeline.layers) {
+                      wObj.timeline.layers.forEach(ly => {
+                        if (!ly.activeFrame) return;
+                        [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(bakeWickObj);
+                      });
+                    }
+                  };
 
-              if (skewed && p.view) p.view.render();
+                  bakeWickObj(o);
+                  skewed = true;
+                });
+
+                if (skewed && p.view) p.view.render();
+              }, 15);
             }, true);
           }
+
+          
 
           
 
