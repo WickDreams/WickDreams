@@ -129,63 +129,123 @@
           }
 
           const sw = proj.view && proj.view._selectionWidget;
-          if (sw && !sw.__waFinishHooked && sw.finishTransformation) {
-            sw.__waFinishHooked = true;
-            const origFinish = sw.finishTransformation.bind(sw);
-            sw.finishTransformation = function () {
-              const mode = this.currentTransformation, wasEdge = mode === "scale-edge";
-              const prePiv = this._truePivot ? { x: this._truePivot.x, y: this._truePivot.y } : (this._pivot ? { x: this._pivot.x, y: this._pivot.y } : null);
-              const preScales = new Map();
-              if (proj.selection && proj.selection.numObjects > 0) {
-                proj.selection.getSelectedObjects().forEach(o => { if (o) preScales.set(o.uuid, { sx: o.scaleX || 1, sy: o.scaleY || 1 }); });
-              }
-              origFinish.apply(this, arguments);
-              const delta = { x: 1, y: 1 };
-              if (proj.selection && proj.selection.numObjects > 0) {
-                const first = proj.selection.getSelectedObjects()[0];
-                const ps = first && preScales.get(first.uuid);
-                if (first && ps) {
-                  delta.x = ps.sx ? (first.scaleX || 1) / ps.sx : 1;
-                  delta.y = ps.sy ? (first.scaleY || 1) / ps.sy : 1;
-                }
-              }
-              if (proj.selection && proj.selection.numObjects > 0) {
-                if (mode && mode.includes("pivot") && proj.selection.numObjects === 1) {
-                  const o = proj.selection.getSelectedObjects()[0], postPiv = this._truePivot || this._pivot || prePiv;
-                  if (o && postPiv) { const rel = { dx: postPiv.x - (o.x || 0), dy: postPiv.y - (o.y || 0) }; o._waSavedPivot = rel; try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {} }
-                }
-                if (st.scaleMode === "uniform" && (mode === "scale-corner" || wasEdge)) {
-                  proj.selection.getSelectedObjects().forEach(o => {
-                    const ps = o && preScales.get(o.uuid);
-                    if (!o || !ps) return;
-                    const rx = ps.sx ? (o.scaleX || 1) / ps.sx : 1;
-                    const ry = ps.sy ? (o.scaleY || 1) / ps.sy : 1;
-                    const r = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
-                    o.scaleX = ps.sx * r;
-                    o.scaleY = ps.sy * r;
+
+          const hU = proj.history && proj.history._undoStack ? proj.history._undoStack.length : -1;
+          const hR = proj.history && proj.history._redoStack ? proj.history._redoStack.length : -1;
+          if (proj._waLastU !== undefined && (proj._waLastU !== hU || proj._waLastR !== hR)) {
+            proj._waHLock = Date.now() + 180;
+            tl.layers.forEach(l => { l._waLastT = null; });
+            setTimeout(() => {
+              try {
+                tl.layers.forEach(cl => {
+                  if (!cl.parentLayerUUID || !cl.activeFrame || !cl._waRelOffset) return;
+                  const pl = tl.layers.find(x => x.uuid === cl.parentLayerUUID);
+                  const pf = pl && pl.activeFrame;
+                  const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
+                  if (!po) return;
+                  const r = cl._waRelOffset;
+                  const rad = ((po.rotation || 0) - r.pr) * Math.PI / 180;
+                  const cos = Math.cos(rad), sin = Math.sin(rad);
+                  const dsx = r.psx ? (po.scaleX || 1) / r.psx : 1;
+                  const dsy = r.psy ? (po.scaleY || 1) / r.psy : 1;
+                  [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => {
+                    const rx = r.dx * dsx, ry = r.dy * dsy;
+                    ci.x = (po.x || 0) + (rx * cos - ry * sin);
+                    ci.y = (po.y || 0) + (rx * sin + ry * cos);
+                    if (ci.rotation !== undefined) ci.rotation = r.cr + ((po.rotation || 0) - r.pr);
+                    if (ci.scaleX !== undefined) ci.scaleX = r.csx * dsx;
+                    if (ci.scaleY !== undefined) ci.scaleY = r.csy * dsy;
                   });
-                  if (proj.view) proj.view.render();
-                }
-                if (st.scaleMode === "skew" && wasEdge) {
-                  proj.selection.getSelectedObjects().forEach(o => {
-                    const ps = o && preScales.get(o.uuid);
-                    if (!o || !ps) return;
-                    const dx = (o.scaleX || 1) - ps.sx;
-                    const dy = (o.scaleY || 1) - ps.sy;
-                    const shX = Math.abs(dy) >= Math.abs(dx) ? dy * 0.8 : 0;
-                    const shY = Math.abs(dx) > Math.abs(dy) ? dx * 0.8 : 0;
-                    o.scaleX = ps.sx;
-                    o.scaleY = ps.sy;
-                    const v = o.view && o.view.item;
-                    if (v && v.shear) v.shear(shX, shY);
-                  });
-                  if (proj.view) proj.view.render();
+                });
+                if (proj.view) proj.view.render();
+              } catch (e) {}
+            }, 60);
+          }
+          proj._waLastU = hU;
+          proj._waLastR = hR;
+
+          const curMode = sw && sw.currentTransformation ? sw.currentTransformation : null;
+          if (curMode && !proj._waDragState) {
+            const preScales = new Map();
+            if (proj.selection && proj.selection.numObjects > 0) {
+              proj.selection.getSelectedObjects().forEach(o => { if (o) preScales.set(o.uuid, { sx: o.scaleX || 1, sy: o.scaleY || 1 }); });
+            }
+            const prePiv = sw._truePivot ? { x: sw._truePivot.x, y: sw._truePivot.y } : (sw._pivot ? { x: sw._pivot.x, y: sw._pivot.y } : null);
+            proj._waDragState = { mode: curMode, preScales, prePiv };
+          } else if (!curMode && proj._waDragState) {
+            const ds = proj._waDragState;
+            proj._waDragState = null;
+            if (proj.selection && proj.selection.numObjects > 0) {
+              if (ds.mode && ds.mode.includes("pivot") && proj.selection.numObjects === 1) {
+                const o = proj.selection.getSelectedObjects()[0];
+                const postPiv = (sw && (sw._truePivot || sw._pivot)) || ds.prePiv;
+                if (o && postPiv) {
+                  const rel = { dx: postPiv.x - (o.x || 0), dy: postPiv.y - (o.y || 0) };
+                  o._waSavedPivot = rel;
+                  try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {}
                 }
               }
-            };
+              if (st.scaleMode === "uniform" && (ds.mode === "scale-corner" || ds.mode === "scale-edge")) {
+                proj.selection.getSelectedObjects().forEach(o => {
+                  const ps = o && ds.preScales.get(o.uuid);
+                  if (!o || !ps) return;
+                  const rx = ps.sx ? (o.scaleX || 1) / ps.sx : 1;
+                  const ry = ps.sy ? (o.scaleY || 1) / ps.sy : 1;
+                  const r = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
+                  o.scaleX = ps.sx * r;
+                  o.scaleY = ps.sy * r;
+                });
+                if (proj.view) proj.view.render();
+              }
+              if (st.scaleMode === "skew" && ds.mode === "scale-edge") {
+                proj.selection.getSelectedObjects().forEach(o => {
+                  const ps = o && ds.preScales.get(o.uuid);
+                  if (!o || !ps) return;
+                  const dx = (o.scaleX || 1) - ps.sx;
+                  const dy = (o.scaleY || 1) - ps.sy;
+                  const shX = Math.abs(dy) >= Math.abs(dx) ? dy * 1.5 : 0;
+                  const shY = Math.abs(dx) > Math.abs(dy) ? dx * 1.5 : 0;
+                  o.scaleX = ps.sx;
+                  o.scaleY = ps.sy;
+                  const shearTarget = (item) => {
+                    if (!item) return;
+                    if (item.shear) item.shear(shX, shY);
+                    if (item.children) item.children.forEach(shearTarget);
+                  };
+                  shearTarget(o.view && o.view.item);
+                  if (o.timeline && o.timeline.layers) {
+                    o.timeline.layers.forEach(l => l.activeFrame && (l.activeFrame.paths || []).forEach(p => shearTarget(p.view && p.view.item)));
+                  }
+                });
+                if (proj.view) proj.view.render();
+              }
+            }
           }
 
-          if (sw && sw.currentTransformation) { requestAnimationFrame(tick); return; }
+          if ((proj._waHLock && Date.now() < proj._waHLock) || curMode) {
+            tl.layers.forEach(l => { l._waLastT = null; });
+            requestAnimationFrame(tick);
+            return;
+          }
+
+          if (sw && proj.selection && proj.selection.numObjects === 1 && window.paper) {
+            const selObj = proj.selection.getSelectedObjects()[0];
+            if (selObj) {
+              if (!selObj._waSavedPivot) {
+                try { const r = localStorage.getItem("wa_pivot_" + selObj.uuid); if (r) selObj._waSavedPivot = JSON.parse(r); } catch (e) {}
+              }
+              if (selObj._waSavedPivot) {
+                const px = (selObj.x || 0) + selObj._waSavedPivot.dx, py = (selObj.y || 0) + selObj._waSavedPivot.dy;
+                const cur = sw._truePivot || sw._pivot;
+                if (!cur || Math.abs(cur.x - px) > 0.1 || Math.abs(cur.y - py) > 0.1) {
+                  const pt = new paper.Point(px, py);
+                  if (sw._truePivot) sw._truePivot = pt.clone();
+                  if (sw._pivot) sw._pivot = pt.clone();
+                  if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
+                }
+              }
+            }
+          }
 
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame;
@@ -208,15 +268,14 @@
                 if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + dr;
                 if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * dsx;
                 if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * dsy;
+                cl._waRelOffset = { dx: ci.x - curr.x, dy: ci.y - curr.y, pr: curr.r, psx: curr.sx, psy: curr.sy, cr: ci.rotation || 0, csx: ci.scaleX || 1, csy: ci.scaleY || 1 };
                 moved = true;
               });
               syncChildren(cl);
             });
             if (moved) {
               if (proj.view) proj.view.render();
-              if (proj.history && Array.isArray(proj.history._undoStack) && proj.history._undoStack.length > 0 && !proj.playing && proj.export) {
-                try { proj.history._undoStack[proj.history._undoStack.length - 1] = proj.export(); } catch (e) {}
-              }
+              
             }
           };
           tl.layers.forEach(l => { if (!l.parentLayerUUID) syncChildren(l); });
