@@ -156,13 +156,7 @@
             }));
           }
 
-          // Find SelectionWidget across Wick 1.19.3 & Candlestick
-          const cursorTool = proj.tools && (proj.tools.cursor || proj.tools._cursor);
-          const sw = (proj.view && (proj.view._selectionWidget || proj.view.selectionWidget)) ||
-                     (cursorTool && (cursorTool._selectionWidget || cursorTool._selection || cursorTool.selectionWidget)) ||
-                     (proj.view && Object.values(proj.view).find(v => v && typeof v.updateTransformation === "function"));
-
-          // Skew Engine: works in vanilla Wick 1.19.3 AND Candlestick by transforming live pProj Paper.js paths + updating wickObj.pathData
+          // Skew Engine: works in vanilla Wick 1.19.3 AND Candlestick by transforming live pProj Paper.js paths + updating wObj.json
           if (!window.__waPointerSkewBound) {
             window.__waPointerSkewBound = true;
             window.addEventListener("pointerdown", () => {
@@ -240,11 +234,11 @@
                   const pIt = (wObj.view && wObj.view.item) || findPaperItem(wObj.uuid);
                   if (pIt) {
                     shearPaperItem(pIt, pIt.position);
-                    if (typeof pIt.pathData === "string" && typeof wObj.pathData === "string") {
-                      wObj.pathData = pIt.pathData;
+                    if (pIt.exportJSON) {
+                      wObj.json = pIt.exportJSON({ asString: false });
                     }
-                    if (wObj.json && Array.isArray(wObj.json) && wObj.json[1] && typeof pIt.pathData === "string") {
-                      wObj.json[1].pathData = pIt.pathData;
+                    if (wObj.path && wObj.path.importJSON && pIt.exportJSON) {
+                      wObj.path.importJSON(pIt.exportJSON({ asString: false }));
                     }
                   }
                   if (wObj.timeline && wObj.timeline.layers) {
@@ -262,10 +256,6 @@
               if (skewed && p.view) p.view.render();
             }, true);
           }
-
-          
-
-
 
           let needRender = false;
           const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
