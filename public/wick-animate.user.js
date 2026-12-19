@@ -200,45 +200,56 @@
               if (!skStart || !e || !e.point || !proj.selection || proj.selection.numObjects === 0) return;
               const d = e.point.subtract(skStart);
               const horiz = Math.abs(d.x) >= Math.abs(d.y);
-              const shX = horiz ? (d.x / skBounds.h) : 0;
-              const shY = !horiz ? (d.y / skBounds.w) : 0;
+              // Flip sign so dragging top/right edge follows mouse direction naturally in screen Y-down coords
+              const shX = horiz ? -(d.x / skBounds.h) : 0;
+              const shY = !horiz ? -(d.y / skBounds.w) : 0;
               const stepX = shX - skLast.x;
               const stepY = shY - skLast.y;
               if (Math.abs(stepX) < 1e-4 && Math.abs(stepY) < 1e-4) return;
               skLast = { x: shX, y: shY };
 
-              const shearItem = (it) => {
-                if (!it) return;
+              const shearSegments = (it, c) => {
+                if (!it || !c) return;
                 if (it.segments && it.segments.length > 0) {
                   it.segments.forEach(seg => {
-                    const dx = seg.point.x - skCenter.x, dy = seg.point.y - skCenter.y;
-                    seg.point.x = skCenter.x + dx + stepX * dy;
-                    seg.point.y = skCenter.y + dy + stepY * dx;
+                    const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
+                    seg.point.x = c.x + dx + stepX * dy;
+                    seg.point.y = c.y + dy + stepY * dx;
                     if (seg.handleIn) { const hx = seg.handleIn.x, hy = seg.handleIn.y; seg.handleIn.x = hx + stepX * hy; seg.handleIn.y = hy + stepY * hx; }
                     if (seg.handleOut) { const hx = seg.handleOut.x, hy = seg.handleOut.y; seg.handleOut.x = hx + stepX * hy; seg.handleOut.y = hy + stepY * hx; }
                   });
                 }
-                if (it.children) it.children.forEach(shearItem);
+                if (it.children) it.children.forEach(ch => shearSegments(ch, c));
               };
 
-              proj.selection.getSelectedObjects().forEach(o => {
+              const bakeObj = (wObj, isInsideClip) => {
+                if (!wObj) return;
+                const isClip = !!(wObj.timeline && wObj.timeline.layers);
+                if (!isClip) {
+                  const targetPath = wObj.path || (wObj.view && wObj.view.item);
+                  const center = isInsideClip
+                    ? (targetPath && targetPath.bounds ? targetPath.bounds.center : { x: 0, y: 0 })
+                    : skCenter;
+                  if (wObj.path) shearSegments(wObj.path, center);
+                  if (wObj.view && wObj.view.item && wObj.view.item !== wObj.path) shearSegments(wObj.view.item, center);
+                  const srcIt = wObj.path || (wObj.view && wObj.view.item);
+                  if (srcIt && srcIt.exportJSON) wObj.json = srcIt.exportJSON({ asString: false });
+                  if (wObj.view && wObj.view.render) wObj.view.render();
+                } else {
+                  wObj.timeline.layers.forEach(ly => {
+                    if (!ly.activeFrame) return;
+                    [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(child => bakeObj(child, true));
+                  });
+                  if (wObj.view && wObj.view.render) wObj.view.render();
+                }
+              };
+
+              proj.selection.getSelectedObjects().forEach((o, idx) => {
                 if (!o) return;
-                if (skBase && o === proj.selection.getSelectedObjects()[0]) {
+                if (skBase && idx === 0) {
                   o.x = skBase.x; o.y = skBase.y; o.scaleX = skBase.sx; o.scaleY = skBase.sy;
                 }
-                const bake = (wObj) => {
-                  if (!wObj) return;
-                  const vIt = wObj.view && wObj.view.item;
-                  if (vIt) {
-                    shearItem(vIt);
-                    if (vIt.exportJSON) wObj.json = vIt.exportJSON({ asString: false });
-                    if (wObj.path && wObj.path.importJSON && vIt.exportJSON) wObj.path.importJSON(vIt.exportJSON({ asString: false }));
-                  }
-                  if (wObj.timeline && wObj.timeline.layers) {
-                    wObj.timeline.layers.forEach(ly => ly.activeFrame && [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(bake));
-                  }
-                };
-                bake(o);
+                bakeObj(o, false);
               });
             });
 
