@@ -346,7 +346,7 @@
         if (fpBtn && listEl) fpBtn.onclick = () => { st.pickerOpen = !st.pickerOpen; listEl.style.display = st.pickerOpen ? "flex" : "none"; if (st.pickerOpen) renderThumbsInto(clip, listEl, (t) => renderThumbsInto(t, listEl)); };
       }
     };
-    const hideNativeFP=()=>{const insp=document.querySelector(".inspector");if(!insp)return;insp.querySelectorAll("button").forEach(b=>{if(b.id!=="wa-toggle-fp-btn"&&/frame\s*picker/i.test(b.textContent||"")){const box=b.closest(".inspector-item")||b.parentElement;if(box&&!box.classList.contains("wa-inspector-group"))box.style.display="none";}});};new MutationObserver(()=>{hideNativeFP();syncDOM();}).observe(document.body, { childList: true, subtree: true });
+    const hideNativeFP=()=>{const insp=document.querySelector(".inspector");if(!insp)return;insp.querySelectorAll("button").forEach(b=>{if(b.id!=="wa-toggle-fp-btn"&&/frame\s*picker/i.test(b.textContent||"")){const box=b.closest(".inspector-item")||b.parentElement;if(box&&!box.classList.contains("wa-inspector-group"))box.style.display="none";}});insp.querySelectorAll("select").forEach(sel=>{if(sel.id!=="wa-parent-sel"){const opts=Array.from(sel.options).map(o=>o.value.toLowerCase());if(opts.includes("freeform")&&opts.includes("uniform")){const row=sel.closest(".inspector-item")||sel.parentElement;if(row)row.style.display="none";}}});};new MutationObserver(()=>{hideNativeFP();syncDOM();}).observe(document.body, { childList: true, subtree: true });
     setInterval(()=>{hideNativeFP();syncDOM();}, 300);
     }
 
