@@ -66,7 +66,10 @@
     return out;
   }
 
-  function startEngine() { if (window.Wick && Wick.View && Wick.View.Clip && Wick.View.Clip.prototype.generateBorder) { const _ob = Wick.View.Clip.prototype.generateBorder; Wick.View.Clip.prototype.generateBorder = function () { const g = _ob.apply(this, arguments); if (st.hideBorders && g) { g.visible = false; g.opacity = 0; } return g; }; }
+  function startEngine() {
+    window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
+    setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
+
     if (window.Wick && Wick.Frame && Wick.Frame.prototype.cut) {
       const origCut = Wick.Frame.prototype.cut;
       Wick.Frame.prototype.cut = function () {
@@ -74,7 +77,9 @@
         const res = origCut.apply(this, arguments);
         if (!this._waCutting && pLayer && tl && tl.layers && pos) {
           tl.layers.forEach(cl => {
-            if (cl.parentLayerUUID === pLayer.uuid) {
+            const pid = cl.parentLayerUUID || localStorage.getItem("wa_parent_" + cl.uuid);
+            if (pid === pLayer.uuid) {
+              cl.parentLayerUUID = pid;
               const cf = cl.activeFrame;
               if (cf && cf.length > 1 && cf.inPosition(pos)) { cf._waCutting = true; try { cf.cut(); } finally { cf._waCutting = false; } }
             }
@@ -102,32 +107,55 @@
         const proj = getProject();
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
-          if (!proj.playing && tl._waLastPos !== tl.playheadPosition) {
-            tl._waLastPos = tl.playheadPosition;
-            const scrubTimeline = (targetTL) => {
-              if (!targetTL || !targetTL.layers) return;
-              targetTL.layers.forEach(l => {
-                const af = l.getFrameAtPlayheadPosition ? l.getFrameAtPlayheadPosition(targetTL.playheadPosition) : l.activeFrame;
-                if (af && af.sound && proj.playSoundFromAsset) {
-                  if (af.stopSound) af.stopSound();
-                  const sid = proj.playSoundFromAsset(af.sound, { seekMS: (af.playheadSoundOffsetMS || 0) + (af.soundStart || 0), volume: af.soundVolume !== undefined ? af.soundVolume : 1, loop: false, frame: af });
-                  setTimeout(() => { try { af.sound.stop(sid); } catch (e) {} }, 95);
-                }
-              });
-            };
-            scrubTimeline(tl);
-            if (proj.focus && !proj.focus.isRoot && proj.root && proj.root.timeline) {
-              const baseStart = (proj.focus.parentFrame && proj.focus.parentFrame.projectFrameStart) || 1;
-              const synced = Math.max(1, baseStart + tl.playheadPosition - 1);
-              if (proj.root.timeline.playheadPosition !== synced) proj.root.timeline.playheadPosition = synced;
-              scrubTimeline(proj.root.timeline);
+
+          tl.layers.forEach(l => {
+            if (!l.parentLayerUUID) {
+              const saved = localStorage.getItem("wa_parent_" + l.uuid);
+              if (saved) l.parentLayerUUID = saved;
             }
-          } else if (tl) { tl._waLastPos = tl.playheadPosition; }
-          if (false && st.hideBorders && pProj && pProj.layers) {
-            pProj.layers.forEach(lay => (lay.children || []).forEach(it => { if (it && it.data && typeof it.data.wickType === "string" && it.data.wickType.startsWith("clip_border_")) it.visible = false; }));
+          });
+
+          if (st.hideBorders && pProj && pProj.layers) {
+            pProj.layers.forEach(lay => (lay.children || []).forEach(it => {
+              if (it && it.data && typeof it.data.wickType === "string" && it.data.wickType.startsWith("clip_border_")) it.visible = false;
+            }));
           }
+
+          if (pProj && pProj.layers) {
+            pProj.layers.forEach(lay => {
+              if (!lay || !lay.data) return;
+              if (lay.data.wickType === "inactive_layer" || lay.name === "inactive_layer") {
+                lay.visible = !!(st.outsideClip && proj.focus && !proj.focus.isRoot);
+                lay.opacity = 0.28;
+              }
+            });
+          }
+
+          const sw = proj.view && proj.view._selectionWidget;
+          if (sw && !sw.__waFinishHooked && sw.finishTransformation) {
+            sw.__waFinishHooked = true;
+            const origFinish = sw.finishTransformation.bind(sw);
+            sw.finishTransformation = function () {
+              const wasEdge = this.currentTransformation === "scale-edge";
+              const delta = this._ghost && this._ghost.data && this._ghost.data.scale
+                ? { x: this._ghost.data.scale.x || 1, y: this._ghost.data.scale.y || 1 }
+                : null;
+              origFinish.apply(this, arguments);
+              if (st.skew && wasEdge && delta && proj.selection && proj.selection.numObjects > 0) {
+                const skewAmt = Math.round(((delta.x - 1) || (delta.y - 1)) * 45);
+                if (skewAmt !== 0) {
+                  proj.selection.getSelectedObjects().forEach(o => { if (o && o.shear !== undefined) o.shear = (o.shear || 0) + skewAmt; });
+                  if (proj.view) proj.view.render();
+                }
+              }
+            };
+          }
+
+          if (sw && sw.currentTransformation) { requestAnimationFrame(tick); return; }
+
           const syncChildren = (parentLayer) => {
-            const f = parentLayer.activeFrame, obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]));
+            const f = parentLayer.activeFrame;
+            const obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]));
             if (!obj) { parentLayer._waLastT = null; return; }
             const curr = { x: obj.x || 0, y: obj.y || 0, r: obj.rotation || 0, sx: obj.scaleX || 1, sy: obj.scaleY || 1, fUUID: f.uuid };
             const prev = parentLayer._waLastT; parentLayer._waLastT = curr;
@@ -141,7 +169,8 @@
               if (cl.parentLayerUUID !== parentLayer.uuid || !cl.activeFrame) return;
               [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => {
                 let rx = ((ci.x || 0) - prev.x) * dsx, ry = ((ci.y || 0) - prev.y) * dsy;
-                ci.x = curr.x + (rx * cos - ry * sin); ci.y = curr.y + (rx * sin + ry * cos);
+                ci.x = curr.x + (rx * cos - ry * sin);
+                ci.y = curr.y + (rx * sin + ry * cos);
                 if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + dr;
                 if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * dsx;
                 if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * dsy;
@@ -158,7 +187,6 @@
     };
     requestAnimationFrame(tick);
   }
-
   function applyLayout(mode) {
     st.layout = mode; localStorage.setItem("wa_layout", mode);
     const waitEl = document.getElementById("wait-overlay");
@@ -209,7 +237,7 @@
           
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Outside Clip Viewer</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-outside-chk\" " + (st.outsideClip ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
         }
