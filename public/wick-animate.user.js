@@ -196,6 +196,38 @@
             return;
           }
 
+          
+          // Capture & preserve stickmanred skew across Tween frames
+          tl.layers.forEach(ly => {
+            if (!ly.activeFrame) return;
+            const hasTween = ly.activeFrame.tweens && ly.activeFrame.tweens.length > 0;
+            [].concat(ly.activeFrame.clips || [], ly.activeFrame.paths || [], ly.activeFrame.images || []).forEach(o => {
+              const vItem = o && o.view && o.view.item;
+              if (!vItem || !vItem.matrix) return;
+              if (!hasTween && !proj.playing) {
+                const rotRad = (o.rotation || 0) * Math.PI / 180;
+                const unrot = vItem.matrix.clone().rotate(-o.rotation || 0);
+                const shX = unrot.d ? unrot.c / unrot.d : 0;
+                const shY = unrot.a ? unrot.b / unrot.a : 0;
+                if (Math.abs(shX) > 0.002 || Math.abs(shY) > 0.002) {
+                  o._waSkew = { shX, shY };
+                  ly._waLayerSkew = { shX, shY };
+                } else {
+                  o._waSkew = null;
+                }
+              } else {
+                const sk = o._waSkew || ly._waLayerSkew;
+                if (sk && (Math.abs(sk.shX) > 0.002 || Math.abs(sk.shY) > 0.002)) {
+                  const unrot = vItem.matrix.clone().rotate(-(o.rotation || 0));
+                  const curShX = unrot.d ? unrot.c / unrot.d : 0;
+                  if (Math.abs(curShX - sk.shX) > 0.005) {
+                    vItem.shear(sk.shX - curShX, 0, vItem.position);
+                  }
+                }
+              }
+            });
+          });
+
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame;
             const obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]));
@@ -368,7 +400,7 @@
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
         box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:6px;font-weight:700;\">Scale Mode:</div><select class=\"wa-dark-select\" id=\"wa-scale-mode-sel\"><option value=\"freeform\" " + (st.scaleMode === "freeform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option><option value=\"skew\" " + (st.scaleMode === "skew" ? "selected" : "") + ">Skew</option></select>";
         insp.insertBefore(box, insp.firstChild);
-        box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none"); } }; const sm = box.querySelector("#wa-scale-mode-sel"); if (sm) sm.onchange = (e) => { st.scaleMode = e.target.value || "freeform"; localStorage.setItem("wa_scale_mode", st.scaleMode); localStorage.setItem("wickAnimateMobileSkew", st.scaleMode === "skew" ? "true" : "false"); };
+        box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none"); } }; const sm = box.querySelector("#wa-scale-mode-sel"); if (sm) sm.onchange = (e) => { window._waSetScaleMode(e.target.value); };
         box.querySelector("#wa-save-clip-btn").onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
             Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Clip Library!'); });
