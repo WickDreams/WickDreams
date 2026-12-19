@@ -68,25 +68,17 @@
 
   function startEngine() {
 
-  window.__waSkewShortcut = false;
-  window.addEventListener("keydown", e => {
-    if (e.key === "q" || e.key === "Q" || e.key === "Alt" || e.key === "Control" || e.key === "Meta") {
-      window.__waSkewShortcut = true;
-      localStorage.setItem("wickAnimateMobileSkew", "true");
-    }
-    if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true");
-  }, true);
+  window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
+  window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "q" || e.key === "Q" || e.key === "Alt" || e.key === "Control" || e.key === "Meta") {
       window.__waSkewShortcut = false;
-      localStorage.setItem("wickAnimateMobileSkew", st.scaleMode === "skew" ? "true" : "false");
     }
     if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
   }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") {
       window.__waSkewShortcut = false;
-      localStorage.setItem("wickAnimateMobileSkew", st.scaleMode === "skew" ? "true" : "false");
     }
     if (e.key === "Shift") {
       localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
@@ -177,151 +169,6 @@
           }
 
           // Direct Paper.js view event hook: holding Q / Alt / Ctrl (or Scale Mode: Skew) skews selected object live on vanilla Wick 1.19.3!
-          const pScope = proj.view && proj.view.paper;
-          if (pScope && pScope.view && !pScope.view.__waSkewViewHooked) {
-            pScope.view.__waSkewViewHooked = true;
-            let skStart = null, skLast = { x: 0, y: 0 }, skCenter = null, skBounds = null, skBase = null, skGhost = null;
-
-            const shearSegments = (it, c, sx, sy) => {
-              if (!it || !c) return;
-              if (it.segments && it.segments.length > 0) {
-                it.segments.forEach(seg => {
-                  const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
-                  seg.point.x = c.x + dx + sx * dy;
-                  seg.point.y = c.y + dy + sy * dx;
-                  if (seg.handleIn) { const hx = seg.handleIn.x, hy = seg.handleIn.y; seg.handleIn.x = hx + sx * hy; seg.handleIn.y = hy + sy * hx; }
-                  if (seg.handleOut) { const hx = seg.handleOut.x, hy = seg.handleOut.y; seg.handleOut.x = hx + sx * hy; seg.handleOut.y = hy + sy * hx; }
-                });
-              }
-              if (it.children) it.children.forEach(ch => shearSegments(ch, c, sx, sy));
-            };
-
-            pScope.view.on("mousedown", e => {
-              skStart = null;
-              if (skGhost) { try { skGhost.remove(); } catch (err) {} skGhost = null; }
-              if (!window.__waSkewShortcut && st.scaleMode !== "skew") return;
-              if (!proj.selection || proj.selection.numObjects === 0 || !e || !e.point) return;
-              const first = proj.selection.getSelectedObjects()[0];
-              const vIt = first && first.view && first.view.item;
-              if (!vIt || !vIt.bounds) return;
-
-              skStart = e.point.clone();
-              skLast = { x: 0, y: 0 };
-              skCenter = vIt.bounds.center.clone();
-              skBounds = { w: Math.max(20, vIt.bounds.width), h: Math.max(20, vIt.bounds.height), rect: vIt.bounds.clone() };
-              skBase = { x: first.x || 0, y: first.y || 0, sx: first.scaleX || 1, sy: first.scaleY || 1 };
-
-              // Build live translucent blue wireframe ghost preview
-              skGhost = new pScope.Group();
-              const box = new pScope.Path.Rectangle(skBounds.rect);
-              box.strokeColor = "#3b82f6";
-              box.strokeWidth = 1.5;
-              box.dashArray = [5, 4];
-              box.fillColor = new pScope.Color(0.23, 0.51, 0.96, 0.08);
-              skGhost.addChild(box);
-
-              proj.selection.getSelectedObjects().forEach(o => {
-                const it = o && o.view && o.view.item;
-                if (it && it.clone) {
-                  const cl = it.clone({ insert: false });
-                  cl.opacity = 0.55;
-                  const tintWire = (node) => {
-                    if (!node) return;
-                    if (node.strokeColor) node.strokeColor = "#3b82f6";
-                    if (node.children) node.children.forEach(tintWire);
-                  };
-                  tintWire(cl);
-                  skGhost.addChild(cl);
-                }
-              });
-            });
-
-            pScope.view.on("mousedrag", e => {
-              if (!skStart || !e || !e.point || !proj.selection || proj.selection.numObjects === 0) return;
-              const first = proj.selection.getSelectedObjects()[0];
-              if (skBase && first) {
-                first.x = skBase.x; first.y = skBase.y; first.scaleX = skBase.sx; first.scaleY = skBase.sy;
-              }
-              const d = e.point.subtract(skStart);
-              const horiz = Math.abs(d.x) >= Math.abs(d.y);
-              const shX = horiz ? -(d.x / skBounds.h) : 0;
-              const shY = !horiz ? -(d.y / skBounds.w) : 0;
-              const stepX = shX - skLast.x;
-              const stepY = shY - skLast.y;
-              if (Math.abs(stepX) < 1e-4 && Math.abs(stepY) < 1e-4) return;
-              skLast = { x: shX, y: shY };
-
-              // Update live shadow/ghost preview while dragging
-              if (skGhost) {
-                shearSegments(skGhost, skCenter, stepX, stepY);
-              }
-            });
-
-            pScope.view.on("mouseup", () => {
-              if (!skStart) return;
-              const finalX = skLast.x, finalY = skLast.y;
-              const c = skCenter;
-              skStart = null;
-              if (skGhost) { try { skGhost.remove(); } catch (err) {} skGhost = null; }
-
-              if (Math.abs(finalX) > 1e-4 || Math.abs(finalY) > 1e-4) {
-                const bakeObj = (wObj, isInsideClip) => {
-                  if (!wObj) return;
-                  const isClip = !!(wObj.timeline && wObj.timeline.layers);
-                  if (!isClip) {
-                    const targetPath = wObj.path || (wObj.view && wObj.view.item);
-                    const center = isInsideClip
-                      ? (targetPath && targetPath.bounds ? targetPath.bounds.center : { x: 0, y: 0 })
-                      : c;
-                    if (wObj.path) shearSegments(wObj.path, center, finalX, finalY);
-                    if (wObj.view && wObj.view.item && wObj.view.item !== wObj.path) shearSegments(wObj.view.item, center, finalX, finalY);
-                    const srcIt = wObj.path || (wObj.view && wObj.view.item);
-                    if (srcIt && srcIt.exportJSON) wObj.json = srcIt.exportJSON({ asString: false });
-                    if (wObj.view && wObj.view.render) wObj.view.render();
-                  } else {
-                    const clipCenter = (wObj.view && wObj.view.item && wObj.view.item.bounds)
-                      ? wObj.view.item.bounds.center
-                      : { x: 0, y: 0 };
-                    wObj.timeline.layers.forEach(ly => {
-                      const frames = (ly.frames && ly.frames.length) ? ly.frames : (ly.activeFrame ? [ly.activeFrame] : []);
-                      frames.forEach(fr => {
-                        [].concat(fr.paths || [], fr.clips || []).forEach(child => {
-                          if (child && child.path) {
-                            shearSegments(child.path, clipCenter, finalX, finalY);
-                            if (child.path.exportJSON) child.json = child.path.exportJSON({ asString: false });
-                          }
-                          bakeObj(child, true);
-                        });
-                      });
-                    });
-                    if (wObj.view && wObj.view.render) wObj.view.render();
-                  }
-                };
-
-                proj.selection.getSelectedObjects().forEach((o, idx) => {
-                  if (!o) return;
-                  if (skBase && idx === 0) {
-                    o.x = skBase.x; o.y = skBase.y; o.scaleX = skBase.sx; o.scaleY = skBase.sy;
-                  }
-                  bakeObj(o, false);
-                });
-                if (proj.view) proj.view.render();
-              }
-            });
-          }
-
-          
-
-          
-
-          
-
-          
-
-          
-
-          
-
           let needRender = false;
           const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
 
@@ -503,7 +350,7 @@
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer).map(l => "<option value=\"" + l.uuid + "\" " + (curLayer && curLayer.parentLayerUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
-        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:6px;font-weight:700;\">Scale Mode:</div><select class=\"wa-dark-select\" id=\"wa-scale-mode-sel\"><option value=\"freeform\" " + (st.scaleMode === "freeform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option><option value=\"skew\" " + (st.scaleMode === "skew" ? "selected" : "") + ">Skew</option></select>";
+        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:6px;font-weight:700;\">Scale Mode:</div><select class=\"wa-dark-select\" id=\"wa-scale-mode-sel\"><option value=\"freeform\" " + (st.scaleMode === "freeform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option></select>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none");
             if (v) {
