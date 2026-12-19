@@ -85,6 +85,16 @@
     const p = getProject(); if (p && p.view) p.view.render();
   };
 
+  
+  window._waToggleUniform = function(checked) {
+    st.uniform = !!checked;
+    localStorage.setItem("wa_uniform", st.uniform ? "true" : "false");
+  };
+  window._waToggleSkew = function(checked) {
+    st.skew = !!checked;
+    localStorage.setItem("wa_skew", st.skew ? "true" : "false");
+  };
+
   function startEngine() {
 
     if (window.Wick && Wick.Project && Wick.Project.prototype && !Wick.Project.prototype.__waUndoRedoHooked) {
