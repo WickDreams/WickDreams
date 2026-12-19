@@ -171,9 +171,11 @@
           const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
 
           tl.layers.forEach(l => {
-            if (!l.parentLayerUUID) {
-              const saved = localStorage.getItem("wa_parent_" + l.uuid);
-              if (saved) l.parentLayerUUID = saved;
+            const saved = localStorage.getItem("wa_parent_" + l.uuid);
+            if (saved && saved !== "none") {
+              l.parentLayerUUID = saved;
+            } else if (saved === "none") {
+              l.parentLayerUUID = null;
             }
           });
 
@@ -204,9 +206,16 @@
                 : null;
               origFinish.apply(this, arguments);
               if (st.skew && wasEdge && delta && proj.selection && proj.selection.numObjects > 0) {
-                const skewAmt = Math.round(((delta.x - 1) || (delta.y - 1)) * 45);
+                const skewX = Math.round((delta.x - 1) * 45);
+                const skewY = Math.round((delta.y - 1) * 45);
+                const skewAmt = skewX || skewY;
                 if (skewAmt !== 0) {
-                  proj.selection.getSelectedObjects().forEach(o => { if (o && o.shear !== undefined) o.shear = (o.shear || 0) + skewAmt; });
+                  proj.selection.getSelectedObjects().forEach(o => {
+                    if (!o) return;
+                    if (o.shear !== undefined) o.shear = (o.shear || 0) + skewAmt;
+                    const vItem = o.view && o.view.item;
+                    if (vItem && vItem.skew) vItem.skew(skewX, skewY);
+                  });
                   if (proj.view) proj.view.render();
                 }
               }
