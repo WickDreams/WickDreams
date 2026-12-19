@@ -118,6 +118,16 @@
             }));
           }
 
+          if (pProj && pProj.layers) {
+            pProj.layers.forEach(lay => {
+              if (!lay || !lay.data) return;
+              if (lay.data.wickType === "inactive_layer" || lay.name === "inactive_layer") {
+                lay.visible = !!(st.outsideClip && proj.focus && !proj.focus.isRoot);
+                lay.opacity = 0.28;
+              }
+            });
+          }
+
           const sw = proj.view && proj.view._selectionWidget;
           if (sw && !sw.__waFinishHooked && sw.finishTransformation) {
             sw.__waFinishHooked = true;
@@ -130,35 +140,17 @@
               origFinish.apply(this, arguments);
               if (proj.selection && proj.selection.numObjects > 0) {
                 if (mode && mode.includes("pivot") && proj.selection.numObjects === 1) {
-                  const o = proj.selection.getSelectedObjects()[0];
-                  const postPiv = this._truePivot || this._pivot || prePiv;
-                  if (o && postPiv) {
-                    const rel = { dx: postPiv.x - (o.x || 0), dy: postPiv.y - (o.y || 0) };
-                    o._waSavedPivot = rel;
-                    try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {}
-                  }
+                  const o = proj.selection.getSelectedObjects()[0], postPiv = this._truePivot || this._pivot || prePiv;
+                  if (o && postPiv) { const rel = { dx: postPiv.x - (o.x || 0), dy: postPiv.y - (o.y || 0) }; o._waSavedPivot = rel; try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {} }
                 }
                 if (delta && st.scaleMode === "uniform" && (mode === "scale-corner" || wasEdge)) {
-                  proj.selection.getSelectedObjects().forEach(o => {
-                    if (!o || o.scaleX === undefined || o.scaleY === undefined) return;
-                    const s = Math.max(Math.abs(o.scaleX), Math.abs(o.scaleY));
-                    o.scaleX = (o.scaleX < 0 ? -1 : 1) * s;
-                    o.scaleY = (o.scaleY < 0 ? -1 : 1) * s;
-                  });
+                  proj.selection.getSelectedObjects().forEach(o => { if (o && o.scaleX !== undefined) { const s = Math.max(Math.abs(o.scaleX), Math.abs(o.scaleY)); o.scaleX = (o.scaleX < 0 ? -1 : 1) * s; o.scaleY = (o.scaleY < 0 ? -1 : 1) * s; } });
                   if (proj.view) proj.view.render();
                 }
                 if (delta && st.scaleMode === "skew" && wasEdge) {
-                  const sx = Math.abs(delta.x - 1) > 0.005 ? Math.round((delta.x - 1) * 45) : 0;
-                  const sy = Math.abs(delta.y - 1) > 0.005 ? Math.round((delta.y - 1) * 45) : 0;
+                  const sx = Math.abs(delta.x - 1) > 0.005 ? Math.round((delta.x - 1) * 45) : 0, sy = Math.abs(delta.y - 1) > 0.005 ? Math.round((delta.y - 1) * 45) : 0;
                   if (sx !== 0 || sy !== 0) {
-                    proj.selection.getSelectedObjects().forEach(o => {
-                      if (!o) return;
-                      if (sx !== 0 && o.scaleX !== undefined && delta.x) o.scaleX = o.scaleX / delta.x;
-                      if (sy !== 0 && o.scaleY !== undefined && delta.y) o.scaleY = o.scaleY / delta.y;
-                      if (o.shear !== undefined) o.shear = (o.shear || 0) + (sx || sy);
-                      const vItem = o.view && o.view.item;
-                      if (vItem && vItem.skew) vItem.skew(sx, sy);
-                    });
+                    proj.selection.getSelectedObjects().forEach(o => { if (!o) return; if (sx && o.scaleX && delta.x) o.scaleX /= delta.x; if (sy && o.scaleY && delta.y) o.scaleY /= delta.y; if (o.shear !== undefined) o.shear = (o.shear || 0) + (sx || sy); const v = o.view && o.view.item; if (v && v.skew) v.skew(sx, sy); });
                     if (proj.view) proj.view.render();
                   }
                 }
@@ -166,36 +158,7 @@
             };
           }
 
-          const hU = proj.history && proj.history._undoStack ? proj.history._undoStack.length : -1;
-          const hR = proj.history && proj.history._redoStack ? proj.history._redoStack.length : -1;
-          if (proj._waLastU !== undefined && (proj._waLastU !== hU || proj._waLastR !== hR)) {
-            proj._waHLock = Date.now() + 250;
-            tl.layers.forEach(l => { l._waLastT = null; });
-          }
-          proj._waLastU = hU; proj._waLastR = hR;
-          if ((proj._waHLock && Date.now() < proj._waHLock) || (sw && sw.currentTransformation)) {
-            tl.layers.forEach(l => { l._waLastT = null; });
-            requestAnimationFrame(tick);
-            return;
-          }
-          if (sw && proj.selection && proj.selection.numObjects === 1 && window.paper) {
-            const selObj = proj.selection.getSelectedObjects()[0];
-            if (selObj) {
-              if (!selObj._waSavedPivot) {
-                try { const r = localStorage.getItem("wa_pivot_" + selObj.uuid); if (r) selObj._waSavedPivot = JSON.parse(r); } catch (e) {}
-              }
-              if (selObj._waSavedPivot) {
-                const px = (selObj.x || 0) + selObj._waSavedPivot.dx, py = (selObj.y || 0) + selObj._waSavedPivot.dy;
-                const cur = sw._truePivot || sw._pivot;
-                if (!cur || Math.abs(cur.x - px) > 0.1 || Math.abs(cur.y - py) > 0.1) {
-                  const pt = new paper.Point(px, py);
-                  if (sw._truePivot) sw._truePivot = pt.clone();
-                  if (sw._pivot) sw._pivot = pt.clone();
-                  if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
-                }
-              }
-            }
-          }
+          if (sw && sw.currentTransformation) { requestAnimationFrame(tick); return; }
 
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame;
@@ -222,7 +185,7 @@
               });
               syncChildren(cl);
             });
-            if (moved && proj.view) proj.view.render();
+            if (moved) { if (proj.view) proj.view.render(); if (proj.history && proj.history.pushState && !proj._waPushingHistory && !proj.playing) { proj._waPushingHistory = true; try { proj.history.pushState(); } catch (e) {} proj._waPushingHistory = false; } }
           };
           tl.layers.forEach(l => { if (!l.parentLayerUUID) syncChildren(l); });
         }
@@ -281,7 +244,7 @@
           
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Outside Clip Viewer</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-outside-chk\" " + (st.outsideClip ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
         }
@@ -363,9 +326,9 @@
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer).map(l => "<option value=\"" + l.uuid + "\" " + (curLayer && curLayer.parentLayerUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
-        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
+        box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select><div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:6px;font-weight:700;\">Scale Mode:</div><select class=\"wa-dark-select\" id=\"wa-scale-mode-sel\"><option value=\"freeform\" " + (st.scaleMode === "freeform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option><option value=\"skew\" " + (st.scaleMode === "skew" ? "selected" : "") + ">Skew</option></select>";
         insp.insertBefore(box, insp.firstChild);
-        box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none"); } }; box.querySelector("#wa-scale-mode-sel").onchange = (e) => { st.scaleMode = e.target.value || "freeform"; localStorage.setItem("wa_scale_mode", st.scaleMode); };
+        box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none"); } }; const sm = box.querySelector("#wa-scale-mode-sel"); if (sm) sm.onchange = (e) => { st.scaleMode = e.target.value || "freeform"; localStorage.setItem("wa_scale_mode", st.scaleMode); };
         box.querySelector("#wa-save-clip-btn").onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
             Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Clip Library!'); });
