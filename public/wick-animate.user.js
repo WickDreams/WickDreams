@@ -8,7 +8,7 @@
   window.__waCleanAddon = true;
 
   const st = {
-    scaleMode: localStorage.getItem("wa_scale_mode") || "freeform", hideBorders: localStorage.getItem("wa_hide_borders") === "true",
+    hideBorders: localStorage.getItem("wa_hide_borders") === "true",
     filterClips: false,
     layout: "Desktop",
     pickerOpen: false,
@@ -66,75 +66,7 @@
     return out;
   }
 
-  
-  window._waSetOutsideStyle = function(val) {
-    st.outsideClipStyle = val;
-    localStorage.setItem("wa_outside_clip_style", val);
-    const p = getProject(); if (p && p.view) p.view.render();
-  };
-  window._waSetOutsideOpacity = function(val) {
-    const num = Math.max(0, Math.min(1, parseFloat(val) || 0));
-    st.outsideClipOpacity = num;
-    localStorage.setItem("wa_outside_clip_opacity", String(num));
-    document.querySelectorAll("#wa-outside-op-range, #wa-outside-op-num").forEach(el => { el.value = num; });
-    const p = getProject(); if (p && p.view) p.view.render();
-  };
-  window._waSetOutsideBorders = function(checked) {
-    st.outsideShowBorders = !!checked;
-    localStorage.setItem("wa_outside_borders", st.outsideShowBorders ? "true" : "false");
-    const p = getProject(); if (p && p.view) p.view.render();
-  };
-
-  
-  window._waSetScaleMode = function(val) {
-    st.scaleMode = val || "freeform";
-    localStorage.setItem("wa_scale_mode", st.scaleMode);
-  };
-
   function startEngine() {
-
-    if (window.Wick && Wick.Project && Wick.Project.prototype && !Wick.Project.prototype.__waUndoRedoHooked) {
-      Wick.Project.prototype.__waUndoRedoHooked = true;
-      ["undo", "redo"].forEach(fn => {
-        if (typeof Wick.Project.prototype[fn] === "function") {
-          const orig = Wick.Project.prototype[fn];
-          Wick.Project.prototype[fn] = function () {
-            this._waHistoryLock = Date.now() + 350;
-            if (this.activeTimeline && this.activeTimeline.layers) {
-              this.activeTimeline.layers.forEach(l => { l._waLastT = null; });
-            }
-            const res = orig.apply(this, arguments);
-            if (this.activeTimeline && this.activeTimeline.layers) {
-              this.activeTimeline.layers.forEach(l => { l._waLastT = null; });
-            }
-            return res;
-          };
-        }
-      });
-    }
-
-
-    if (window.Wick && Wick.History && Wick.History.prototype && !Wick.History.prototype.__waProtoHooked) {
-      Wick.History.prototype.__waProtoHooked = true;
-      ["undo", "redo"].forEach(fn => {
-        if (typeof Wick.History.prototype[fn] === "function") {
-          const orig = Wick.History.prototype[fn];
-          Wick.History.prototype[fn] = function () {
-            const p = getProject();
-            if (p) p._waHistoryLock = Date.now() + 250;
-            if (p && p.activeTimeline && p.activeTimeline.layers) {
-              p.activeTimeline.layers.forEach(l => { l._waLastT = null; });
-            }
-            const res = orig.apply(this, arguments);
-            if (p && p.activeTimeline && p.activeTimeline.layers) {
-              p.activeTimeline.layers.forEach(l => { l._waLastT = null; });
-            }
-            return res;
-          };
-        }
-      });
-    }
-
     window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
 
@@ -177,12 +109,7 @@
           const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
 
           tl.layers.forEach(l => {
-            const saved = localStorage.getItem("wa_parent_" + l.uuid);
-            if (saved && saved !== "none") {
-              l.parentLayerUUID = saved;
-            } else if (saved === "none") {
-              l.parentLayerUUID = null;
-            }
+            const saved = localStorage.getItem("wa_parent_" + l.uuid); if (saved && saved !== "none") l.parentLayerUUID = saved; else if (saved === "none") l.parentLayerUUID = null;
           });
 
           if (st.hideBorders && pProj && pProj.layers) {
@@ -211,26 +138,10 @@
                 ? { x: this._ghost.data.scale.x || 1, y: this._ghost.data.scale.y || 1 }
                 : null;
               origFinish.apply(this, arguments);
-              if (mode && mode.includes("pivot") && proj.selection && proj.selection.numObjects === 1) {
-                const o = proj.selection.getSelectedObjects()[0];
-                const postPivot = this._truePivot || this._pivot || prePivot;
-                if (o && postPivot) {
-                  const rel = { dx: postPivot.x - (o.x || 0), dy: postPivot.y - (o.y || 0) };
-                  o._waSavedPivot = rel;
-                  try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {}
-                }
-              }
               if (st.skew && wasEdge && delta && proj.selection && proj.selection.numObjects > 0) {
-                const skewX = Math.round((delta.x - 1) * 45);
-                const skewY = Math.round((delta.y - 1) * 45);
-                const skewAmt = skewX || skewY;
+                const skewAmt = Math.round(((delta.x - 1) || (delta.y - 1)) * 45);
                 if (skewAmt !== 0) {
-                  proj.selection.getSelectedObjects().forEach(o => {
-                    if (!o) return;
-                    if (o.shear !== undefined) o.shear = (o.shear || 0) + skewAmt;
-                    const vItem = o.view && o.view.item;
-                    if (vItem && vItem.skew) vItem.skew(skewX, skewY);
-                  });
+                  proj.selection.getSelectedObjects().forEach(o => { if (o && o.shear !== undefined) o.shear = (o.shear || 0) + skewAmt; });
                   if (proj.view) proj.view.render();
                 }
               }
@@ -238,29 +149,6 @@
           }
 
           if (sw && sw.currentTransformation) { requestAnimationFrame(tick); return; }
-
-          if (sw && !sw.currentTransformation && proj.selection && proj.selection.numObjects === 1 && window.paper) {
-            const selObj = proj.selection.getSelectedObjects()[0];
-            if (selObj) {
-              if (!selObj._waSavedPivot) {
-                try {
-                  const raw = localStorage.getItem("wa_pivot_" + selObj.uuid);
-                  if (raw) selObj._waSavedPivot = JSON.parse(raw);
-                } catch (e) {}
-              }
-              if (selObj._waSavedPivot) {
-                const px = (selObj.x || 0) + selObj._waSavedPivot.dx;
-                const py = (selObj.y || 0) + selObj._waSavedPivot.dy;
-                const cur = sw._truePivot || sw._pivot;
-                if (!cur || Math.abs(cur.x - px) > 0.1 || Math.abs(cur.y - py) > 0.1) {
-                  const pt = new paper.Point(px, py);
-                  if (sw._truePivot) sw._truePivot = pt.clone();
-                  if (sw._pivot) sw._pivot = pt.clone();
-                  if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
-                }
-              }
-            }
-          }
 
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame;
@@ -287,14 +175,7 @@
               });
               syncChildren(cl);
             });
-            if (moved) {
-              if (proj.view) proj.view.render();
-              if (proj.history && proj.history.pushState && !proj._waPushingHistory) {
-                proj._waPushingHistory = true;
-                try { proj.history.pushState(); } catch (e) {}
-                proj._waPushingHistory = false;
-              }
-            }
+            if (moved && proj.view) proj.view.render();
           };
           tl.layers.forEach(l => { if (!l.parentLayerUUID) syncChildren(l); });
         }
@@ -353,7 +234,7 @@
           
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"wa-outside-viewer-box\" style=\"margin-top:14px;\"><div style=\"font-size:13px;color:#ccc;margin-bottom:4px;\">Style:</div><select id=\"wa-outside-style\" onchange=\"window._waSetOutsideStyle(this.value)\" style=\"width:100%;height:28px;background:#fff;color:#222;border:none;border-radius:3px;padding:0 8px;font-size:13px;cursor:pointer;\"><option value=\"none\" " + (st.outsideClipStyle === "none" ? "selected" : "") + ">none</option><option value=\"standard\" " + (st.outsideClipStyle === "standard" ? "selected" : "") + ">standard</option><option value=\"tint\" " + (st.outsideClipStyle === "tint" ? "selected" : "") + ">tint</option></select><div style=\"font-size:13px;color:#ccc;margin-top:10px;margin-bottom:4px;\">Object Opacity:</div><div style=\"display:flex;align-items:center;gap:8px;\"><input id=\"wa-outside-op-range\" type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" value=\"" + st.outsideClipOpacity + "\" oninput=\"window._waSetOutsideOpacity(this.value)\" style=\"flex:1;accent-color:#1e90ff;cursor:pointer;\"/><input id=\"wa-outside-op-num\" type=\"number\" min=\"0\" max=\"1\" step=\"0.05\" value=\"" + st.outsideClipOpacity + "\" onchange=\"window._waSetOutsideOpacity(this.value)\" style=\"width:48px;height:24px;background:#fff;color:#222;border:none;border-radius:3px;padding:0 4px;font-size:12px;text-align:center;\"/></div><label style=\"display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#ccc;cursor:pointer;\">Show Main Borders <input id=\"wa-outside-borders\" type=\"checkbox\" onchange=\"window._waSetOutsideBorders(this.checked)\" " + (st.outsideShowBorders ? "checked" : "") + " style=\"width:16px;height:16px;accent-color:#1e90ff;cursor:pointer;\"/></label></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"editor-settings-row\" style=\"display:flex;align-items:center;justify-content:space-between;margin-top:8px;\"><span>Outside Clip Viewer</span><input type=\"checkbox\" class=\"wick-checkbox\" id=\"wa-outside-chk\" " + (st.outsideClip ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
         }
@@ -437,7 +318,7 @@
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
         box.innerHTML = "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-save-clip-btn\">Save to Clip Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:12px;color:#CCC;margin-top:4px;font-weight:700;\">Layer Parent:</div><select class=\"wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
         insp.insertBefore(box, insp.firstChild);
-        box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { curLayer.parentLayerUUID = e.target.value || null; curLayer._waLastT = null; } };
+        box.querySelector("#wa-parent-sel").onchange = (e) => { if (curLayer) { const v = e.target.value || ""; curLayer.parentLayerUUID = v || null; curLayer._waLastT = null; localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none"); } }; box.querySelector("#wa-scale-mode-sel").onchange = (e) => { st.scaleMode = e.target.value || "freeform"; localStorage.setItem("wa_scale_mode", st.scaleMode); };
         box.querySelector("#wa-save-clip-btn").onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
             Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Clip Library!'); });
