@@ -156,48 +156,78 @@
             }));
           }
 
+          // Find SelectionWidget across Wick 1.19.3 & Candlestick
           const cursorTool = proj.tools && (proj.tools.cursor || proj.tools._cursor);
           const sw = (proj.view && (proj.view._selectionWidget || proj.view.selectionWidget)) ||
-                     (cursorTool && (cursorTool._selectionWidget || cursorTool.selectionWidget)) ||
+                     (cursorTool && (cursorTool._selectionWidget || cursorTool._selection || cursorTool.selectionWidget)) ||
                      (proj.view && Object.values(proj.view).find(v => v && typeof v.updateTransformation === "function"));
 
-          if (sw && !sw.__waHookedV2 && typeof sw.updateTransformation === "function") {
-            sw.__waHookedV2 = true;
-            const origStart = sw.startTransformation.bind(sw);
-            sw.startTransformation = function (item, e) {
-              origStart(item, e);
-              this._waStartPt = e && e.point ? e.point.clone() : null;
-              this._waHandleEdge = item && item.data ? item.data.handleEdge : "";
-              this._waLastShear = { x: 0, y: 0 };
-            };
-            const origUpdate = sw.updateTransformation.bind(sw);
-            sw.updateTransformation = function (item, e) {
-              const skewOn = (st.scaleMode === "skew" || window.__waSkewShortcut || (e && e.modifiers && (e.modifiers.command || e.modifiers.control || e.modifiers.alt)));
-              if (this.currentTransformation === "scale-edge" && skewOn && e && e.point && this._waStartPt && window.paper) {
-                const edge = (item && item.data && item.data.handleEdge) || this._waHandleEdge || "";
-                const vert = edge === "topCenter" || edge === "bottomCenter";
-                const sign = (edge === "topCenter" || edge === "leftCenter") ? -1 : 1;
-                const d = e.point.subtract(this._waStartPt);
-                const piv = this._truePivot || this.pivot;
-                const h = Math.max(20, this.boundingBox ? this.boundingBox.height : 100);
-                const w = Math.max(20, this.boundingBox ? this.boundingBox.width : 100);
-                const targetX = vert ? (d.x / h) * sign : 0;
-                const targetY = !vert ? (d.y / w) * sign : 0;
-                const stepX = targetX - this._waLastShear.x;
-                const stepY = targetY - this._waLastShear.y;
-                if (Math.abs(stepX) > 1e-4 || Math.abs(stepY) > 1e-4) {
-                  this._waLastShear = { x: targetX, y: targetY };
-                  if (this._ghost && this._ghost.shear) this._ghost.shear(stepX, stepY, piv);
-                  if (this.item && this.item.shear) this.item.shear(stepX, stepY, piv);
-                  const targets = this._itemsInSelection || (proj.selection ? proj.selection.getSelectedObjects().map(o => o && o.view && o.view.item).filter(Boolean) : []);
-                  targets.forEach(it => { if (it && it.shear) it.shear(stepX, stepY, piv); });
-                }
-                return;
-              }
-              return origUpdate(item, e);
-            };
+          // Track edge-drag start/end via pointerdown/pointerup so Skew works on vanilla Wick 1.19.3 AND Candlestick!
+          if (!window.__waPointerSkewBound) {
+            window.__waPointerSkewBound = true;
+            window.addEventListener("pointerdown", () => {
+              const p = getProject();
+              if (!p || !p.selection || p.selection.numObjects === 0) return;
+              const snap = new Map();
+              p.selection.getSelectedObjects().forEach(o => {
+                if (o) snap.set(o.uuid, { sx: o.scaleX || 1, sy: o.scaleY || 1, x: o.x || 0, y: o.y || 0 });
+              });
+              p._waPtrSnap = snap;
+            }, true);
+
+            window.addEventListener("pointerup", () => {
+              const p = getProject();
+              if (!p || !p._waPtrSnap || !p.selection || p.selection.numObjects === 0 || !window.paper) return;
+              const snap = p._waPtrSnap;
+              p._waPtrSnap = null;
+              if (st.scaleMode !== "skew" && !window.__waSkewShortcut) return;
+
+              let skewed = false;
+              p.selection.getSelectedObjects().forEach(o => {
+                const s0 = o && snap.get(o.uuid);
+                if (!o || !s0) return;
+                const dX = (o.scaleX || 1) - s0.sx;
+                const dY = (o.scaleY || 1) - s0.sy;
+                const changedX = Math.abs(dX) > 0.005;
+                const changedY = Math.abs(dY) > 0.005;
+                // Edge drag changes ONLY X or ONLY Y (corner drag changes both)
+                if (changedX === changedY) return;
+
+                const shX = changedY ? dY * 1.2 : 0;
+                const shY = changedX ? dX * 1.2 : 0;
+                o.scaleX = s0.sx;
+                o.scaleY = s0.sy;
+                o.x = s0.x;
+                o.y = s0.y;
+
+                // Bake shear directly into Paper.js Path segments so Wick render() NEVER resets it!
+                const m = new paper.Matrix(1, shY, shX, 1, 0, 0);
+                const bakeSegments = (wickObj) => {
+                  if (!wickObj) return;
+                  const pItem = (wickObj.view && wickObj.view.item) || wickObj.path;
+                  if (pItem && pItem.segments) {
+                    const c = pItem.position || new paper.Point(0, 0);
+                    pItem.segments.forEach(seg => {
+                      seg.point = m.transform(seg.point.subtract(c)).add(c);
+                      if (seg.handleIn) seg.handleIn = m.transform(seg.handleIn);
+                      if (seg.handleOut) seg.handleOut = m.transform(seg.handleOut);
+                    });
+                  }
+                  if (wickObj.timeline && wickObj.timeline.layers) {
+                    wickObj.timeline.layers.forEach(ly => {
+                      if (!ly.activeFrame) return;
+                      [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(bakeSegments);
+                    });
+                  }
+                };
+                bakeSegments(o);
+                skewed = true;
+              });
+              if (skewed && p.view) p.view.render();
+            }, true);
           }
 
+          // Non-blocking Pivot persistence: save when move-pivot ends, restore ONLY once on selection change
           const curMode = sw && sw.currentTransformation ? sw.currentTransformation : null;
           if (curMode && curMode.includes("pivot")) {
             proj._waWasMovingPivot = true;
@@ -205,7 +235,7 @@
             proj._waWasMovingPivot = false;
             if (sw && proj.selection && proj.selection.numObjects === 1) {
               const o = proj.selection.getSelectedObjects()[0];
-              const piv = sw._truePivot || sw._pivot || sw.pivot;
+              const piv = (sw._pivotPointHandle && sw._pivotPointHandle.position) || sw._truePivot || sw.pivot;
               if (o && piv) {
                 const rel = { dx: piv.x - (o.x || 0), dy: piv.y - (o.y || 0) };
                 o._waSavedPivot = rel;
@@ -216,7 +246,7 @@
 
           const selObjs = (proj.selection && proj.selection.getSelectedObjects) ? proj.selection.getSelectedObjects() : [];
           const selSig = selObjs.map(o => o && o.uuid).join(",");
-          if (selSig !== proj._waLastSelSig) {
+          if (!curMode && selSig !== proj._waLastSelSig) {
             proj._waLastSelSig = selSig;
             if (sw && selObjs.length === 1 && window.paper) {
               const o = selObjs[0];
@@ -225,14 +255,13 @@
               }
               if (o._waSavedPivot) {
                 const pt = new paper.Point((o.x || 0) + o._waSavedPivot.dx, (o.y || 0) + o._waSavedPivot.dy);
-                if (sw._truePivot) sw._truePivot = pt.clone();
-                if (sw._pivot) sw._pivot = pt.clone();
                 if (sw.pivot && sw.pivot.set) sw.pivot.set(pt.x, pt.y);
-                if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
+                if (sw._truePivot && sw._truePivot.set) sw._truePivot.set(pt.x, pt.y);
                 if (sw._pivotPointHandle && sw._pivotPointHandle.position) sw._pivotPointHandle.position = pt.clone();
               }
             }
           }
+
 
           let needRender = false;
           const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
