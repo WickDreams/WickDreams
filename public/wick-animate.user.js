@@ -118,37 +118,84 @@
             }));
           }
 
-          if (pProj && pProj.layers) {
-            pProj.layers.forEach(lay => {
-              if (!lay || !lay.data) return;
-              if (lay.data.wickType === "inactive_layer" || lay.name === "inactive_layer") {
-                lay.visible = !!(st.outsideClip && proj.focus && !proj.focus.isRoot);
-                lay.opacity = 0.28;
-              }
-            });
-          }
-
           const sw = proj.view && proj.view._selectionWidget;
           if (sw && !sw.__waFinishHooked && sw.finishTransformation) {
             sw.__waFinishHooked = true;
             const origFinish = sw.finishTransformation.bind(sw);
             sw.finishTransformation = function () {
-              const wasEdge = this.currentTransformation === "scale-edge";
+              const mode = this.currentTransformation, wasEdge = mode === "scale-edge"; const prePiv = this._truePivot ? { x: this._truePivot.x, y: this._truePivot.y } : (this._pivot ? { x: this._pivot.x, y: this._pivot.y } : null);
               const delta = this._ghost && this._ghost.data && this._ghost.data.scale
                 ? { x: this._ghost.data.scale.x || 1, y: this._ghost.data.scale.y || 1 }
                 : null;
               origFinish.apply(this, arguments);
-              if (st.skew && wasEdge && delta && proj.selection && proj.selection.numObjects > 0) {
-                const skewAmt = Math.round(((delta.x - 1) || (delta.y - 1)) * 45);
-                if (skewAmt !== 0) {
-                  proj.selection.getSelectedObjects().forEach(o => { if (o && o.shear !== undefined) o.shear = (o.shear || 0) + skewAmt; });
+              if (proj.selection && proj.selection.numObjects > 0) {
+                if (mode && mode.includes("pivot") && proj.selection.numObjects === 1) {
+                  const o = proj.selection.getSelectedObjects()[0];
+                  const postPiv = this._truePivot || this._pivot || prePiv;
+                  if (o && postPiv) {
+                    const rel = { dx: postPiv.x - (o.x || 0), dy: postPiv.y - (o.y || 0) };
+                    o._waSavedPivot = rel;
+                    try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {}
+                  }
+                }
+                if (delta && st.scaleMode === "uniform" && (mode === "scale-corner" || wasEdge)) {
+                  proj.selection.getSelectedObjects().forEach(o => {
+                    if (!o || o.scaleX === undefined || o.scaleY === undefined) return;
+                    const s = Math.max(Math.abs(o.scaleX), Math.abs(o.scaleY));
+                    o.scaleX = (o.scaleX < 0 ? -1 : 1) * s;
+                    o.scaleY = (o.scaleY < 0 ? -1 : 1) * s;
+                  });
                   if (proj.view) proj.view.render();
+                }
+                if (delta && st.scaleMode === "skew" && wasEdge) {
+                  const sx = Math.abs(delta.x - 1) > 0.005 ? Math.round((delta.x - 1) * 45) : 0;
+                  const sy = Math.abs(delta.y - 1) > 0.005 ? Math.round((delta.y - 1) * 45) : 0;
+                  if (sx !== 0 || sy !== 0) {
+                    proj.selection.getSelectedObjects().forEach(o => {
+                      if (!o) return;
+                      if (sx !== 0 && o.scaleX !== undefined && delta.x) o.scaleX = o.scaleX / delta.x;
+                      if (sy !== 0 && o.scaleY !== undefined && delta.y) o.scaleY = o.scaleY / delta.y;
+                      if (o.shear !== undefined) o.shear = (o.shear || 0) + (sx || sy);
+                      const vItem = o.view && o.view.item;
+                      if (vItem && vItem.skew) vItem.skew(sx, sy);
+                    });
+                    if (proj.view) proj.view.render();
+                  }
                 }
               }
             };
           }
 
-          if (sw && sw.currentTransformation) { requestAnimationFrame(tick); return; }
+          const hU = proj.history && proj.history._undoStack ? proj.history._undoStack.length : -1;
+          const hR = proj.history && proj.history._redoStack ? proj.history._redoStack.length : -1;
+          if (proj._waLastU !== undefined && (proj._waLastU !== hU || proj._waLastR !== hR)) {
+            proj._waHLock = Date.now() + 250;
+            tl.layers.forEach(l => { l._waLastT = null; });
+          }
+          proj._waLastU = hU; proj._waLastR = hR;
+          if ((proj._waHLock && Date.now() < proj._waHLock) || (sw && sw.currentTransformation)) {
+            tl.layers.forEach(l => { l._waLastT = null; });
+            requestAnimationFrame(tick);
+            return;
+          }
+          if (sw && proj.selection && proj.selection.numObjects === 1 && window.paper) {
+            const selObj = proj.selection.getSelectedObjects()[0];
+            if (selObj) {
+              if (!selObj._waSavedPivot) {
+                try { const r = localStorage.getItem("wa_pivot_" + selObj.uuid); if (r) selObj._waSavedPivot = JSON.parse(r); } catch (e) {}
+              }
+              if (selObj._waSavedPivot) {
+                const px = (selObj.x || 0) + selObj._waSavedPivot.dx, py = (selObj.y || 0) + selObj._waSavedPivot.dy;
+                const cur = sw._truePivot || sw._pivot;
+                if (!cur || Math.abs(cur.x - px) > 0.1 || Math.abs(cur.y - py) > 0.1) {
+                  const pt = new paper.Point(px, py);
+                  if (sw._truePivot) sw._truePivot = pt.clone();
+                  if (sw._pivot) sw._pivot = pt.clone();
+                  if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
+                }
+              }
+            }
+          }
 
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame;
