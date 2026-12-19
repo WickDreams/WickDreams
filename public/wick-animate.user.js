@@ -141,10 +141,13 @@
       try {
         const proj = getProject();
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
-          const tl = proj.activeTimeline, pProj = proj.view && proj.view.paper && proj.view.paper.project;
+          const tl = proj.activeTimeline;
+          const pProj = proj.view && proj.view.paper && proj.view.paper.project;
 
           tl.layers.forEach(l => {
-            const saved = localStorage.getItem("wa_parent_" + l.uuid); if (saved && saved !== "none") l.parentLayerUUID = saved; else if (saved === "none") l.parentLayerUUID = null;
+            const saved = localStorage.getItem("wa_parent_" + l.uuid);
+            if (saved && saved !== "none") l.parentLayerUUID = saved;
+            else if (saved === "none") l.parentLayerUUID = null;
           });
 
           if (st.hideBorders && pProj && pProj.layers) {
@@ -153,106 +156,24 @@
             }));
           }
 
-          if (pProj && pProj.layers) {
-            pProj.layers.forEach(lay => {
-              if (!lay || !lay.data) return;
-              if (lay.data.wickType === "inactive_layer" || lay.name === "inactive_layer") {
-                lay.visible = !!(st.outsideClip && proj.focus && !proj.focus.isRoot);
-                lay.opacity = 0.28;
-              }
-            });
-          }
+          const cursorTool = proj.tools && (proj.tools.cursor || proj.tools._cursor);
+          const sw = (proj.view && (proj.view._selectionWidget || proj.view.selectionWidget)) ||
+                     (cursorTool && (cursorTool._selectionWidget || cursorTool.selectionWidget)) ||
+                     (proj.view && Object.values(proj.view).find(v => v && typeof v.updateTransformation === "function"));
 
-          const sw = proj.view && proj.view._selectionWidget;
-
-          const hU = proj.history && proj.history._undoStack ? proj.history._undoStack.length : -1;
-          const hR = proj.history && proj.history._redoStack ? proj.history._redoStack.length : -1;
-          if (proj._waLastU !== undefined && (proj._waLastU !== hU || proj._waLastR !== hR)) {
-            proj._waHLock = Date.now() + 150;
-            tl.layers.forEach(l => { l._waLastT = null; });
-            setTimeout(() => {
-              try {
-                tl.layers.forEach(cl => {
-                  if (!cl._waRelOffset) { try { const r = localStorage.getItem("wa_rel_" + cl.uuid); if (r) cl._waRelOffset = JSON.parse(r); } catch (e) {} }
-                  if (!cl.parentLayerUUID || !cl.activeFrame || !cl._waRelOffset) return;
-                  const pl = tl.layers.find(x => x.uuid === cl.parentLayerUUID);
-                  const pf = pl && pl.activeFrame;
-                  const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
-                  if (!po) return;
-                  const r = cl._waRelOffset;
-                  const rad = ((po.rotation || 0) - r.pr) * Math.PI / 180;
-                  const cos = Math.cos(rad), sin = Math.sin(rad);
-                  const dsx = r.psx ? (po.scaleX || 1) / r.psx : 1;
-                  const dsy = r.psy ? (po.scaleY || 1) / r.psy : 1;
-                  [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => {
-                    const rx = r.dx * dsx, ry = r.dy * dsy;
-                    ci.x = (po.x || 0) + (rx * cos - ry * sin);
-                    ci.y = (po.y || 0) + (rx * sin + ry * cos);
-                    if (ci.rotation !== undefined) ci.rotation = r.cr + ((po.rotation || 0) - r.pr);
-                    if (ci.scaleX !== undefined) ci.scaleX = r.csx * dsx;
-                    if (ci.scaleY !== undefined) ci.scaleY = r.csy * dsy;
-                  });
-                });
-                if (proj.view) proj.view.render();
-              } catch (e) {}
-            }, 60);
-          }
-          proj._waLastU = hU;
-          proj._waLastR = hR;
-
-          if (proj._waHLock && Date.now() < proj._waHLock) {
-            tl.layers.forEach(l => { l._waLastT = null; });
-            requestAnimationFrame(tick);
-            return;
-          }
-
-          
-          // Capture & preserve stickmanred skew across Tween frames
-          tl.layers.forEach(ly => {
-            if (!ly.activeFrame) return;
-            const hasTween = ly.activeFrame.tweens && ly.activeFrame.tweens.length > 0;
-            [].concat(ly.activeFrame.clips || [], ly.activeFrame.paths || [], ly.activeFrame.images || []).forEach(o => {
-              const vItem = o && o.view && o.view.item;
-              if (!vItem || !vItem.matrix) return;
-              if (!hasTween && !proj.playing) {
-                const rotRad = (o.rotation || 0) * Math.PI / 180;
-                const unrot = vItem.matrix.clone().rotate(-o.rotation || 0);
-                const shX = unrot.d ? unrot.c / unrot.d : 0;
-                const shY = unrot.a ? unrot.b / unrot.a : 0;
-                if (Math.abs(shX) > 0.002 || Math.abs(shY) > 0.002) {
-                  o._waSkew = { shX, shY };
-                  ly._waLayerSkew = { shX, shY };
-                } else {
-                  o._waSkew = null;
-                }
-              } else {
-                const sk = o._waSkew || ly._waLayerSkew;
-                if (sk && (Math.abs(sk.shX) > 0.002 || Math.abs(sk.shY) > 0.002)) {
-                  const unrot = vItem.matrix.clone().rotate(-(o.rotation || 0));
-                  const curShX = unrot.d ? unrot.c / unrot.d : 0;
-                  if (Math.abs(curShX - sk.shX) > 0.005) {
-                    vItem.shear(sk.shX - curShX, 0, vItem.position);
-                  }
-                }
-              }
-            });
-          });
-
-          
-          const swLive = (proj.view && (proj.view._selectionWidget || proj.view.selectionWidget)) || (proj.view && Object.values(proj.view).find(v => v && typeof v.updateTransformation === "function"));
-          if (swLive && !swLive.__waLiveSkewHooked && typeof swLive.updateTransformation === "function") {
-            swLive.__waLiveSkewHooked = true;
-            const origStart = swLive.startTransformation.bind(swLive);
-            swLive.startTransformation = function (item, e) {
+          if (sw && !sw.__waHookedV2 && typeof sw.updateTransformation === "function") {
+            sw.__waHookedV2 = true;
+            const origStart = sw.startTransformation.bind(sw);
+            sw.startTransformation = function (item, e) {
               origStart(item, e);
               this._waStartPt = e && e.point ? e.point.clone() : null;
               this._waHandleEdge = item && item.data ? item.data.handleEdge : "";
               this._waLastShear = { x: 0, y: 0 };
             };
-            const origUpdate = swLive.updateTransformation.bind(swLive);
-            swLive.updateTransformation = function (item, e) {
-              const isSkewActive = (st.scaleMode === "skew" || window.__waSkewShortcut || (e && e.modifiers && (e.modifiers.command || e.modifiers.control || e.modifiers.alt)));
-              if (this.currentTransformation === "scale-edge" && isSkewActive && e && e.point && this._waStartPt && window.paper) {
+            const origUpdate = sw.updateTransformation.bind(sw);
+            sw.updateTransformation = function (item, e) {
+              const skewOn = (st.scaleMode === "skew" || window.__waSkewShortcut || (e && e.modifiers && (e.modifiers.command || e.modifiers.control || e.modifiers.alt)));
+              if (this.currentTransformation === "scale-edge" && skewOn && e && e.point && this._waStartPt && window.paper) {
                 const edge = (item && item.data && item.data.handleEdge) || this._waHandleEdge || "";
                 const vert = edge === "topCenter" || edge === "bottomCenter";
                 const sign = (edge === "topCenter" || edge === "leftCenter") ? -1 : 1;
@@ -277,51 +198,97 @@
             };
           }
 
-
-          const syncChildren = (parentLayer) => {
-            const f = parentLayer.activeFrame;
-            const obj = f && ((f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]));
-            if (!obj) { parentLayer._waLastT = null; return; }
-            const curr = { x: obj.x || 0, y: obj.y || 0, r: obj.rotation || 0, sx: obj.scaleX || 1, sy: obj.scaleY || 1, fUUID: f.uuid };
-            const prev = parentLayer._waLastT; parentLayer._waLastT = curr;
-            if (!prev || prev.fUUID !== curr.fUUID) return;
-            const dx = curr.x - prev.x, dy = curr.y - prev.y, dr = curr.r - prev.r;
-            const dsx = prev.sx ? curr.sx / prev.sx : 1, dsy = prev.sy ? curr.sy / prev.sy : 1;
-            if (Math.abs(dx) + Math.abs(dy) + Math.abs(dr) + Math.abs(dsx - 1) + Math.abs(dsy - 1) < 0.0001) return;
-            const rad = (dr * Math.PI) / 180, cos = Math.cos(rad), sin = Math.sin(rad);
-            let moved = false;
-            tl.layers.forEach(cl => {
-              if (cl.parentLayerUUID !== parentLayer.uuid || !cl.activeFrame) return;
-              [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => {
-                let rx = ((ci.x || 0) - prev.x) * dsx, ry = ((ci.y || 0) - prev.y) * dsy;
-                ci.x = curr.x + (rx * cos - ry * sin);
-                ci.y = curr.y + (rx * sin + ry * cos);
-                if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + dr;
-                if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * dsx;
-                if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * dsy;
-                cl._waRelOffset = { dx: ci.x - curr.x, dy: ci.y - curr.y, pr: curr.r, psx: curr.sx, psy: curr.sy, cr: ci.rotation || 0, csx: ci.scaleX || 1, csy: ci.scaleY || 1 };
-                moved = true;
-              });
-              syncChildren(cl);
-            });
-            if (moved) {
-              if (proj.view) proj.view.render();
-              
+          const curMode = sw && sw.currentTransformation ? sw.currentTransformation : null;
+          if (curMode && curMode.includes("pivot")) {
+            proj._waWasMovingPivot = true;
+          } else if (!curMode && proj._waWasMovingPivot) {
+            proj._waWasMovingPivot = false;
+            if (sw && proj.selection && proj.selection.numObjects === 1) {
+              const o = proj.selection.getSelectedObjects()[0];
+              const piv = sw._truePivot || sw._pivot || sw.pivot;
+              if (o && piv) {
+                const rel = { dx: piv.x - (o.x || 0), dy: piv.y - (o.y || 0) };
+                o._waSavedPivot = rel;
+                try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {}
+              }
             }
-          };
-          tl.layers.forEach(l => { if (!l.parentLayerUUID) syncChildren(l); });
+          }
+
+          const selObjs = (proj.selection && proj.selection.getSelectedObjects) ? proj.selection.getSelectedObjects() : [];
+          const selSig = selObjs.map(o => o && o.uuid).join(",");
+          if (selSig !== proj._waLastSelSig) {
+            proj._waLastSelSig = selSig;
+            if (sw && selObjs.length === 1 && window.paper) {
+              const o = selObjs[0];
+              if (!o._waSavedPivot) {
+                try { const r = localStorage.getItem("wa_pivot_" + o.uuid); if (r) o._waSavedPivot = JSON.parse(r); } catch (e) {}
+              }
+              if (o._waSavedPivot) {
+                const pt = new paper.Point((o.x || 0) + o._waSavedPivot.dx, (o.y || 0) + o._waSavedPivot.dy);
+                if (sw._truePivot) sw._truePivot = pt.clone();
+                if (sw._pivot) sw._pivot = pt.clone();
+                if (sw.pivot && sw.pivot.set) sw.pivot.set(pt.x, pt.y);
+                if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
+                if (sw._pivotPointHandle && sw._pivotPointHandle.position) sw._pivotPointHandle.position = pt.clone();
+              }
+            }
+          }
+
+          let needRender = false;
+          const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
+
+          tl.layers.forEach(cl => {
+            const pUUID = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
+            if (!pUUID || pUUID === "none" || !cl.activeFrame) return;
+            const pl = tl.layers.find(x => x.uuid === pUUID);
+            const pf = pl && pl.activeFrame;
+            const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
+            const children = [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []);
+            if (!po || children.length === 0) return;
+
+            const c0 = children[0];
+            if (!cl._waRelOffset) {
+              try { const r = localStorage.getItem("wa_rel_" + cl.uuid); if (r) cl._waRelOffset = JSON.parse(r); } catch (e) {}
+            }
+
+            if ((isSelected(c0) && !isSelected(po)) || !cl._waRelOffset) {
+              const rel = { dx: (c0.x || 0) - (po.x || 0), dy: (c0.y || 0) - (po.y || 0), pr: po.rotation || 0, psx: po.scaleX || 1, psy: po.scaleY || 1, cr: c0.rotation || 0, csx: c0.scaleX || 1, csy: c0.scaleY || 1 };
+              cl._waRelOffset = rel;
+              try { localStorage.setItem("wa_rel_" + cl.uuid, JSON.stringify(rel)); } catch (e) {}
+              return;
+            }
+
+            const r = cl._waRelOffset;
+            const dRot = (po.rotation || 0) - r.pr;
+            const rad = dRot * Math.PI / 180;
+            const cos = Math.cos(rad), sin = Math.sin(rad);
+            const dsx = r.psx ? (po.scaleX || 1) / r.psx : 1;
+            const dsy = r.psy ? (po.scaleY || 1) / r.psy : 1;
+            const rx = r.dx * dsx, ry = r.dy * dsy;
+            const targetX = (po.x || 0) + (rx * cos - ry * sin);
+            const targetY = (po.y || 0) + (rx * sin + ry * cos);
+            const targetRot = r.cr + dRot;
+            const targetSX = r.csx * dsx;
+            const targetSY = r.csy * dsy;
+
+            if (Math.abs((c0.x || 0) - targetX) > 0.05 || Math.abs((c0.y || 0) - targetY) > 0.05 || Math.abs((c0.rotation || 0) - targetRot) > 0.05 || Math.abs((c0.scaleX || 1) - targetSX) > 0.002 || Math.abs((c0.scaleY || 1) - targetSY) > 0.002) {
+              c0.x = targetX;
+              c0.y = targetY;
+              if (c0.rotation !== undefined) c0.rotation = targetRot;
+              if (c0.scaleX !== undefined) c0.scaleX = targetSX;
+              if (c0.scaleY !== undefined) c0.scaleY = targetSY;
+              needRender = true;
+            }
+          });
+
+          if (needRender && proj.view) proj.view.render();
         }
       } catch (e) {}
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
-  function applyLayout(mode) {
-    st.layout = mode; localStorage.setItem("wa_layout", mode);
-    const waitEl = document.getElementById("wait-overlay");
-    if (waitEl) { waitEl.innerHTML = "Please wait..."; waitEl.style.display = "block"; setTimeout(() => { waitEl.style.display = "none"; }, 450); }
-    setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
-  }
+
 
   function startUI() {
     if (!document.getElementById("wa-clean-css")) {
