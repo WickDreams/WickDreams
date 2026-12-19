@@ -334,7 +334,7 @@
     };
     new MutationObserver(syncDOM).observe(document.body, { childList: true, subtree: true });
     setInterval(syncDOM, 300);
-  }
+    }
 
   const boot = setInterval(() => { if (window.Wick && getProject()) { clearInterval(boot); startEngine(); startUI(); } }, 250);
 })(typeof this !== "undefined" ? this : null);
