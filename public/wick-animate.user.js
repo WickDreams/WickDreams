@@ -70,7 +70,22 @@
 
   window.__waSkewShortcut = false;
   window.addEventListener("keydown", e => {
-    if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") window.__waSkewShortcut = true;
+    if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") {
+      window.__waSkewShortcut = true;
+      localStorage.setItem("wickAnimateMobileSkew", "true");
+    }
+    if (e.key === "Shift") {
+      localStorage.setItem("wickAnimateUniformTransform", "true");
+    }
+  }, true);
+  window.addEventListener("keyup", e => {
+    if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") {
+      window.__waSkewShortcut = false;
+      localStorage.setItem("wickAnimateMobileSkew", st.scaleMode === "skew" ? "true" : "false");
+    }
+    if (e.key === "Shift") {
+      localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
+    }
   }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") window.__waSkewShortcut = false;
@@ -156,87 +171,109 @@
             }));
           }
 
-          // Force-inject Skew & Pivot directly into vanilla Wick 1.19.3 SelectionWidget prototype!
-          if (!window.__waSelectionPatched) {
-            const pScope = proj.view && proj.view.paper;
-            const cTool = proj.tools && (proj.tools.cursor || proj.tools._cursor);
-            const swObj = (cTool && (cTool._selectionWidget || cTool._selection)) ||
-                          (proj.view && (proj.view._selectionWidget || proj.view.selectionWidget)) ||
-                          (pScope && pScope.SelectionWidget && pScope.SelectionWidget.prototype);
-            const swProto = swObj && (swObj.updateTransformation ? swObj : swObj.prototype);
+          // Force-feed vanilla Wick 1.19.3 via proj.tools.cursor Paper.js Tool events (onMouseDown / onMouseDrag / onMouseUp)
+          const cTool = proj.tools && (proj.tools.cursor || proj.tools._cursor);
+          if (cTool && !cTool.__waCursorHooked && typeof cTool.onMouseDown === "function") {
+            cTool.__waCursorHooked = true;
+            const origDown = cTool.onMouseDown.bind(cTool);
+            const origDrag = cTool.onMouseDrag.bind(cTool);
+            const origUp = cTool.onMouseUp ? cTool.onMouseUp.bind(cTool) : null;
 
-            if (swProto && typeof swProto.updateTransformation === "function") {
-              window.__waSelectionPatched = true;
-              const origStart = swProto.startTransformation;
-              const origUpdate = swProto.updateTransformation;
+            cTool.onMouseDown = function (e) {
+              this._waMode = null;
+              this._waEdge = "";
+              this._waStartPt = e && e.point ? e.point.clone() : null;
+              this._waLastShear = { x: 0, y: 0 };
 
-              swProto.startTransformation = function (item, e) {
-                origStart.apply(this, arguments);
-                this._waEdge = item && item.data ? item.data.handleEdge : "";
-                this._waHandleType = item && item.data ? item.data.handleType : "";
-                this._waInitPt = e && e.point ? e.point.clone() : null;
-                this._waPrevShear = { x: 0, y: 0 };
-                if (item && item.data && item.data.handleType === "pivot") {
-                  this.currentTransformation = "move-pivot";
-                }
-              };
-
-              swProto.updateTransformation = function (item, e) {
-                // 1. Live Pivot dragging on vanilla Wick 1.19.3
-                if (this.currentTransformation === "move-pivot" && e && e.point) {
-                  if (this.pivot && this.pivot.set) this.pivot.set(e.point.x, e.point.y);
-                  if (this._truePivot && this._truePivot.set) this._truePivot.set(e.point.x, e.point.y);
-                  if (item && item.position) item.position = e.point.clone();
+              // Hit-test selection widget handles in pProj
+              if (pProj && e && e.point) {
+                const hit = pProj.hitTest(e.point, { fill: true, stroke: true, segments: true, tolerance: 8 });
+                const hItem = hit && hit.item;
+                const hData = hItem && hItem.data;
+                if (hData && (hData.handleType === "pivot" || (hItem.name && hItem.name.includes("pivot")))) {
+                  this._waMode = "pivot";
+                  this._waPivotItem = hItem;
                   return;
                 }
+                if (hData && hData.handleType === "scale" && hData.handleEdge && hData.handleEdge.includes("Center")) {
+                  const skewOn = (st.scaleMode === "skew" || window.__waSkewShortcut || (e.modifiers && (e.modifiers.command || e.modifiers.control || e.modifiers.alt)));
+                  if (skewOn && proj.selection && proj.selection.numObjects > 0) {
+                    this._waMode = "skew";
+                    this._waEdge = hData.handleEdge;
+                    const first = proj.selection.getSelectedObjects()[0];
+                    const vIt = first && first.view && first.view.item;
+                    this._waBounds = vIt && vIt.bounds ? vIt.bounds.clone() : { width: 100, height: 100, center: e.point.clone() };
+                    return;
+                  }
+                }
+              }
+              return origDown(e);
+            };
 
-                // 2. Live Edge Skewing when Scale Mode === "skew" OR Ctrl/Cmd/Alt shortcut held
-                const skewActive = (st.scaleMode === "skew" || window.__waSkewShortcut || (e && e.modifiers && (e.modifiers.command || e.modifiers.control || e.modifiers.alt)));
-                if (this.currentTransformation === "scale-edge" && skewActive && e && e.point && this._waInitPt) {
-                  const edge = (item && item.data && item.data.handleEdge) || this._waEdge || "";
-                  const isHorizEdge = edge === "topCenter" || edge === "bottomCenter";
-                  const dir = (edge === "topCenter" || edge === "leftCenter") ? -1 : 1;
-                  const delta = e.point.subtract(this._waInitPt);
-                  const piv = this._truePivot || this.pivot;
-                  const b = this.boundingBox || (this._ghost && this._ghost.bounds);
-                  const h = Math.max(20, b ? b.height : 100);
-                  const w = Math.max(20, b ? b.width : 100);
-
-                  const shX = isHorizEdge ? (delta.x / h) * dir : 0;
-                  const shY = !isHorizEdge ? (delta.y / w) * dir : 0;
-                  const stepX = shX - this._waPrevShear.x;
-                  const stepY = shY - this._waPrevShear.y;
-
-                  if (Math.abs(stepX) > 1e-4 || Math.abs(stepY) > 1e-4) {
-                    this._waPrevShear = { x: shX, y: shY };
-                    if (this._ghost && this._ghost.shear) this._ghost.shear(stepX, stepY, piv);
-                    if (this.item && this.item.shear) this.item.shear(stepX, stepY, piv);
-
-                    const p = getProject();
-                    if (p && p.selection) {
-                      p.selection.getSelectedObjects().forEach(o => {
-                        if (!o) return;
-                        const bake = (wObj) => {
-                          if (!wObj) return;
-                          const vIt = wObj.view && wObj.view.item;
-                          if (vIt && vIt.shear) vIt.shear(stepX, stepY, piv);
-                          if (vIt && vIt.exportJSON) wObj.json = vIt.exportJSON({ asString: false });
-                          if (wObj.path && wObj.path.shear) wObj.path.shear(stepX, stepY, piv);
-                          if (wObj.timeline && wObj.timeline.layers) {
-                            wObj.timeline.layers.forEach(ly => ly.activeFrame && [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(bake));
-                          }
-                        };
-                        bake(o);
+            cTool.onMouseDrag = function (e) {
+              if (this._waMode === "pivot" && e && e.point) {
+                if (this._waPivotItem) this._waPivotItem.position = e.point.clone();
+                if (proj.selection && proj.selection.numObjects === 1) {
+                  const o = proj.selection.getSelectedObjects()[0];
+                  if (o) { o.originX = e.point.x; o.originY = e.point.y; }
+                }
+                return;
+              }
+              if (this._waMode === "skew" && e && e.point && this._waStartPt) {
+                const vert = this._waEdge === "topCenter" || this._waEdge === "bottomCenter";
+                const dir = (this._waEdge === "topCenter" || this._waEdge === "leftCenter") ? -1 : 1;
+                const d = e.point.subtract(this._waStartPt);
+                const b = this._waBounds || { width: 100, height: 100, center: this._waStartPt };
+                const shX = vert ? (d.x / Math.max(20, b.height)) * dir : 0;
+                const shY = !vert ? (d.y / Math.max(20, b.width)) * dir : 0;
+                const stepX = shX - this._waLastShear.x;
+                const stepY = shY - this._waLastShear.y;
+                if (Math.abs(stepX) > 1e-4 || Math.abs(stepY) > 1e-4) {
+                  this._waLastShear = { x: shX, y: shY };
+                  const c = b.center;
+                  const shearItem = (it) => {
+                    if (!it) return;
+                    if (it.segments && it.segments.length > 0) {
+                      it.segments.forEach(seg => {
+                        const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
+                        seg.point.x = c.x + dx + stepX * dy;
+                        seg.point.y = c.y + dy + stepY * dx;
+                        if (seg.handleIn) { const hx = seg.handleIn.x, hy = seg.handleIn.y; seg.handleIn.x = hx + stepX * hy; seg.handleIn.y = hy + stepY * hx; }
+                        if (seg.handleOut) { const hx = seg.handleOut.x, hy = seg.handleOut.y; seg.handleOut.x = hx + stepX * hy; seg.handleOut.y = hy + stepY * hx; }
                       });
                     }
-                  }
-                  return;
+                    if (it.children) it.children.forEach(shearItem);
+                  };
+                  const bakeObj = (wObj) => {
+                    if (!wObj) return;
+                    const vIt = wObj.view && wObj.view.item;
+                    if (vIt) {
+                      shearItem(vIt);
+                      if (vIt.exportJSON) wObj.json = vIt.exportJSON({ asString: false });
+                      if (wObj.path && wObj.path.importJSON && vIt.exportJSON) wObj.path.importJSON(vIt.exportJSON({ asString: false }));
+                    }
+                    if (wObj.timeline && wObj.timeline.layers) {
+                      wObj.timeline.layers.forEach(ly => ly.activeFrame && [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(bakeObj));
+                    }
+                  };
+                  proj.selection.getSelectedObjects().forEach(bakeObj);
                 }
+                return;
+              }
+              return origDrag(e);
+            };
 
-                return origUpdate.apply(this, arguments);
-              };
-            }
+            cTool.onMouseUp = function (e) {
+              if (this._waMode === "skew" || this._waMode === "pivot") {
+                this._waMode = null;
+                if (proj.view) proj.view.render();
+                return;
+              }
+              if (origUp) return origUp(e);
+            };
           }
+
+          
 
           
 
