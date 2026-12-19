@@ -180,27 +180,70 @@
           const pScope = proj.view && proj.view.paper;
           if (pScope && pScope.view && !pScope.view.__waSkewViewHooked) {
             pScope.view.__waSkewViewHooked = true;
-            let skStart = null, skLast = { x: 0, y: 0 }, skCenter = null, skBounds = null, skBase = null;
+            let skStart = null, skLast = { x: 0, y: 0 }, skCenter = null, skBounds = null, skBase = null, skGhost = null;
+
+            const shearSegments = (it, c, sx, sy) => {
+              if (!it || !c) return;
+              if (it.segments && it.segments.length > 0) {
+                it.segments.forEach(seg => {
+                  const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
+                  seg.point.x = c.x + dx + sx * dy;
+                  seg.point.y = c.y + dy + sy * dx;
+                  if (seg.handleIn) { const hx = seg.handleIn.x, hy = seg.handleIn.y; seg.handleIn.x = hx + sx * hy; seg.handleIn.y = hy + sy * hx; }
+                  if (seg.handleOut) { const hx = seg.handleOut.x, hy = seg.handleOut.y; seg.handleOut.x = hx + sx * hy; seg.handleOut.y = hy + sy * hx; }
+                });
+              }
+              if (it.children) it.children.forEach(ch => shearSegments(ch, c, sx, sy));
+            };
 
             pScope.view.on("mousedown", e => {
               skStart = null;
+              if (skGhost) { try { skGhost.remove(); } catch (err) {} skGhost = null; }
               if (!window.__waSkewShortcut && st.scaleMode !== "skew") return;
               if (!proj.selection || proj.selection.numObjects === 0 || !e || !e.point) return;
               const first = proj.selection.getSelectedObjects()[0];
               const vIt = first && first.view && first.view.item;
               if (!vIt || !vIt.bounds) return;
+
               skStart = e.point.clone();
               skLast = { x: 0, y: 0 };
               skCenter = vIt.bounds.center.clone();
-              skBounds = { w: Math.max(20, vIt.bounds.width), h: Math.max(20, vIt.bounds.height) };
+              skBounds = { w: Math.max(20, vIt.bounds.width), h: Math.max(20, vIt.bounds.height), rect: vIt.bounds.clone() };
               skBase = { x: first.x || 0, y: first.y || 0, sx: first.scaleX || 1, sy: first.scaleY || 1 };
+
+              // Build live translucent blue wireframe ghost preview
+              skGhost = new pScope.Group();
+              const box = new pScope.Path.Rectangle(skBounds.rect);
+              box.strokeColor = "#3b82f6";
+              box.strokeWidth = 1.5;
+              box.dashArray = [5, 4];
+              box.fillColor = new pScope.Color(0.23, 0.51, 0.96, 0.08);
+              skGhost.addChild(box);
+
+              proj.selection.getSelectedObjects().forEach(o => {
+                const it = o && o.view && o.view.item;
+                if (it && it.clone) {
+                  const cl = it.clone({ insert: false });
+                  cl.opacity = 0.55;
+                  const tintWire = (node) => {
+                    if (!node) return;
+                    if (node.strokeColor) node.strokeColor = "#3b82f6";
+                    if (node.children) node.children.forEach(tintWire);
+                  };
+                  tintWire(cl);
+                  skGhost.addChild(cl);
+                }
+              });
             });
 
             pScope.view.on("mousedrag", e => {
               if (!skStart || !e || !e.point || !proj.selection || proj.selection.numObjects === 0) return;
+              const first = proj.selection.getSelectedObjects()[0];
+              if (skBase && first) {
+                first.x = skBase.x; first.y = skBase.y; first.scaleX = skBase.sx; first.scaleY = skBase.sy;
+              }
               const d = e.point.subtract(skStart);
               const horiz = Math.abs(d.x) >= Math.abs(d.y);
-              // Flip sign so dragging top/right edge follows mouse direction naturally in screen Y-down coords
               const shX = horiz ? -(d.x / skBounds.h) : 0;
               const shY = !horiz ? -(d.y / skBounds.w) : 0;
               const stepX = shX - skLast.x;
@@ -208,58 +251,55 @@
               if (Math.abs(stepX) < 1e-4 && Math.abs(stepY) < 1e-4) return;
               skLast = { x: shX, y: shY };
 
-              const shearSegments = (it, c) => {
-                if (!it || !c) return;
-                if (it.segments && it.segments.length > 0) {
-                  it.segments.forEach(seg => {
-                    const dx = seg.point.x - c.x, dy = seg.point.y - c.y;
-                    seg.point.x = c.x + dx + stepX * dy;
-                    seg.point.y = c.y + dy + stepY * dx;
-                    if (seg.handleIn) { const hx = seg.handleIn.x, hy = seg.handleIn.y; seg.handleIn.x = hx + stepX * hy; seg.handleIn.y = hy + stepY * hx; }
-                    if (seg.handleOut) { const hx = seg.handleOut.x, hy = seg.handleOut.y; seg.handleOut.x = hx + stepX * hy; seg.handleOut.y = hy + stepY * hx; }
-                  });
-                }
-                if (it.children) it.children.forEach(ch => shearSegments(ch, c));
-              };
-
-              const bakeObj = (wObj, isInsideClip) => {
-                if (!wObj) return;
-                const isClip = !!(wObj.timeline && wObj.timeline.layers);
-                if (!isClip) {
-                  const targetPath = wObj.path || (wObj.view && wObj.view.item);
-                  const center = isInsideClip
-                    ? (targetPath && targetPath.bounds ? targetPath.bounds.center : { x: 0, y: 0 })
-                    : skCenter;
-                  if (wObj.path) shearSegments(wObj.path, center);
-                  if (wObj.view && wObj.view.item && wObj.view.item !== wObj.path) shearSegments(wObj.view.item, center);
-                  const srcIt = wObj.path || (wObj.view && wObj.view.item);
-                  if (srcIt && srcIt.exportJSON) wObj.json = srcIt.exportJSON({ asString: false });
-                  if (wObj.view && wObj.view.render) wObj.view.render();
-                } else {
-                  wObj.timeline.layers.forEach(ly => {
-                    if (!ly.activeFrame) return;
-                    [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(child => bakeObj(child, true));
-                  });
-                  if (wObj.view && wObj.view.render) wObj.view.render();
-                }
-              };
-
-              proj.selection.getSelectedObjects().forEach((o, idx) => {
-                if (!o) return;
-                if (skBase && idx === 0) {
-                  o.x = skBase.x; o.y = skBase.y; o.scaleX = skBase.sx; o.scaleY = skBase.sy;
-                }
-                bakeObj(o, false);
-              });
+              // Update live shadow/ghost preview while dragging
+              if (skGhost) {
+                shearSegments(skGhost, skCenter, stepX, stepY);
+              }
             });
 
             pScope.view.on("mouseup", () => {
-              if (skStart) {
-                skStart = null;
+              if (!skStart) return;
+              const finalX = skLast.x, finalY = skLast.y;
+              const c = skCenter;
+              skStart = null;
+              if (skGhost) { try { skGhost.remove(); } catch (err) {} skGhost = null; }
+
+              if (Math.abs(finalX) > 1e-4 || Math.abs(finalY) > 1e-4) {
+                const bakeObj = (wObj, isInsideClip) => {
+                  if (!wObj) return;
+                  const isClip = !!(wObj.timeline && wObj.timeline.layers);
+                  if (!isClip) {
+                    const targetPath = wObj.path || (wObj.view && wObj.view.item);
+                    const center = isInsideClip
+                      ? (targetPath && targetPath.bounds ? targetPath.bounds.center : { x: 0, y: 0 })
+                      : c;
+                    if (wObj.path) shearSegments(wObj.path, center, finalX, finalY);
+                    if (wObj.view && wObj.view.item && wObj.view.item !== wObj.path) shearSegments(wObj.view.item, center, finalX, finalY);
+                    const srcIt = wObj.path || (wObj.view && wObj.view.item);
+                    if (srcIt && srcIt.exportJSON) wObj.json = srcIt.exportJSON({ asString: false });
+                    if (wObj.view && wObj.view.render) wObj.view.render();
+                  } else {
+                    wObj.timeline.layers.forEach(ly => {
+                      if (!ly.activeFrame) return;
+                      [].concat(ly.activeFrame.paths || [], ly.activeFrame.clips || []).forEach(child => bakeObj(child, true));
+                    });
+                    if (wObj.view && wObj.view.render) wObj.view.render();
+                  }
+                };
+
+                proj.selection.getSelectedObjects().forEach((o, idx) => {
+                  if (!o) return;
+                  if (skBase && idx === 0) {
+                    o.x = skBase.x; o.y = skBase.y; o.scaleX = skBase.sx; o.scaleY = skBase.sy;
+                  }
+                  bakeObj(o, false);
+                });
                 if (proj.view) proj.view.render();
               }
             });
           }
+
+          
 
           
 
