@@ -211,6 +211,15 @@
                 ? { x: this._ghost.data.scale.x || 1, y: this._ghost.data.scale.y || 1 }
                 : null;
               origFinish.apply(this, arguments);
+              if (mode && mode.includes("pivot") && proj.selection && proj.selection.numObjects === 1) {
+                const o = proj.selection.getSelectedObjects()[0];
+                const postPivot = this._truePivot || this._pivot || prePivot;
+                if (o && postPivot) {
+                  const rel = { dx: postPivot.x - (o.x || 0), dy: postPivot.y - (o.y || 0) };
+                  o._waSavedPivot = rel;
+                  try { localStorage.setItem("wa_pivot_" + o.uuid, JSON.stringify(rel)); } catch (e) {}
+                }
+              }
               if (st.skew && wasEdge && delta && proj.selection && proj.selection.numObjects > 0) {
                 const skewX = Math.round((delta.x - 1) * 45);
                 const skewY = Math.round((delta.y - 1) * 45);
@@ -229,6 +238,29 @@
           }
 
           if (sw && sw.currentTransformation) { requestAnimationFrame(tick); return; }
+
+          if (sw && !sw.currentTransformation && proj.selection && proj.selection.numObjects === 1 && window.paper) {
+            const selObj = proj.selection.getSelectedObjects()[0];
+            if (selObj) {
+              if (!selObj._waSavedPivot) {
+                try {
+                  const raw = localStorage.getItem("wa_pivot_" + selObj.uuid);
+                  if (raw) selObj._waSavedPivot = JSON.parse(raw);
+                } catch (e) {}
+              }
+              if (selObj._waSavedPivot) {
+                const px = (selObj.x || 0) + selObj._waSavedPivot.dx;
+                const py = (selObj.y || 0) + selObj._waSavedPivot.dy;
+                const cur = sw._truePivot || sw._pivot;
+                if (!cur || Math.abs(cur.x - px) > 0.1 || Math.abs(cur.y - py) > 0.1) {
+                  const pt = new paper.Point(px, py);
+                  if (sw._truePivot) sw._truePivot = pt.clone();
+                  if (sw._pivot) sw._pivot = pt.clone();
+                  if (sw._pivotItem && sw._pivotItem.position) sw._pivotItem.position = pt.clone();
+                }
+              }
+            }
+          }
 
           const syncChildren = (parentLayer) => {
             const f = parentLayer.activeFrame;
