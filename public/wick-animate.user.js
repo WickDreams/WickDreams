@@ -326,14 +326,25 @@
               proj.addAsset(asset);
               if (proj.projectDidChange) proj.projectDidChange();
               if (proj.view && proj.view.render) proj.view.render();
-              const filterInp = document.querySelector(".asset-library input");
-              if (filterInp) {
-                const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-                const prevVal = filterInp.value;
-                setter.call(filterInp, prevVal + " ");
-                filterInp.dispatchEvent(new Event("input", { bubbles: true }));
-                setTimeout(() => { setter.call(filterInp, prevVal); filterInp.dispatchEvent(new Event("input", { bubbles: true })); }, 20);
-              }
+              const forceReactRefresh = () => {
+                const targets = [document.querySelector(".asset-library"), document.getElementById("root"), document.body];
+                for (const el of targets) {
+                  if (!el) continue;
+                  const fk = Object.keys(el).find(k => k.startsWith("__reactFiber") || k.startsWith("__reactInternalInstance"));
+                  let node = fk && el[fk];
+                  while (node) {
+                    if (node.stateNode && typeof node.stateNode.forceUpdate === "function") {
+                      try { node.stateNode.forceUpdate(); } catch (e) {}
+                    }
+                    if (node.stateNode && typeof node.stateNode.projectDidChange === "function") {
+                      try { node.stateNode.projectDidChange(); } catch (e) {}
+                    }
+                    node = node.return;
+                  }
+                }
+              };
+              forceReactRefresh();
+              setTimeout(forceReactRefresh, 50);
               const libBtn = document.querySelector(".wa-desktop-tab[data-tab='library']");
               if (libBtn && st.desktopTab === "library") libBtn.click();
               showToast('Saved "' + (clip.identifier || "Clip") + '" to Library!');
