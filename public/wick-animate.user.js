@@ -284,7 +284,7 @@
       if (!insp.querySelector(".wa-inspector-group")) {
         const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = clip.uuid;
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
-        const siblingClips = (proj.activeFrame ? proj.activeFrame.clips : (proj.activeTimeline && proj.activeTimeline.activeFrames ? proj.activeTimeline.activeFrames.flatMap(f => f.clips || []) : [])).filter(c => c && c !== clip && c.identifier !== "WickDreamsAddon");
+        const siblingClips = ((proj.activeTimeline && proj.activeTimeline.layers) || []).flatMap(l => (l.activeFrame && l.activeFrame.clips) || []).filter(c => c && c !== clip && c.identifier !== "WickDreamsAddon");
         const opts = "<option value=\"\">Select Parent Clip...</option>" + siblingClips.map((c, idx) => "<option value=\"" + c.uuid + "\">" + (c.identifier || ("Clip " + (idx + 1))) + "</option>").join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
         box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Rig Parent Clip:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
