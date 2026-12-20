@@ -2,7 +2,7 @@
   "use strict";
   if (clipSelf && clipSelf.project) {
     window.project = clipSelf.project;
-    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0;
+    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0; try { const p = clipSelf.project; if (p && p.root && p.root.timeline && window.Wick) { let al = p.root.timeline.layers.find(l => l.name === "WickDreamsAddon"); if (!al) { al = new Wick.Layer({ name: "WickDreamsAddon" }); al.locked = true; al.hidden = true; p.root.timeline.addLayer(al); const af = new Wick.Frame({ start: 1, end: 9999 }); al.addFrame(af); af.addClip(clipSelf); } } } catch (e) {}
   }
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
@@ -107,7 +107,7 @@
         const pLayer = this.parent, tl = this.parentTimeline, pos = tl && tl.playheadPosition;
         const res = origCut.apply(this, arguments);
         if (!this._waCutting && pLayer && tl && tl.layers && pos) {
-          tl.layers.forEach(cl => {
+          const pD=new Map();tl.layers.forEach(pl=>{const pf=pl.activeFrame,po=pf&&((pf.clips&&pf.clips[0])||(pf.paths&&pf.paths[0])||(pf.images&&pf.images[0]));if(!po){pl._waPrev=null;return;}const cur={x:po.x||0,y:po.y||0,r:po.rotation||0,sx:po.scaleX||1,sy:po.scaleY||1,f:pf.uuid},prv=pl._waPrev;pl._waPrev=cur;if(!prv||prv.f!==cur.f)return;const dx=cur.x-prv.x,dy=cur.y-prv.y,dr=cur.r-prv.r,dsx=prv.sx?cur.sx/prv.sx:1,dsy=prv.sy?cur.sy/prv.sy:1;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dr)+Math.abs(dsx-1)+Math.abs(dsy-1)>0.0001)pD.set(pl.uuid,{prv,cur,dx,dy,dr,dsx,dsy});});tl.layers.forEach(cl => {
             const pid = cl.parentLayerUUID || localStorage.getItem("wa_parent_" + cl.uuid);
             if (pid === pLayer.uuid) {
               cl.parentLayerUUID = pid;
@@ -158,44 +158,9 @@
           const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
 
           tl.layers.forEach(cl => {
-            const pUUID = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
-            if (!pUUID || pUUID === "none" || !cl.activeFrame) return;
-            const pl = tl.layers.find(x => x.uuid === pUUID);
-            const pf = pl && pl.activeFrame;
-            const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
-            const children = [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []);
-            if (!po || children.length === 0) return;
+            const pUUID = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID; if (!pUUID || pUUID === "none" || !cl.activeFrame) return; const d = pD.get(pUUID); if (!d) return; const children = [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []); if (children.length === 0) return;
 
-            const c0 = children[0];
-            const psx = po.scaleX || 1, psy = po.scaleY || 1;
-            const pRad = (po.rotation || 0) * Math.PI / 180;
-            const pCos = Math.cos(pRad), pSin = Math.sin(pRad);
-
-            if ((isSelected(c0) && !isSelected(po)) || !cl._waRelOffset) {
-              const wdx = (c0.x || 0) - (po.x || 0);
-              const wdy = (c0.y || 0) - (po.y || 0);
-              const localX = (wdx * pCos + wdy * pSin) / psx;
-              const localY = (-wdx * pSin + wdy * pCos) / psy;
-              cl._waRelOffset = { lx: localX, ly: localY, dRot: (c0.rotation || 0) - (po.rotation || 0), rsx: (c0.scaleX || 1) / psx, rsy: (c0.scaleY || 1) / psy };
-              return;
-            }
-
-            const r = cl._waRelOffset;
-            const sx = r.lx * psx, sy = r.ly * psy;
-            const targetX = (po.x || 0) + (sx * pCos - sy * pSin);
-            const targetY = (po.y || 0) + (sx * pSin + sy * pCos);
-            const targetRot = (po.rotation || 0) + r.dRot;
-            const targetSX = r.rsx * psx;
-            const targetSY = r.rsy * psy;
-
-            if (Math.abs((c0.x || 0) - targetX) > 0.05 || Math.abs((c0.y || 0) - targetY) > 0.05 || Math.abs((c0.rotation || 0) - targetRot) > 0.05 || Math.abs((c0.scaleX || 1) - targetSX) > 0.002 || Math.abs((c0.scaleY || 1) - targetSY) > 0.002) {
-              c0.x = targetX;
-              c0.y = targetY;
-              if (c0.rotation !== undefined) c0.rotation = targetRot;
-              if (c0.scaleX !== undefined) c0.scaleX = targetSX;
-              if (c0.scaleY !== undefined) c0.scaleY = targetSY;
-              needRender = true;
-            }
+            const rad=d.dr*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);children.forEach(ci=>{if(isSelected(ci))return;const rx=((ci.x||0)-d.prv.x)*d.dsx,ry=((ci.y||0)-d.prv.y)*d.dsy;ci.x=d.cur.x+(rx*cos-ry*sin);ci.y=d.cur.y+(rx*sin+ry*cos);if(ci.rotation!==undefined)ci.rotation=(ci.rotation||0)+d.dr;if(ci.scaleX!==undefined)ci.scaleX=(ci.scaleX||1)*d.dsx;if(ci.scaleY!==undefined)ci.scaleY=(ci.scaleY||1)*d.dsy;needRender=true;});
           });
 
           if (needRender && proj.view) proj.view.render();
