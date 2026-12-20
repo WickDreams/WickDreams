@@ -322,6 +322,9 @@
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
       const existing = insp && insp.querySelector(".wa-inspector-group");
+      const titleNode = document.querySelector(".inspector .inspector-title, .inspector > div:first-child");
+      const isInspectingClip = titleNode && /Inspector\s*Clip/i.test((titleNode.innerText || titleNode.textContent || "").replace(/\s+/g," ").trim()) && insp && insp.querySelectorAll("input").length > 0;
+      if (!isInspectingClip) { if (existing) existing.remove(); return; }
       const inspPanel = document.querySelector(".inspector"); const isClipPanel = inspPanel && /^Inspector\s+Clip\b/i.test((inspPanel.innerText || "").trim()); if (!insp || !clip || !isClipPanel) { if (existing) existing.remove(); return; }
       if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
 
