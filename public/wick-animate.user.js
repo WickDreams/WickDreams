@@ -2,7 +2,7 @@
   "use strict";
   if (clipSelf && clipSelf.project) {
     window.project = clipSelf.project;
-    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0; try { const p = clipSelf.project; if (p && p.root && p.root.timeline && window.Wick) { let al = p.root.timeline.layers.find(l => l.name === "WickDreamsAddon"); if (!al) { al = new Wick.Layer({ name: "WickDreamsAddon" }); al.locked = true; al.hidden = true; p.root.timeline.addLayer(al); const af = new Wick.Frame({ start: 1, end: 9999 }); al.addFrame(af); af.addClip(clipSelf); } } } catch (e) {}
+    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0; try { const p = clipSelf.project; if (p && p.root && p.root.timeline && window.Wick) { let al = p.root.timeline.layers.find(l => l.name === "WickDreamsAddon"); if (!al) { al = new Wick.Layer({ name: "WickDreamsAddon" }); al.locked = true; al.hidden = true; p.root.timeline.addLayer(al); const af = new Wick.Frame({ start: 1, end: 1 }); al.addFrame(af); af.addClip(clipSelf); } } } catch (e) {}
   }
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
@@ -152,18 +152,7 @@
             }));
           }
 
-          // Direct Paper.js view event hook: holding Q / Alt / Ctrl (or Scale Mode: Skew) skews selected object live on vanilla Wick 1.19.3!
-          let needRender = false;
-          const selObjs = (proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
-          const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
-
-          tl.layers.forEach(cl => {
-            const pUUID = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID; if (!pUUID || pUUID === "none" || !cl.activeFrame) return; const d = pD.get(pUUID); if (!d) return; const children = [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []); if (children.length === 0) return;
-
-            const rad=d.dr*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);children.forEach(ci=>{if(isSelected(ci))return;const rx=((ci.x||0)-d.prv.x)*d.dsx,ry=((ci.y||0)-d.prv.y)*d.dsy;ci.x=d.cur.x+(rx*cos-ry*sin);ci.y=d.cur.y+(rx*sin+ry*cos);if(ci.rotation!==undefined)ci.rotation=(ci.rotation||0)+d.dr;if(ci.scaleX!==undefined)ci.scaleX=(ci.scaleX||1)*d.dsx;if(ci.scaleY!==undefined)ci.scaleY=(ci.scaleY||1)*d.dsy;needRender=true;});
-          });
-
-          if (needRender && proj.view) proj.view.render();
+          let needRender=false;const selObjs=(proj.selection&&proj.selection.getSelectedObjects&&proj.selection.getSelectedObjects())||[];const isSelected=(it)=>selObjs.some(x=>x&&x.uuid===it.uuid);const pD=new Map();tl.layers.forEach(pl=>{const pf=pl.activeFrame,po=pf&&((pf.clips&&pf.clips[0])||(pf.paths&&pf.paths[0])||(pf.images&&pf.images[0]));if(!po){pl._waPrev=null;return;}const cur={x:po.x||0,y:po.y||0,r:po.rotation||0,sx:po.scaleX||1,sy:po.scaleY||1,f:pf.uuid},prv=pl._waPrev;pl._waPrev=cur;if(!prv||prv.f!==cur.f)return;const dx=cur.x-prv.x,dy=cur.y-prv.y,dr=cur.r-prv.r,dsx=prv.sx?cur.sx/prv.sx:1,dsy=prv.sy?cur.sy/prv.sy:1;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dr)+Math.abs(dsx-1)+Math.abs(dsy-1)>0.0001)pD.set(pl.uuid,{prv,cur,dx,dy,dr,dsx,dsy});});tl.layers.forEach(cl=>{const pU=localStorage.getItem("wa_parent_"+cl.uuid)||cl.parentLayerUUID;if(!pU||pU==="none"||!cl.activeFrame)return;const d=pD.get(pU);if(!d)return;const ch=[].concat(cl.activeFrame.clips||[],cl.activeFrame.paths||[],cl.activeFrame.images||[]);if(!ch.length)return;const rad=d.dr*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);ch.forEach(ci=>{if(isSelected(ci))return;const rx=((ci.x||0)-d.prv.x)*d.dsx,ry=((ci.y||0)-d.prv.y)*d.dsy;ci.x=d.cur.x+(rx*cos-ry*sin);ci.y=d.cur.y+(rx*sin+ry*cos);if(ci.rotation!==undefined)ci.rotation=(ci.rotation||0)+d.dr;if(ci.scaleX!==undefined)ci.scaleX=(ci.scaleX||1)*d.dsx;if(ci.scaleY!==undefined)ci.scaleY=(ci.scaleY||1)*d.dsy;needRender=true;});});if (needRender && proj.view) proj.view.render();
         }
       } catch (e) {}
       requestAnimationFrame(tick);
