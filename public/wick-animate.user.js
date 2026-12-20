@@ -321,7 +321,15 @@
         }; const sm = box.querySelector("#wa-scale-mode-sel"); if (sm) sm.onchange = (e) => { window._waSetScaleMode(e.target.value); };
         box.querySelector("#wa-save-clip-btn").onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
-            Wick.ClipAsset.fromClip(clip, proj, (asset) => { proj.addAsset(asset); if (proj.projectDidChange) proj.projectDidChange(); showToast('Saved "' + (clip.identifier || "Clip") + '" to Library!'); });
+            Wick.ClipAsset.fromClip(clip, proj, (asset) => {
+              if (asset && !asset.name) asset.name = (clip.identifier || "Clip") + ".wickobj";
+              proj.addAsset(asset);
+              if (proj.projectDidChange) proj.projectDidChange();
+              if (proj.view && proj.view.render) proj.view.render();
+              const libBtn = document.querySelector(".wa-desktop-tab[data-tab='library']");
+              if (libBtn && st.desktopTab === "library") libBtn.click();
+              showToast('Saved "' + (clip.identifier || "Clip") + '" to Library!');
+            });
           }
         };
         const listEl = box.querySelector("#wa-fp-list"), fpBtn = box.querySelector("#wa-toggle-fp-btn");
