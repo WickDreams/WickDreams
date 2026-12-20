@@ -267,7 +267,17 @@
         }
       }
 
+      if (!window.__waSplitterWatch) {
+        window.__waSplitterWatch = true;
+        window.addEventListener("mouseup", () => {
+          const rp = document.querySelector(".right-reflex-container") || (document.querySelector(".inspector") && document.querySelector(".inspector").closest(".reflex-container"));
+          const oe = rp && (rp.closest(".reflex-element") || rp.parentElement);
+          if (oe) { const w = Math.round(oe.getBoundingClientRect().width); if (w > 190) st.rightPanelW = w; }
+        });
+      }
       const rightPanel = document.querySelector(".right-reflex-container") || (document.querySelector(".inspector") && document.querySelector(".inspector").closest(".reflex-container"));
+      const outerReflex = rightPanel && (rightPanel.closest(".reflex-element") || rightPanel.parentElement);
+      if (outerReflex && st.rightPanelW > 190) { outerReflex.style.minWidth = st.rightPanelW + "px"; outerReflex.style.width = st.rightPanelW + "px"; outerReflex.style.flex = "0 0 " + st.rightPanelW + "px"; }
       if (rightPanel) {
         let tabs = rightPanel.parentElement.querySelector(".wa-desktop-tabs");
         const fpPane = rightPanel.parentElement.querySelector(".wa-desktop-fp-pane");
