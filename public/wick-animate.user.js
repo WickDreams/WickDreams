@@ -281,6 +281,9 @@
         } else if (!tabs) {
           tabs = document.createElement("div"); tabs.className = "wa-desktop-tabs";
           tabs.innerHTML = "<button type=\"button\" class=\"wa-desktop-tab active\" data-tab=\"properties\">Properties</button><button type=\"button\" class=\"wa-desktop-tab\" data-tab=\"framepicker\">Frame Picker</button><button type=\"button\" class=\"wa-desktop-tab\" data-tab=\"library\">Library</button>";
+          const initOuter = rightPanel.closest(".reflex-element") || rightPanel.parentElement;
+          const initW = initOuter ? Math.round(initOuter.getBoundingClientRect().width) : 0;
+          if (initOuter && initW > 100) { initOuter.style.flex = "0 0 " + initW + "px"; initOuter.style.width = initW + "px"; }
           rightPanel.parentElement.insertBefore(tabs, rightPanel);
           rightPanel.style.height = "calc(100% - 34px)";
           const pane = document.createElement("div"); pane.className = "wa-desktop-fp-pane";
@@ -321,13 +324,16 @@
       const insp = document.querySelector(".inspector .inspector-content");
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
-      const existing = insp && insp.querySelector(".wa-inspector-group");
-      const titleNode = document.querySelector(".inspector .inspector-title, .inspector > div:first-child");
-      const isInspectingClip = titleNode && /Inspector\s*Clip/i.test((titleNode.innerText || titleNode.textContent || "").replace(/\s+/g," ").trim()) && insp && insp.querySelectorAll("input").length > 0;
-      if (!isInspectingClip) { if (existing) existing.remove(); return; }
-      const inspPanel = document.querySelector(".inspector"); const isClipPanel = inspPanel && /^Inspector\s+Clip\b/i.test((inspPanel.innerText || "").trim()); if (!insp || !clip || !isClipPanel) { if (existing) existing.remove(); return; }
-      if (existing && existing.dataset.clipUuid !== clip.uuid) existing.remove();
-
+      const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");
+      const tStr = tEl ? (tEl.innerText || tEl.textContent || "").replace(/\s+/g, " ").trim() : "";
+      const validClipView = insp && clip && /clip/i.test(tStr) && insp.querySelectorAll("input").length > 0;
+      if (!validClipView) {
+        document.querySelectorAll(".wa-inspector-group").forEach(el => el.remove());
+        return;
+      }
+      document.querySelectorAll(".wa-inspector-group").forEach(el => {
+        if (el.dataset.clipUuid !== clip.uuid) el.remove();
+      });
       if (!insp.querySelector(".wa-inspector-group")) {
         const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = clip.uuid;
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
