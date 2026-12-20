@@ -167,29 +167,26 @@
             if (!po || children.length === 0) return;
 
             const c0 = children[0];
-            if (!cl._waRelOffset) {
-              try { const r = localStorage.getItem("wa_rel_" + cl.uuid); if (r) cl._waRelOffset = JSON.parse(r); } catch (e) {}
-            }
+            const psx = po.scaleX || 1, psy = po.scaleY || 1;
+            const pRad = (po.rotation || 0) * Math.PI / 180;
+            const pCos = Math.cos(pRad), pSin = Math.sin(pRad);
 
             if ((isSelected(c0) && !isSelected(po)) || !cl._waRelOffset) {
-              const rel = { dx: (c0.x || 0) - (po.x || 0), dy: (c0.y || 0) - (po.y || 0), pr: po.rotation || 0, psx: po.scaleX || 1, psy: po.scaleY || 1, cr: c0.rotation || 0, csx: c0.scaleX || 1, csy: c0.scaleY || 1 };
-              cl._waRelOffset = rel;
-              try { localStorage.setItem("wa_rel_" + cl.uuid, JSON.stringify(rel)); } catch (e) {}
+              const wdx = (c0.x || 0) - (po.x || 0);
+              const wdy = (c0.y || 0) - (po.y || 0);
+              const localX = (wdx * pCos + wdy * pSin) / psx;
+              const localY = (-wdx * pSin + wdy * pCos) / psy;
+              cl._waRelOffset = { lx: localX, ly: localY, dRot: (c0.rotation || 0) - (po.rotation || 0), rsx: (c0.scaleX || 1) / psx, rsy: (c0.scaleY || 1) / psy };
               return;
             }
 
             const r = cl._waRelOffset;
-            const dRot = (po.rotation || 0) - r.pr;
-            const rad = dRot * Math.PI / 180;
-            const cos = Math.cos(rad), sin = Math.sin(rad);
-            const dsx = r.psx ? (po.scaleX || 1) / r.psx : 1;
-            const dsy = r.psy ? (po.scaleY || 1) / r.psy : 1;
-            const rx = r.dx * dsx, ry = r.dy * dsy;
-            const targetX = (po.x || 0) + (rx * cos - ry * sin);
-            const targetY = (po.y || 0) + (rx * sin + ry * cos);
-            const targetRot = r.cr + dRot;
-            const targetSX = r.csx * dsx;
-            const targetSY = r.csy * dsy;
+            const sx = r.lx * psx, sy = r.ly * psy;
+            const targetX = (po.x || 0) + (sx * pCos - sy * pSin);
+            const targetY = (po.y || 0) + (sx * pSin + sy * pCos);
+            const targetRot = (po.rotation || 0) + r.dRot;
+            const targetSX = r.rsx * psx;
+            const targetSY = r.rsy * psy;
 
             if (Math.abs((c0.x || 0) - targetX) > 0.05 || Math.abs((c0.y || 0) - targetY) > 0.05 || Math.abs((c0.rotation || 0) - targetRot) > 0.05 || Math.abs((c0.scaleX || 1) - targetSX) > 0.002 || Math.abs((c0.scaleY || 1) - targetSY) > 0.002) {
               c0.x = targetX;
