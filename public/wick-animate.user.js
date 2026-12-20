@@ -267,17 +267,7 @@
         }
       }
 
-      if (!window.__waSplitterWatch) {
-        window.__waSplitterWatch = true;
-        window.addEventListener("mouseup", () => {
-          const rp = document.querySelector(".right-reflex-container") || (document.querySelector(".inspector") && document.querySelector(".inspector").closest(".reflex-container"));
-          const oe = rp && (rp.closest(".reflex-element") || rp.parentElement);
-          if (oe) { const w = Math.round(oe.getBoundingClientRect().width); if (w > 190) st.rightPanelW = w; }
-        });
-      }
       const rightPanel = document.querySelector(".right-reflex-container") || (document.querySelector(".inspector") && document.querySelector(".inspector").closest(".reflex-container"));
-      const outerReflex = rightPanel && (rightPanel.closest(".reflex-element") || rightPanel.parentElement);
-      if (outerReflex && st.rightPanelW > 190) { outerReflex.style.minWidth = st.rightPanelW + "px"; outerReflex.style.width = st.rightPanelW + "px"; outerReflex.style.flex = "0 0 " + st.rightPanelW + "px"; }
       if (rightPanel) {
         let tabs = rightPanel.parentElement.querySelector(".wa-desktop-tabs");
         const fpPane = rightPanel.parentElement.querySelector(".wa-desktop-fp-pane");
@@ -291,9 +281,7 @@
         } else if (!tabs) {
           tabs = document.createElement("div"); tabs.className = "wa-desktop-tabs";
           tabs.innerHTML = "<button type=\"button\" class=\"wa-desktop-tab active\" data-tab=\"properties\">Properties</button><button type=\"button\" class=\"wa-desktop-tab\" data-tab=\"framepicker\">Frame Picker</button><button type=\"button\" class=\"wa-desktop-tab\" data-tab=\"library\">Library</button>";
-          const initOuter = rightPanel.closest(".reflex-element") || rightPanel.parentElement;
-          const initW = initOuter ? Math.round(initOuter.getBoundingClientRect().width) : 0;
-          if (initOuter && initW > 100) { initOuter.style.flex = "0 0 " + initW + "px"; initOuter.style.width = initW + "px"; }
+          
           rightPanel.parentElement.insertBefore(tabs, rightPanel);
           rightPanel.style.height = "calc(100% - 34px)";
           const pane = document.createElement("div"); pane.className = "wa-desktop-fp-pane";
@@ -310,9 +298,7 @@
             btn.onmousedown = (e) => e.stopPropagation();
             btn.onclick = (e) => {
               e.stopPropagation();
-              const outerEl = rightPanel.closest(".reflex-element") || rightPanel.parentElement;
-              const savedW = outerEl ? Math.round(outerEl.getBoundingClientRect().width) : 0;
-              if (outerEl && savedW > 100) { outerEl.style.flex = "0 0 " + savedW + "px"; outerEl.style.width = savedW + "px"; }
+              
               if (rightPanel.parentElement) rightPanel.parentElement.style.position = "relative";
               tabs.querySelectorAll(".wa-desktop-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); st.desktopTab = btn.dataset.tab;
               const els = rightPanel.querySelectorAll(":scope > .reflex-element"), split = rightPanel.querySelector(":scope > .reflex-splitter");
