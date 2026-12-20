@@ -326,6 +326,14 @@
               proj.addAsset(asset);
               if (proj.projectDidChange) proj.projectDidChange();
               if (proj.view && proj.view.render) proj.view.render();
+              const filterInp = document.querySelector(".asset-library input");
+              if (filterInp) {
+                const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                const prevVal = filterInp.value;
+                setter.call(filterInp, prevVal + " ");
+                filterInp.dispatchEvent(new Event("input", { bubbles: true }));
+                setTimeout(() => { setter.call(filterInp, prevVal); filterInp.dispatchEvent(new Event("input", { bubbles: true })); }, 20);
+              }
               const libBtn = document.querySelector(".wa-desktop-tab[data-tab='library']");
               if (libBtn && st.desktopTab === "library") libBtn.click();
               showToast('Saved "' + (clip.identifier || "Clip") + '" to Library!');
