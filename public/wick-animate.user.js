@@ -268,6 +268,17 @@
         }
       }
 
+      const fpTabPane = rightPanel && rightPanel.parentElement && rightPanel.parentElement.querySelector(".wa-desktop-fp-pane");
+      if (fpTabPane && st.desktopTab === "framepicker") {
+        const s0 = proj && proj.selection && proj.selection.getSelectedObjects();
+        const c0 = Array.isArray(s0) && s0.length === 1 && s0[0].classname === "Clip" ? s0[0] : null;
+        const fpKey = c0 ? (c0.uuid + ":" + c0.animationType + ":" + c0.singleFrameNumber + ":" + (c0.timeline ? c0.timeline.length : 0)) : "none";
+        if (fpTabPane.dataset.fpKey !== fpKey) {
+          fpTabPane.dataset.fpKey = fpKey;
+          if (!c0) { fpTabPane.innerHTML = "<div style=\"color:#aaa;text-align:center;padding:24px 8px;\">Select a Clip on the stage to pick frames.</div>"; }
+          else { fpTabPane.innerHTML = "<div class=\"wa-fp-list\" style=\"max-height:none;\"></div>"; renderThumbsInto(c0, fpTabPane.querySelector(".wa-fp-list"), () => { fpTabPane.dataset.fpKey = ""; }); }
+        }
+      }
       const insp = document.querySelector(".inspector .inspector-content");
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
       const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
