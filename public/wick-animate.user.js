@@ -8,7 +8,7 @@
   window.__waCleanAddon = true;
 
   const st = {
-    hideBorders: localStorage.getItem("wa_hide_borders") === "true", outsideClipStyle: localStorage.getItem("wa_outside_clip_style") || "transparent", outsideClipOpacity: parseFloat(localStorage.getItem("wa_outside_clip_opacity") || "0.35"), autoRAM: localStorage.getItem("wa_auto_ram") !== "false",
+    hideBorders: localStorage.getItem("wa_hide_borders") === "true",  autoRAM: localStorage.getItem("wa_auto_ram") !== "false",
     filterClips: false,
     layout: "Desktop",
     pickerOpen: false,
@@ -255,7 +255,7 @@
       if (firstGroup && parent) {
         if (parent && !parent.querySelector(".wa-settings-top")) {
           const topG = document.createElement("div"); topG.className = "editor-settings-group wa-settings-top";
-          topG.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-clean-now-btn\">Clear RAM & Cache Now</button><div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#FFFFFF;font-size:16px;margin-top:4px;\">Desktop Layout Active</div><div class=\"editor-settings-group-title\" style=\"margin-top:12px;\">Outside Clip Viewer</div><div style=\"color:#FFFFFF;font-size:16px;margin-top:4px;\">Style:</div><select class=\"wa-light-select\" id=\"wa-outside-style-sel\"><option value=\"none\" "+(st.outsideClipStyle==="none"?"selected":"")+">none</option><option value=\"transparent\" "+(st.outsideClipStyle==="transparent"?"selected":"")+">transparent</option><option value=\"outlined\" "+(st.outsideClipStyle==="outlined"?"selected":"")+">outlined</option></select>";
+          topG.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-clean-now-btn\">Clear RAM & Cache Now</button><div class=\"editor-settings-group-title\">Layout</div><div style=\"color:#FFFFFF;font-size:16px;margin-top:4px;\">Desktop Layout Active</div>";
           parent.insertBefore(topG, firstGroup);
           topG.querySelector("#wa-clean-now-btn").onclick = () => cleanRAM(true);
 
