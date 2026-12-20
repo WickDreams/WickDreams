@@ -295,7 +295,7 @@
           const pMat = targetClip.transformation && targetClip.transformation.matrix ? new paper.Matrix(targetClip.transformation.matrix).inverted() : null;
           const pt = pMat ? pMat.transform(new paper.Point(clip.x || 0, clip.y || 0)) : new paper.Point((clip.x || 0) - (targetClip.x || 0), (clip.y || 0) - (targetClip.y || 0));
           clip.remove();
-          let rigLayer = new Wick.Layer({ name: clip.identifier || "Child" });
+          const oldLayer = clip.parentLayer; const origName = (oldLayer && oldLayer.name) || clip.identifier || "Layer"; let rigLayer = new Wick.Layer({ name: origName });
           targetClip.timeline.addLayer(rigLayer);
           let rigFrame = new Wick.Frame({ start: 1, end: targetClip.timeline.length || 1 });
           rigLayer.addFrame(rigFrame);
@@ -303,7 +303,7 @@
           clip.rotation = (clip.rotation || 0) - (targetClip.rotation || 0);
           clip.scaleX = (clip.scaleX || 1) / (targetClip.scaleX || 1);
           clip.scaleY = (clip.scaleY || 1) / (targetClip.scaleY || 1);
-          rigFrame.addClip(clip);
+          rigFrame.addClip(clip); if (oldLayer && oldLayer.frames && oldLayer.frames.every(f => !f.contentful)) { try { oldLayer.remove(); } catch (e) {} }
           proj.selection.clear(); proj.selection.select(targetClip);
           if (proj.projectDidChange) proj.projectDidChange();
           showToast("Attached to " + (targetClip.identifier || "Parent Clip") + "!");
