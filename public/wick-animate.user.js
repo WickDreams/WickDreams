@@ -154,6 +154,7 @@
 
           // Direct Paper.js view event hook: holding Q / Alt / Ctrl (or Scale Mode: Skew) skews selected object live on vanilla Wick 1.19.3!
           let needRender = false;
+          const selObjs = (proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
           const isSelected = (item) => selObjs.some(s => s && s.uuid === item.uuid);
 
           tl.layers.forEach(cl => {
