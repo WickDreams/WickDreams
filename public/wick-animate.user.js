@@ -158,7 +158,7 @@
 
     const tick = () => {
       try {
-        const proj = getProject();
+        const proj = getProject(); if (proj && proj.focus && proj.focus.identifier === "WickDreamsAddon") { proj.focus = proj.root; if (proj.view) proj.view.render(); }
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline;
           const pProj = proj.view && proj.view.paper && proj.view.paper.project;
