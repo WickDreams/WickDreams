@@ -108,10 +108,11 @@
         const pLayer = this.parent, tl = this.parentTimeline, pos = tl && tl.playheadPosition;
         const res = origCreateTween.apply(this, arguments);
         if (!this._waTweening && pLayer && tl && tl.layers && pos) {
+          const getRootParent = (uid) => { let cur = uid, seen = new Set(); while (cur && !seen.has(cur)) { seen.add(cur); const nxt = localStorage.getItem("wa_parent_" + cur); if (!nxt || nxt === "none") break; cur = nxt; } return cur; };
+          const groupRoot = getRootParent(pLayer.uuid);
           tl.layers.forEach(cl => {
-            const pid = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
-            if (pid === pLayer.uuid) {
-              cl.parentLayerUUID = pid;
+            if (cl === pLayer || cl.locked || cl.name === "WickDreamsAddon") return;
+            if (getRootParent(cl.uuid) === groupRoot) {
               const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
               if (cf && cf.createTween) {
                 cf._waTweening = true;
