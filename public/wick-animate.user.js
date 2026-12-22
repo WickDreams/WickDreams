@@ -330,6 +330,7 @@
       const insp = document.querySelector(".inspector .inspector-content");
       const sel = (proj && proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
       const layers = (proj && proj.activeTimeline && proj.activeTimeline.layers) || [];
+      if (proj && proj._waGroupUUID && !sel.some(x => x && x.uuid === proj._waGroupUUID)) { proj._waGroupUUID = null; }
       const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");
       const tStr = tEl ? (tEl.innerText || tEl.textContent || "").replace(/\s+/g, " ").trim() : "";
       const isMultiClip = /multi/i.test(tStr) || sel.length > 1;
