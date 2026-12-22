@@ -200,65 +200,46 @@
           }
 
           const selObjs = (proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
-          if (!window.__waDblSoloHook) {
-            window.__waDblSoloHook = true;
+          if (!window.__waCleanRigSelect) {
+            window.__waCleanRigSelect = true;
             window.addEventListener("pointerup", e => {
               if (!e.target || e.target.tagName !== "CANVAS") return;
-              const p = getProject();
-              if (!p || p.playing || p._waSoloUUID) return;
-              const s = (p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects()) || [];
-              const tl = p.activeTimeline;
-              if (!s.length || !tl || !tl.layers) return;
-              const mainIds = new Set(s.map(it => { const l = it && (it.parentLayer || (it.parent && it.parent.parent)); return l && l.uuid; }).filter(Boolean));
-              const add = [];
-              tl.layers.forEach(cl => { const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID; if (m && m !== "none" && mainIds.has(m) && !cl.locked && !cl.hidden && cl.name !== "WickDreamsAddon" && cl.activeFrame) { [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => { if (ci && !s.some(x => x && x.uuid === ci.uuid)) add.push(ci); }); } });
-              if (add.length) {
+              setTimeout(() => {
+                const p = getProject(), tl = p && p.activeTimeline;
+                if (!p || p.playing || !tl || !tl.layers || p._waAutoSelecting) return;
+                const s = (p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects()) || [];
+                if (s.length !== 1 || !s[0]) return;
+                const primaryObj = s[0];
+                if (p._waSoloUUID && primaryObj.uuid === p._waSoloUUID) return;
+                if (p._waSoloUUID && primaryObj.uuid !== p._waSoloUUID) p._waSoloUUID = null;
+                const primaryLay = primaryObj.parentLayer || (primaryObj.parent && primaryObj.parent.parent);
+                if (!primaryLay || !primaryLay.uuid) return;
+                const posNow = tl.playheadPosition;
+                const children = [];
+                tl.layers.forEach(cl => {
+                  const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
+                  if (m !== primaryLay.uuid || cl.locked || cl.hidden || cl.name === "WickDreamsAddon") return;
+                  const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(posNow) : cl.activeFrame;
+                  if (cf && cf.clips && cf.clips.length) {
+                    cf.clips.forEach(ci => { if (ci && ci.uuid !== primaryObj.uuid) children.push(ci); });
+                  }
+                });
+                if (!children.length) return;
                 p._waAutoSelecting = true;
                 try {
-                  const pLay = s[0] && (s[0].parentLayer || (s[0].parent && s[0].parent.parent));
-                  add.forEach(ci => p.selection.select(ci));
-                  if (pLay) { tl.activeLayer = pLay; if (p.selection) p.selection._activeLayer = pLay; }
+                  p.selection.clear();
+                  children.forEach(ci => p.selection.select(ci));
+                  p.selection.select(primaryObj);
+                  tl.activeLayer = primaryLay;
+                  if (p.selection) p.selection._activeLayer = primaryLay;
+                  if (p.projectDidChange) p.projectDidChange();
                   if (p.guiElement && p.guiElement.draw) p.guiElement.draw();
                   if (p.view) p.view.render();
                 } finally {
                   p._waAutoSelecting = false;
                 }
-              }
+              }, 10);
             }, true);
-          }
-          if (proj._waSoloUUID && (!selObjs.length || selObjs[0].uuid !== proj._waSoloUUID)) {
-            proj._waSoloUUID = null;
-          }
-          if (!proj.playing && selObjs.length > 0 && !proj._waAutoSelecting && !proj._waSoloUUID) {
-            const selectedMainLayerUUIDs = new Set();
-            selObjs.forEach(item => {
-              const lay = item && (item.parentLayer || (item.parent && item.parent.parent));
-              if (lay && lay.uuid) selectedMainLayerUUIDs.add(lay.uuid);
-            });
-            const posNow = tl.playheadPosition;
-            const toAdd = [];
-            tl.layers.forEach(cl => {
-              const mainUUID = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
-              if (!mainUUID || mainUUID === "none" || !selectedMainLayerUUIDs.has(mainUUID)) return;
-              if (cl.locked || cl.hidden || cl.name === "WickDreamsAddon") return;
-              const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(posNow) : cl.activeFrame;
-              if (!cf) return;
-              [].concat(cf.clips || [], cf.paths || [], cf.images || []).forEach(ci => {
-                if (ci && !selObjs.some(x => x && x.uuid === ci.uuid)) toAdd.push(ci);
-              });
-            });
-            if (toAdd.length > 0) {
-              proj._waAutoSelecting = true;
-              try {
-                const primaryLay = selObjs[0] && (selObjs[0].parentLayer || (selObjs[0].parent && selObjs[0].parent.parent));
-                toAdd.forEach(ci => proj.selection.select(ci));
-                if (primaryLay) { tl.activeLayer = primaryLay; if (proj.selection) proj.selection._activeLayer = primaryLay; }
-                if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
-                if (proj.view) proj.view.render();
-              } finally {
-                proj._waAutoSelecting = false;
-              }
-            }
           }
         }
       } catch (e) {}
