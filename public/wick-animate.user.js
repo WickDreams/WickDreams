@@ -101,6 +101,29 @@
     window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
 
+    if (window.Wick && Wick.Frame && Wick.Frame.prototype.createTween && !Wick.Frame.prototype._waTweenHooked) {
+      Wick.Frame.prototype._waTweenHooked = true;
+      const origCreateTween = Wick.Frame.prototype.createTween;
+      Wick.Frame.prototype.createTween = function () {
+        const pLayer = this.parent, tl = this.parentTimeline, pos = tl && tl.playheadPosition;
+        const res = origCreateTween.apply(this, arguments);
+        if (!this._waTweening && pLayer && tl && tl.layers && pos) {
+          tl.layers.forEach(cl => {
+            const pid = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
+            if (pid === pLayer.uuid) {
+              cl.parentLayerUUID = pid;
+              const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
+              if (cf) {
+                if (cf.length > 1 && cf.start < pos && cf.inPosition(pos)) { cf._waCutting = true; try { cf.cut(); } finally { cf._waCutting = false; } }
+                const targetF = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
+                if (targetF && targetF.createTween) { targetF._waTweening = true; try { targetF.createTween(); } finally { targetF._waTweening = false; } }
+              }
+            }
+          });
+        }
+        return res;
+      };
+    }
     if (window.Wick && Wick.Frame && Wick.Frame.prototype.cut) {
       const origCut = Wick.Frame.prototype.cut;
       Wick.Frame.prototype.cut = function () {
@@ -152,7 +175,55 @@
             }));
           }
 
-          }
+          let needRender = false;
+          const selObjs = (proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
+          const isSelected = (it) => selObjs.some(x => x && x.uuid === it.uuid);
+          const pos = tl.playheadPosition;
+          const pMoved = new Map();
+
+          tl.layers.forEach(pl => {
+            const pf = pl.activeFrame;
+            const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
+            if (!po) { pl._waPrev = null; return; }
+            const cur = { x: po.x || 0, y: po.y || 0, r: po.rotation || 0, sx: po.scaleX || 1, sy: po.scaleY || 1, f: pf.uuid };
+            const prv = pl._waPrev;
+            pl._waPrev = cur;
+            if (!prv || prv.f !== cur.f) return;
+            const dx = cur.x - prv.x, dy = cur.y - prv.y, dr = cur.r - prv.r;
+            const dsx = prv.sx ? cur.sx / prv.sx : 1, dsy = prv.sy ? cur.sy / prv.sy : 1;
+            if (!proj.playing && isSelected(po) && (Math.abs(dx) + Math.abs(dy) + Math.abs(dr) + Math.abs(dsx - 1) + Math.abs(dsy - 1) > 0.0001)) {
+              pMoved.set(pl.uuid, { prv, cur, dx, dy, dr, dsx, dsy });
+            }
+          });
+
+          tl.layers.forEach(cl => {
+            const pU = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
+            if (!pU || pU === "none" || !cl.activeFrame) return;
+            const d = pMoved.get(pU);
+            if (!d) return;
+            // Auto-create keyframe on child layer if parent was posed on a new frame inside a multi-frame span
+            if (cl.activeFrame.length > 1 && cl.activeFrame.start < pos && cl.activeFrame.inPosition(pos)) {
+              cl.activeFrame._waCutting = true;
+              try { cl.activeFrame.cut(); } finally { cl.activeFrame._waCutting = false; }
+            }
+            const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
+            const ch = cf ? [].concat(cf.clips || [], cf.paths || [], cf.images || []) : [];
+            if (!ch.length) return;
+            const rad = d.dr * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+            ch.forEach(ci => {
+              if (isSelected(ci)) return;
+              const rx = ((ci.x || 0) - d.prv.x) * d.dsx, ry = ((ci.y || 0) - d.prv.y) * d.dsy;
+              ci.x = d.cur.x + (rx * cos - ry * sin);
+              ci.y = d.cur.y + (rx * sin + ry * cos);
+              if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + d.dr;
+              if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * d.dsx;
+              if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * d.dsy;
+              needRender = true;
+            });
+          });
+
+          if (needRender && proj.view) proj.view.render();
+        }
       } catch (e) {}
       requestAnimationFrame(tick);
     };
@@ -295,30 +366,20 @@
       if (!insp.querySelector(".wa-inspector-group")) {
         const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = clip.uuid;
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
-        const siblingClips = ((proj.activeTimeline && proj.activeTimeline.layers) || []).flatMap(l => (l.activeFrame && l.activeFrame.clips) || []).filter(c => c && c !== clip && c.identifier !== "WickDreamsAddon");
-        const opts = "<option value=\"\">Select Parent Clip...</option>" + siblingClips.map((c, idx) => { const ln = (c.parentLayer && c.parentLayer.name) || ("Layer " + (idx + 1)); const label = c.identifier ? (ln + " (" + c.identifier + ")") : ln; return "<option value=\"" + c.uuid + "\">" + label + "</option>"; }).join("");
+        const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
+        const curParentUUID = curLayer ? (localStorage.getItem("wa_parent_" + curLayer.uuid) || curLayer.parentLayerUUID || "") : "";
+        const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon").map(l => "<option value=\"" + l.uuid + "\" " + (curParentUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
-        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Rig Parent Clip:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
+        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Layer Parent:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => {
-          const targetClip = siblingClips.find(c => c.uuid === e.target.value);
-          if (!targetClip || !targetClip.timeline) return;
-          const pMat = targetClip.transformation && targetClip.transformation.matrix ? new paper.Matrix(targetClip.transformation.matrix).inverted() : null;
-          const pt = pMat ? pMat.transform(new paper.Point(clip.x || 0, clip.y || 0)) : new paper.Point((clip.x || 0) - (targetClip.x || 0), (clip.y || 0) - (targetClip.y || 0));
-          clip.remove();
-          const oldLayer = clip.parentLayer; const origName = (oldLayer && oldLayer.name) || clip.identifier || "Layer"; let rigLayer = new Wick.Layer({ name: origName });
-          targetClip.timeline.addLayer(rigLayer);
-          let rigFrame = new Wick.Frame({ start: 1, end: targetClip.timeline.length || 1 });
-          rigLayer.addFrame(rigFrame);
-          clip.x = pt.x; clip.y = pt.y;
-          clip.rotation = (clip.rotation || 0) - (targetClip.rotation || 0);
-          clip.scaleX = (clip.scaleX || 1) / (targetClip.scaleX || 1);
-          clip.scaleY = (clip.scaleY || 1) / (targetClip.scaleY || 1);
-          rigFrame.addClip(clip); if (oldLayer && oldLayer.frames && oldLayer.frames.every(f => !f.contentful)) { try { oldLayer.remove(); } catch (e) {} }
-          proj.selection.clear(); proj.selection.select(targetClip);
-          if (proj.projectDidChange) proj.projectDidChange();
-          showToast("Attached to " + (targetClip.identifier || "Parent Clip") + "!");
-        }; const sm = box.querySelector("#wa-scale-mode-sel"); if (sm) sm.onchange = (e) => { window._waSetScaleMode(e.target.value); };
+          if (!curLayer) return;
+          const v = e.target.value || "";
+          curLayer.parentLayerUUID = v || null;
+          localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none");
+          const pName = (layers.find(x => x.uuid === v) || {}).name || "None";
+          showToast(v ? ("Parented " + (curLayer.name || "Layer") + " to " + pName) : ("Unparented " + (curLayer.name || "Layer")));
+        };
         box.querySelector("#wa-save-clip-btn").onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
             Wick.ClipAsset.fromClip(clip, proj, (asset) => {
