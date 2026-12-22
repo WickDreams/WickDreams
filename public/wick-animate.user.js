@@ -2,7 +2,7 @@
   "use strict";
   if (clipSelf && clipSelf.project) {
     window.project = clipSelf.project;
-    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0; try { const p = clipSelf.project; if (p && p.root && p.root.timeline && window.Wick) { let al = p.root.timeline.layers.find(l => l.name === "WickDreamsAddon"); if (!al) { al = new Wick.Layer({ name: "WickDreamsAddon" }); al.locked = true; al.hidden = true; p.root.timeline.addLayer(al); const af = new Wick.Frame({ start: 1, end: 1 }); al.addFrame(af); af.addClip(clipSelf); } } } catch (e) {}
+    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0;
   }
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
