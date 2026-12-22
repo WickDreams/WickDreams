@@ -176,7 +176,30 @@
           }
 
           const selObjs = (proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
-          if (!window.__waDblSoloHook) { window.__waDblSoloHook = true; window.addEventListener("dblclick", e => { if (!e.target || e.target.tagName !== "CANVAS") return; const p = getProject(), s = p && p.selection && p.selection.getSelectedObjects(); if (Array.isArray(s) && s.length > 1) { const mainObj = s[0]; p._waSoloUntil = Date.now() + 800; p._waAutoSelecting = true; try { p.selection.clear(); p.selection.select(mainObj); if (p.view) p.view.render(); } finally { p._waAutoSelecting = false; } } }, true); } if (!proj.playing && selObjs.length > 0 && !proj._waAutoSelecting && (!proj._waSoloUntil || Date.now() > proj._waSoloUntil)) {
+          if (!window.__waDblSoloHook) {
+            window.__waDblSoloHook = true;
+            window.addEventListener("dblclick", e => {
+              if (!e.target || e.target.tagName !== "CANVAS") return;
+              const p = getProject(), s = p && p.selection && p.selection.getSelectedObjects();
+              if (Array.isArray(s) && s.length >= 1 && s[0]) {
+                const mainObj = s[0];
+                p._waSoloUUID = mainObj.uuid;
+                p._waAutoSelecting = true;
+                try {
+                  p.selection.clear();
+                  p.selection.select(mainObj);
+                  if (p.guiElement && p.guiElement.draw) p.guiElement.draw();
+                  if (p.view) p.view.render();
+                } finally {
+                  p._waAutoSelecting = false;
+                }
+              }
+            }, true);
+          }
+          if (proj._waSoloUUID && (!selObjs.length || selObjs[0].uuid !== proj._waSoloUUID)) {
+            proj._waSoloUUID = null;
+          }
+          if (!proj.playing && selObjs.length > 0 && !proj._waAutoSelecting && !proj._waSoloUUID) {
             const selectedMainLayerUUIDs = new Set();
             selObjs.forEach(item => {
               const lay = item && (item.parentLayer || (item.parent && item.parent.parent));
@@ -196,7 +219,10 @@
             if (toAdd.length > 0) {
               proj._waAutoSelecting = true;
               try {
-                const primaryLay = selObjs[0] && (selObjs[0].parentLayer || (selObjs[0].parent && selObjs[0].parent.parent)); toAdd.forEach(ci => proj.selection.select(ci)); if (primaryLay && tl.activeLayer !== primaryLay) { tl.activeLayer = primaryLay; }
+                const primaryLay = selObjs[0] && (selObjs[0].parentLayer || (selObjs[0].parent && selObjs[0].parent.parent));
+                toAdd.forEach(ci => proj.selection.select(ci));
+                if (primaryLay && tl.activeLayer !== primaryLay) tl.activeLayer = primaryLay;
+                if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
                 if (proj.view) proj.view.render();
               } finally {
                 proj._waAutoSelecting = false;
