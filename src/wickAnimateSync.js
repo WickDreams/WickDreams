@@ -237,7 +237,7 @@
           topG.querySelector("#wa-clean-now-btn").onclick = () => cleanRAM(true);
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\"><span>ToonSquid Frames (Experimental)</span><input type=\"checkbox\" class=\"editor-settings-checkbox\" id=\"wa-toonsquid-frames\" " + (st.toonSquidFrames ? "checked" : "") + "></div><div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Updated Frames</span><input type=\"checkbox\" class=\"editor-settings-checkbox\" id=\"wa-toonsquid-frames\" " + (st.toonSquidFrames ? "checked" : "") + "></div><div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
           botG.querySelector("#wa-ram-chk").onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem("wa_auto_ram", String(st.autoRAM)); };
@@ -439,7 +439,7 @@
         st.toonSquidFrames = Boolean(e.target.checked);
         localStorage.setItem("wa_toonsquid_frames", String(st.toonSquidFrames));
         document.body.classList.toggle("wa-toonsquid-frames", st.toonSquidFrames);
-        showToast("ToonSquid Frames: " + (st.toonSquidFrames ? "ON (Experimental)" : "OFF"));
+        showToast("Updated Frames: " + (st.toonSquidFrames ? "ON (Experimental)" : "OFF"));
       }
     }, true);
   }
