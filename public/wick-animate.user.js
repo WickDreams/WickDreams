@@ -7,7 +7,7 @@
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
 
-  const st = {
+  const st = { scaleMode: localStorage.getItem("wa_scale_mode") || "freeform",
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",  
     filterClips: false,
     layout: "Desktop",
@@ -97,32 +97,38 @@
   }, true);
 
 
-  if (!window.__waKeySyncBound) {
-    window.__waKeySyncBound = true;
-    const fireMod = (type, mode) => {
-      if (mode === "uniform") {
-        window.dispatchEvent(new KeyboardEvent(type, { key: "Shift", code: "ShiftLeft", shiftKey: type === "keydown", bubbles: true }));
-        document.dispatchEvent(new KeyboardEvent(type, { key: "Shift", code: "ShiftLeft", shiftKey: type === "keydown", bubbles: true }));
-      } else if (mode === "skew") {
-        window.dispatchEvent(new KeyboardEvent(type, { key: "Meta", code: "MetaLeft", metaKey: type === "keydown", ctrlKey: type === "keydown", bubbles: true }));
-        document.dispatchEvent(new KeyboardEvent(type, { key: "Meta", code: "MetaLeft", metaKey: type === "keydown", ctrlKey: type === "keydown", bubbles: true }));
-      }
-    };
+  if (!window.__waUniformScaleBound) {
+    window.__waUniformScaleBound = true;
+    let scaleSnap = null;
     window.addEventListener("pointerdown", e => {
-      if (e.target && e.target.tagName === "CANVAS" && (st.scaleMode === "uniform" || st.scaleMode === "skew")) {
-        window.__waActiveMod = st.scaleMode;
-        fireMod("keydown", st.scaleMode);
-      }
+      if (!e.target || e.target.tagName !== "CANVAS" || st.scaleMode !== "uniform") { scaleSnap = null; return; }
+      const p = getProject(), sel = p && p.selection && p.selection.getSelectedObjects();
+      if (!Array.isArray(sel) || !sel.length) { scaleSnap = null; return; }
+      scaleSnap = sel.map(o => ({ obj: o, sx: o.scaleX || 1, sy: o.scaleY || 1, r: o.rotation || 0 }));
     }, true);
-    window.addEventListener("pointerup", () => {
-      if (window.__waActiveMod) {
-        fireMod("keyup", window.__waActiveMod);
-        window.__waActiveMod = null;
-      }
+    window.addEventListener("pointermove", () => {
+      if (!scaleSnap || st.scaleMode !== "uniform") return;
+      const p = getProject();
+      if (!p || p.playing) return;
+      let changed = false;
+      scaleSnap.forEach(item => {
+        const o = item.obj;
+        if (!o || Math.abs((o.rotation || 0) - item.r) > 0.01) return;
+        const rx = Math.abs((o.scaleX || 1) / item.sx);
+        const ry = Math.abs((o.scaleY || 1) / item.sy);
+        if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
+          const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
+          o.scaleX = (o.scaleX < 0 ? -1 : 1) * Math.abs(item.sx) * mag;
+          o.scaleY = (o.scaleY < 0 ? -1 : 1) * Math.abs(item.sy) * mag;
+          changed = true;
+        }
+      });
+      if (changed && p.view) p.view.render();
     }, true);
+    window.addEventListener("pointerup", () => { scaleSnap = null; }, true);
+    window.addEventListener("pointercancel", () => { scaleSnap = null; }, true);
   }
-
-    window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
+  window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     
 
     if (window.Wick && Wick.Frame && Wick.Frame.prototype.createTween && !Wick.Frame.prototype._waTweenHooked) {
@@ -259,7 +265,7 @@
           topG.querySelector("#wa-clean-now-btn").onclick = () => cleanRAM(true);
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Scale Mode</span><select class=\"wick-select wa-dark-select\" id=\"wa-scale-mode\" style=\"width:140px!important;margin-top:0!important;\"><option value=\"freeform\" " + (st.scaleMode !== "uniform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option></select></div><div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
           botG.querySelector("#wa-ram-chk").onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem("wa_auto_ram", String(st.autoRAM)); };
