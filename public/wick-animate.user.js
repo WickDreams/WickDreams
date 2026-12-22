@@ -7,7 +7,7 @@
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
 
-  const st = { scaleMode: localStorage.getItem("wa_scale_mode") || "freeform",
+  const st = { scaleMode: localStorage.getItem("wa_scale_mode") || "freeform", 
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",  
     filterClips: false,
     layout: "Desktop",
@@ -97,14 +97,25 @@
   }, true);
 
 
-  if (!window.__waUniformScaleBound) {
+  if (!window.__waScaleModeDelegated) {
+      window.__waScaleModeDelegated = true;
+      document.addEventListener("change", e => {
+        if (e.target && e.target.id === "wa-scale-mode") {
+          st.scaleMode = e.target.value;
+          localStorage.setItem("wa_scale_mode", st.scaleMode);
+          localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
+          showToast("Scale Mode: " + (st.scaleMode === "uniform" ? "Uniform" : "Freeform"));
+        }
+      }, true);
+    }
+    if (!window.__waUniformScaleBound) {
     window.__waUniformScaleBound = true;
-    let scaleSnap = null;
+    let scaleSnap = null; window.__waActiveScaleSnap = null;
     window.addEventListener("pointerdown", e => {
-      if (!e.target || e.target.tagName !== "CANVAS" || st.scaleMode !== "uniform") { scaleSnap = null; return; }
+      if (!e.target || e.target.tagName !== "CANVAS" || st.scaleMode !== "uniform") { scaleSnap = null; window.__waActiveScaleSnap = null; return; }
       const p = getProject(), sel = p && p.selection && p.selection.getSelectedObjects();
-      if (!Array.isArray(sel) || !sel.length) { scaleSnap = null; return; }
-      scaleSnap = sel.map(o => ({ obj: o, sx: o.scaleX || 1, sy: o.scaleY || 1, r: o.rotation || 0 }));
+      if (!Array.isArray(sel) || !sel.length) { scaleSnap = null; window.__waActiveScaleSnap = null; return; }
+      scaleSnap = window.__waActiveScaleSnap = sel.map(o => ({ obj: o, sx: o.scaleX || 1, sy: o.scaleY || 1, r: o.rotation || 0 }));
     }, true);
     window.addEventListener("pointermove", () => {
       if (!scaleSnap || st.scaleMode !== "uniform") return;
@@ -125,8 +136,8 @@
       });
       if (changed && p.view) p.view.render();
     }, true);
-    window.addEventListener("pointerup", () => { scaleSnap = null; }, true);
-    window.addEventListener("pointercancel", () => { scaleSnap = null; }, true);
+    window.addEventListener("pointerup", () => { scaleSnap = null; window.__waActiveScaleSnap = null; }, true);
+    window.addEventListener("pointercancel", () => { scaleSnap = null; window.__waActiveScaleSnap = null; }, true);
   }
   window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     
@@ -188,7 +199,23 @@
 
     const tick = () => {
       try {
-        const proj = getProject(); if (proj && proj.focus && proj.focus.identifier === "WickDreamsAddon") { proj.focus = proj.root; if (proj.view) proj.view.render(); }
+        const proj = getProject();
+        if (proj && !proj.playing && st.scaleMode === "uniform" && window.__waActiveScaleSnap) {
+          let scChanged = false;
+          window.__waActiveScaleSnap.forEach(item => {
+            const o = item.obj;
+            if (!o || Math.abs((o.rotation || 0) - item.r) > 0.01) return;
+            const rx = Math.abs((o.scaleX || 1) / item.sx);
+            const ry = Math.abs((o.scaleY || 1) / item.sy);
+            if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
+              const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
+              o.scaleX = (o.scaleX < 0 ? -1 : 1) * Math.abs(item.sx) * mag;
+              o.scaleY = (o.scaleY < 0 ? -1 : 1) * Math.abs(item.sy) * mag;
+              scChanged = true;
+            }
+          });
+          if (scChanged && proj.view) proj.view.render();
+        } if (proj && proj.focus && proj.focus.identifier === "WickDreamsAddon") { proj.focus = proj.root; if (proj.view) proj.view.render(); }
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline;
           const pProj = proj.view && proj.view.paper && proj.view.paper.project;
