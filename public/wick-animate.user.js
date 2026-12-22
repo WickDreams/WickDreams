@@ -110,34 +110,54 @@
     }
     if (!window.__waUniformScaleBound) {
     window.__waUniformScaleBound = true;
-    let scaleSnap = null; window.__waActiveScaleSnap = null;
-    window.addEventListener("pointerdown", e => {
-      if (!e.target || e.target.tagName !== "CANVAS" || st.scaleMode !== "uniform") { scaleSnap = null; window.__waActiveScaleSnap = null; return; }
-      const p = getProject(), sel = p && p.selection && p.selection.getSelectedObjects();
-      if (!Array.isArray(sel) || !sel.length) { scaleSnap = null; window.__waActiveScaleSnap = null; return; }
-      scaleSnap = window.__waActiveScaleSnap = sel.map(o => ({ obj: o, sx: o.scaleX || 1, sy: o.scaleY || 1, r: o.rotation || 0 }));
-    }, true);
-    window.addEventListener("pointermove", () => {
-      if (!scaleSnap || st.scaleMode !== "uniform") return;
+    const applyUniform = (snap, commitModel) => {
       const p = getProject();
-      if (!p || p.playing) return;
+      if (!p || p.playing || st.scaleMode !== "uniform" || !snap) return;
       let changed = false;
-      scaleSnap.forEach(item => {
+      snap.forEach(item => {
         const o = item.obj;
-        if (!o || Math.abs((o.rotation || 0) - item.r) > 0.01) return;
-        const rx = Math.abs((o.scaleX || 1) / item.sx);
-        const ry = Math.abs((o.scaleY || 1) / item.sy);
-        if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
-          const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
-          o.scaleX = (o.scaleX < 0 ? -1 : 1) * Math.abs(item.sx) * mag;
-          o.scaleY = (o.scaleY < 0 ? -1 : 1) * Math.abs(item.sy) * mag;
-          changed = true;
+        if (!o) return;
+        const g = o.view && o.view.group;
+        if (commitModel) {
+          if (Math.abs((o.rotation || 0) - item.r) > 0.05) return;
+          const rx = Math.abs((o.scaleX || 1) / item.sx);
+          const ry = Math.abs((o.scaleY || 1) / item.sy);
+          if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
+            const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
+            o.scaleX = (o.scaleX < 0 ? -1 : 1) * Math.abs(item.sx) * mag;
+            o.scaleY = (o.scaleY < 0 ? -1 : 1) * Math.abs(item.sy) * mag;
+            changed = true;
+          }
+        } else if (g && g.scaling) {
+          if (Math.abs((g.rotation || 0) - item.gr) > 0.05) return;
+          const rx = Math.abs((g.scaling.x || 1) / item.gsx);
+          const ry = Math.abs((g.scaling.y || 1) / item.gsy);
+          if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
+            const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
+            g.scaling.x = (g.scaling.x < 0 ? -1 : 1) * Math.abs(item.gsx) * mag;
+            g.scaling.y = (g.scaling.y < 0 ? -1 : 1) * Math.abs(item.gsy) * mag;
+            changed = true;
+          }
         }
       });
       if (changed && p.view) p.view.render();
+    };
+    window.addEventListener("pointerdown", e => {
+      if (!e.target || e.target.tagName !== "CANVAS" || st.scaleMode !== "uniform") { window.__waActiveScaleSnap = null; return; }
+      const p = getProject(), sel = p && p.selection && p.selection.getSelectedObjects();
+      if (!Array.isArray(sel) || !sel.length) { window.__waActiveScaleSnap = null; return; }
+      window.__waActiveScaleSnap = sel.map(o => {
+        const g = o.view && o.view.group;
+        return { obj: o, sx: o.scaleX || 1, sy: o.scaleY || 1, r: o.rotation || 0, gsx: (g && g.scaling && g.scaling.x) || 1, gsy: (g && g.scaling && g.scaling.y) || 1, gr: (g && g.rotation) || 0 };
+      });
     }, true);
-    window.addEventListener("pointerup", () => { scaleSnap = null; window.__waActiveScaleSnap = null; }, true);
-    window.addEventListener("pointercancel", () => { scaleSnap = null; window.__waActiveScaleSnap = null; }, true);
+    window.addEventListener("pointermove", () => { if (window.__waActiveScaleSnap) applyUniform(window.__waActiveScaleSnap, false); }, true);
+    window.addEventListener("pointerup", () => {
+      const snap = window.__waActiveScaleSnap;
+      window.__waActiveScaleSnap = null;
+      if (snap) setTimeout(() => applyUniform(snap, true), 0);
+    }, true);
+    window.addEventListener("pointercancel", () => { window.__waActiveScaleSnap = null; }, true);
   }
   window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     
