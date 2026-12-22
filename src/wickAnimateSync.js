@@ -8,7 +8,7 @@
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
 
-  const st = {  
+  const st = { toonSquidFrames: localStorage.getItem("wa_toonsquid_frames") === "true",  
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",  
     filterClips: false,
     layout: "Desktop",
@@ -190,7 +190,7 @@
     if (!document.getElementById("wa-clean-css")) {
       const s = document.createElement("style"); s.id = "wa-clean-css";
       s.textContent = ".editor-settings-body,.editor-settings-modal-body,.settings-modal-body,.inspector-content,.asset-library,.wa-fp-list,.wa-desktop-fp-pane{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;}.editor-settings-body,.editor-settings-modal-body,.settings-modal-body{max-height:60vh!important;padding-bottom:20px!important;}.wa-dark-select{min-height:38px!important;touch-action:manipulation!important;}.editor-settings-group{margin-top:8px!important;display:flex!important;flex-flow:column!important;width:100%!important;height:auto!important;min-height:0!important;color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-group-title{font-size:20px!important;color:#CCCCCC!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-row{height:40px!important;color:#FFFFFF!important;margin-top:15px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;font-size:16px!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-row span{color:#FFFFFF!important;font-size:16px!important;}.editor-settings-checkbox{min-width:20px!important;min-height:20px!important;width:20px!important;height:20px!important;}.wa-green-btn{width:100%!important;height:36px!important;background-color:#1473E6!important;color:#FFFFFF!important;border:none!important;border-radius:4px!important;font-family:'Nunito Sans',sans-serif!important;font-size:16px!important;font-weight:400!important;cursor:pointer;margin-bottom:8px;}.wa-green-btn:hover{background-color:#2680EB!important;}.wa-orange-btn{background-color:#E67E22!important;}.wa-orange-btn:hover{background-color:#F39C12!important;}.wa-dark-select{width:100%!important;height:34px!important;background-color:#262626!important;color:#FFFFFF!important;border:1px solid #3C3C3C!important;border-radius:4px!important;padding:0 10px!important;font-family:'Nunito Sans',sans-serif!important;font-size:15px!important;margin-top:4px;cursor:pointer;}.wa-fp-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto;margin-top:6px;margin-bottom:6px;background:transparent;}.wa-fp-row{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;width:100%;background-color:transparent;border:none;padding:2px 4px;cursor:pointer;color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;font-size:15px!important;text-align:left;}.wa-fp-row:hover{background-color:rgba(0,0,0,0.1);}.wa-fp-row.active{background-color:#426180;}.wa-fp-row.active:hover{background-color:rgba(66,97,128,0.8);}.wa-desktop-tabs{display:flex;flex-direction:row;background:#181818;border-bottom:2px solid #141414;height:34px;flex-shrink:0;position:relative;z-index:50;pointer-events:auto;}.wa-desktop-tab{flex:1;background:transparent;border:none;border-right:1px solid #2B2B2B;color:#AAAAAA;font-family:'Nunito Sans',sans-serif;font-size:14px;cursor:pointer;white-space:nowrap;padding:0 6px;outline:none!important;}*:focus,*:focus-visible,button:focus,input:focus,select:focus,div:focus{outline:none!important;box-shadow:none!important;}.wa-desktop-tab.active{background:#232323;color:#378EF0;border-bottom:2px solid #378EF0;}.wa-clip-hidden{display:none!important;}.wick-frame-picker-button-container{width:100%;min-height:180px;height:100%;position:relative;}.wick-frame-picker-disabled{position:absolute;top:0;left:0;width:100%;height:100%;padding:12px 8px;display:flex;align-items:flex-start;justify-content:center;text-align:center;background-color:rgba(48,48,48,0.55);color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;font-size:16px!important;line-height:1.35;box-sizing:border-box;z-index:10;}.inspector button[id*='frame-picker' i],.inspector [class*='frame-picker' i]:not(.wa-fp-list):not(.wa-fp-row){display:none!important;}";
-      document.head.appendChild(s);
+      document.head.appendChild(s); document.body.classList.toggle("wa-toonsquid-frames", Boolean(st.toonSquidFrames));
     }
 
     const renderThumbsInto = (clip, listEl, onPicked) => {
@@ -237,7 +237,7 @@
           topG.querySelector("#wa-clean-now-btn").onclick = () => cleanRAM(true);
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\"><span>ToonSquid Frames (Experimental)</span><input type=\"checkbox\" class=\"editor-settings-checkbox\" id=\"wa-toonsquid-frames\" " + (st.toonSquidFrames ? "checked" : "") + "></div><div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
           botG.querySelector("#wa-ram-chk").onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem("wa_auto_ram", String(st.autoRAM)); };
@@ -432,6 +432,17 @@
     const matchNativeStyles=()=>{const refSel=document.querySelector(".inspector select:not(#wa-parent-sel)"),mySel=document.getElementById("wa-parent-sel");if(refSel&&mySel&&!mySel.dataset.styled){const cs=getComputedStyle(refSel);mySel.style.cssText="width:100%;height:"+cs.height+";background:"+cs.backgroundColor+";color:"+cs.color+";border:"+cs.border+";border-radius:"+cs.borderRadius+";font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+";padding:"+cs.padding+";margin-top:4px;";mySel.dataset.styled="1";}const refBtn=Array.from(document.querySelectorAll(".inspector button")).find(b=>!b.id.startsWith("wa-")&&b.offsetParent);document.querySelectorAll(".wa-green-btn").forEach(btn=>{if(refBtn&&!btn.dataset.styled){const bs=getComputedStyle(refBtn);btn.style.fontFamily=bs.fontFamily;btn.style.fontSize=bs.fontSize;btn.style.borderRadius=bs.borderRadius;btn.style.height=bs.height;btn.dataset.styled="1";}});};setInterval(()=>{hideNativeFP();syncDOM();matchNativeStyles();}, 300);
     }
 
-  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} startEngine(); startUI(); } }, 250);
+  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} if (!window.__waTSBound) {
+    window.__waTSBound = true;
+    document.addEventListener("change", e => {
+      if (e.target && e.target.id === "wa-toonsquid-frames") {
+        st.toonSquidFrames = Boolean(e.target.checked);
+        localStorage.setItem("wa_toonsquid_frames", String(st.toonSquidFrames));
+        document.body.classList.toggle("wa-toonsquid-frames", st.toonSquidFrames);
+        showToast("ToonSquid Frames: " + (st.toonSquidFrames ? "ON (Experimental)" : "OFF"));
+      }
+    }, true);
+  }
+  startEngine(); startUI(); } }, 250);
 })(typeof this !== "undefined" ? this : null);
 
