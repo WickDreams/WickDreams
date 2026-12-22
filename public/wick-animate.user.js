@@ -25,8 +25,23 @@
   }
 
   function showToast(msg){let t=document.getElementById("wa-toast");if(!t){t=document.createElement("div");t.id="wa-toast";t.className="Toastify__toast info-toast-background";t.style.cssText="position:fixed;top:44px;right:12px;z-index:99999;background-color:#323232;color:#FFFFFF;padding:12px 38px 12px 14px;border-radius:3px;font-family:'Nunito Sans',sans-serif;font-size:24px;font-weight:800;line-height:1.25;box-shadow:0 1px 10px 0 rgba(0,0,0,0.1),0 2px 15px 0 rgba(0,0,0,0.05);width:320px;min-height:64px;box-sizing:border-box;transform:translateX(120%);opacity:0;transition:transform 0.32s cubic-bezier(0.22,1,0.36,1),opacity 0.25s ease;";const x=document.createElement("button");x.type="button";x.textContent="×";x.style.cssText="position:absolute;top:4px;right:10px;background:transparent;border:none;color:#FFFFFF;font-family:'Nunito Sans',sans-serif;font-size:24px;font-weight:800;line-height:1;cursor:pointer;opacity:0.7;";x.onclick=()=>{t.style.transform="translateX(120%)";t.style.opacity="0";t.style.pointerEvents="none";};const txt=document.createElement("div");txt.id="wa-toast-txt";t.appendChild(x);t.appendChild(txt);document.body.appendChild(t);}t.querySelector("#wa-toast-txt").textContent=msg;t.style.pointerEvents="auto";requestAnimationFrame(()=>{t.style.transform="translateX(0)";t.style.opacity="1";});clearTimeout(t._tid);t._tid=setTimeout(()=>{t.style.transform="translateX(120%)";t.style.opacity="0";t.style.pointerEvents="none";},3000);}function cleanRAM(m){let f=0;const p=getProject();if(p&&p.history){if(m){p.history._redoStack=[];if(Array.isArray(p.history._undoStack)&&p.history._undoStack.length>4)p.history._undoStack=p.history._undoStack.slice(-4);p.history._snapshots={};}else if(Array.isArray(p.history._undoStack)&&p.history._undoStack.length>16)p.history._undoStack=p.history._undoStack.slice(-16);}if(window.Wick&&Wick.ObjectCache){const b=Wick.ObjectCache.getAllObjects().length;Wick.ObjectCache.removeTemporaryObjects();if(p)Wick.ObjectCache.removeUnusedObjects(p);f=Math.max(0,b-Wick.ObjectCache.getAllObjects().length);}if(m)showToast("Cleared RAM & Cache ("+f+" unused objects freed)");}function getClipFrameSVGs(clip) {
-    const cacheKey = clip && clip.timeline && clip.timeline.uuid;
+    const cacheKey = clip && clip.timeline ? ((clip.identifier || "clip") + ":" + (clip.timeline.length || 1) + ":" + (clip.timeline.layers ? clip.timeline.layers.length : 1)) : null;
     window.__waSvgMemo = window.__waSvgMemo || {};
+    try {
+      if (clip && clip.timeline && clip.timeline.layers) {
+        const origP = clip.timeline.playheadPosition;
+        for (let fi = 1; fi <= (clip.timeline.length || 1); fi++) {
+          clip.timeline.playheadPosition = fi;
+          if (clip.view && clip.view.render) clip.view.render();
+          (clip.timeline.layers || []).forEach(ly => {
+            const fr = ly.getFrameAtPlayheadPosition ? ly.getFrameAtPlayheadPosition(fi) : ly.activeFrame;
+            if (fr && fr.view && fr.view.render) fr.view.render();
+          });
+        }
+        clip.timeline.playheadPosition = origP;
+        if (clip.view && clip.view.render) clip.view.render();
+      }
+    } catch (e) {}
     if (!clip || !clip.timeline || !clip.timeline.layers) return [];
     const layers = clip.timeline.layers.filter(l => !l.hidden).reverse();
     const marks = [];
@@ -237,12 +252,13 @@
               const lay = item && (item.parentLayer || (item.parent && item.parent.parent));
               if (lay && lay.uuid) selectedMainLayerUUIDs.add(lay.uuid);
             });
+            const posNow = tl.playheadPosition;
             const toAdd = [];
             tl.layers.forEach(cl => {
               const mainUUID = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
               if (!mainUUID || mainUUID === "none" || !selectedMainLayerUUIDs.has(mainUUID)) return;
               if (cl.locked || cl.hidden || cl.name === "WickDreamsAddon") return;
-              const cf = cl.activeFrame;
+              const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(posNow) : cl.activeFrame;
               if (!cf) return;
               [].concat(cf.clips || [], cf.paths || [], cf.images || []).forEach(ci => {
                 if (ci && !selObjs.some(x => x && x.uuid === ci.uuid)) toAdd.push(ci);
