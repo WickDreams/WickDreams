@@ -7,7 +7,7 @@
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
 
-  const st = { scaleMode: localStorage.getItem("wa_scale_mode") || "freeform", 
+  const st = {  
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",  
     filterClips: false,
     layout: "Desktop",
@@ -97,68 +97,7 @@
   }, true);
 
 
-  if (!window.__waScaleModeDelegated) {
-      window.__waScaleModeDelegated = true;
-      document.addEventListener("change", e => {
-        if (e.target && e.target.id === "wa-scale-mode") {
-          st.scaleMode = e.target.value;
-          localStorage.setItem("wa_scale_mode", st.scaleMode);
-          localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
-          showToast("Scale Mode: " + (st.scaleMode === "uniform" ? "Uniform" : "Freeform"));
-        }
-      }, true);
-    }
-    if (!window.__waUniformScaleBound) {
-    window.__waUniformScaleBound = true;
-    const applyUniform = (snap, commitModel) => {
-      const p = getProject();
-      if (!p || p.playing || st.scaleMode !== "uniform" || !snap) return;
-      let changed = false;
-      snap.forEach(item => {
-        const o = item.obj;
-        if (!o) return;
-        const g = o.view && o.view.group;
-        if (commitModel) {
-          if (Math.abs((o.rotation || 0) - item.r) > 0.05) return;
-          const rx = Math.abs((o.scaleX || 1) / item.sx);
-          const ry = Math.abs((o.scaleY || 1) / item.sy);
-          if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
-            const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
-            o.scaleX = (o.scaleX < 0 ? -1 : 1) * Math.abs(item.sx) * mag;
-            o.scaleY = (o.scaleY < 0 ? -1 : 1) * Math.abs(item.sy) * mag;
-            changed = true;
-          }
-        } else if (g && g.scaling) {
-          if (Math.abs((g.rotation || 0) - item.gr) > 0.05) return;
-          const rx = Math.abs((g.scaling.x || 1) / item.gsx);
-          const ry = Math.abs((g.scaling.y || 1) / item.gsy);
-          if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
-            const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
-            g.scaling.x = (g.scaling.x < 0 ? -1 : 1) * Math.abs(item.gsx) * mag;
-            g.scaling.y = (g.scaling.y < 0 ? -1 : 1) * Math.abs(item.gsy) * mag;
-            changed = true;
-          }
-        }
-      });
-      if (changed && p.view) p.view.render();
-    };
-    window.addEventListener("pointerdown", e => {
-      if (!e.target || e.target.tagName !== "CANVAS" || st.scaleMode !== "uniform") { window.__waActiveScaleSnap = null; return; }
-      const p = getProject(), sel = p && p.selection && p.selection.getSelectedObjects();
-      if (!Array.isArray(sel) || !sel.length) { window.__waActiveScaleSnap = null; return; }
-      window.__waActiveScaleSnap = sel.map(o => {
-        const g = o.view && o.view.group;
-        return { obj: o, sx: o.scaleX || 1, sy: o.scaleY || 1, r: o.rotation || 0, gsx: (g && g.scaling && g.scaling.x) || 1, gsy: (g && g.scaling && g.scaling.y) || 1, gr: (g && g.rotation) || 0 };
-      });
-    }, true);
-    window.addEventListener("pointermove", () => { if (window.__waActiveScaleSnap) applyUniform(window.__waActiveScaleSnap, false); }, true);
-    window.addEventListener("pointerup", () => {
-      const snap = window.__waActiveScaleSnap;
-      window.__waActiveScaleSnap = null;
-      if (snap) setTimeout(() => applyUniform(snap, true), 0);
-    }, true);
-    window.addEventListener("pointercancel", () => { window.__waActiveScaleSnap = null; }, true);
-  }
+  
   window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
     
 
@@ -220,22 +159,7 @@
     const tick = () => {
       try {
         const proj = getProject();
-        if (proj && !proj.playing && st.scaleMode === "uniform" && window.__waActiveScaleSnap) {
-          let scChanged = false;
-          window.__waActiveScaleSnap.forEach(item => {
-            const o = item.obj;
-            if (!o || Math.abs((o.rotation || 0) - item.r) > 0.01) return;
-            const rx = Math.abs((o.scaleX || 1) / item.sx);
-            const ry = Math.abs((o.scaleY || 1) / item.sy);
-            if (Math.abs(rx - 1) > 0.001 || Math.abs(ry - 1) > 0.001) {
-              const mag = Math.abs(rx - 1) >= Math.abs(ry - 1) ? rx : ry;
-              o.scaleX = (o.scaleX < 0 ? -1 : 1) * Math.abs(item.sx) * mag;
-              o.scaleY = (o.scaleY < 0 ? -1 : 1) * Math.abs(item.sy) * mag;
-              scChanged = true;
-            }
-          });
-          if (scChanged && proj.view) proj.view.render();
-        } if (proj && proj.focus && proj.focus.identifier === "WickDreamsAddon") { proj.focus = proj.root; if (proj.view) proj.view.render(); }
+         if (proj && proj.focus && proj.focus.identifier === "WickDreamsAddon") { proj.focus = proj.root; if (proj.view) proj.view.render(); }
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline;
           const pProj = proj.view && proj.view.paper && proj.view.paper.project;
@@ -312,7 +236,7 @@
           topG.querySelector("#wa-clean-now-btn").onclick = () => cleanRAM(true);
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Scale Mode</span><select class=\"wick-select wa-dark-select\" id=\"wa-scale-mode\" style=\"width:140px!important;margin-top:0!important;\"><option value=\"freeform\" " + (st.scaleMode !== "uniform" ? "selected" : "") + ">Freeform</option><option value=\"uniform\" " + (st.scaleMode === "uniform" ? "selected" : "") + ">Uniform</option></select></div><div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
           botG.querySelector("#wa-ram-chk").onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem("wa_auto_ram", String(st.autoRAM)); };
@@ -507,27 +431,5 @@
     const matchNativeStyles=()=>{const refSel=document.querySelector(".inspector select:not(#wa-parent-sel)"),mySel=document.getElementById("wa-parent-sel");if(refSel&&mySel&&!mySel.dataset.styled){const cs=getComputedStyle(refSel);mySel.style.cssText="width:100%;height:"+cs.height+";background:"+cs.backgroundColor+";color:"+cs.color+";border:"+cs.border+";border-radius:"+cs.borderRadius+";font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+";padding:"+cs.padding+";margin-top:4px;";mySel.dataset.styled="1";}const refBtn=Array.from(document.querySelectorAll(".inspector button")).find(b=>!b.id.startsWith("wa-")&&b.offsetParent);document.querySelectorAll(".wa-green-btn").forEach(btn=>{if(refBtn&&!btn.dataset.styled){const bs=getComputedStyle(refBtn);btn.style.fontFamily=bs.fontFamily;btn.style.fontSize=bs.fontSize;btn.style.borderRadius=bs.borderRadius;btn.style.height=bs.height;btn.dataset.styled="1";}});};setInterval(()=>{hideNativeFP();syncDOM();matchNativeStyles();}, 300);
     }
 
-  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} try {
-    if (window.Wick && Wick.SelectionWidget && Wick.SelectionWidget.prototype && !Wick.SelectionWidget.prototype._waUniformPatched) {
-      Wick.SelectionWidget.prototype._waUniformPatched = true;
-      ["onMouseDrag", "onMouseUp"].forEach(fnName => {
-        const orig = Wick.SelectionWidget.prototype[fnName];
-        if (typeof orig === "function") {
-          Wick.SelectionWidget.prototype[fnName] = function (e) {
-            if (st.scaleMode === "uniform" && e) {
-              try {
-                if (!e.modifiers) e.modifiers = {};
-                e.modifiers.shift = true;
-                if (e.event) {
-                  try { Object.defineProperty(e.event, "shiftKey", { get: () => true, configurable: true }); } catch (err) {}
-                }
-              } catch (err) {}
-            }
-            return orig.apply(this, arguments);
-          };
-        }
-      });
-    }
-  } catch (e) {}
-  startEngine(); startUI(); } }, 250);
+  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} startEngine(); startUI(); } }, 250);
 })(typeof this !== "undefined" ? this : null);
