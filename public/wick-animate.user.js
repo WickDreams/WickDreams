@@ -420,7 +420,7 @@
           if (proj._waSoloUUID === clip.uuid) {
             proj._waSoloUUID = null;
             soloBtn.textContent = "Solo Edit"; soloBtn.classList.remove("wa-orange-btn");
-            showToast("Solo Edit off — connected layers linked");
+            const tl = proj.activeTimeline, posNow = tl && tl.playheadPosition, pLay = clip.parentLayer || (clip.parent && clip.parent.parent); const ch = []; if (tl && tl.layers && pLay) { tl.layers.forEach(cl => { const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID; if (m === pLay.uuid && !cl.locked && !cl.hidden && cl.name !== "WickDreamsAddon") { const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(posNow) : cl.activeFrame; if (cf && cf.clips && cf.clips.length) cf.clips.forEach(ci => { if (ci && ci.uuid !== clip.uuid) ch.push(ci); }); } }); } if (ch.length) { proj._waAutoSelecting = true; try { proj.selection.clear(); ch.forEach(ci => proj.selection.select(ci)); proj.selection.select(clip); if (pLay) { tl.activeLayer = pLay; if (proj.selection) proj.selection._activeLayer = pLay; } if (proj.projectDidChange) proj.projectDidChange(); if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw(); if (proj.view) proj.view.render(); } finally { proj._waAutoSelecting = false; } } showToast("Solo Edit off — connected layers linked");
           } else {
             proj._waSoloUUID = clip.uuid;
             proj._waAutoSelecting = true;
