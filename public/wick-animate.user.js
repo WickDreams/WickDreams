@@ -196,7 +196,7 @@
             if (toAdd.length > 0) {
               proj._waAutoSelecting = true;
               try {
-                toAdd.forEach(ci => proj.selection.select(ci));
+                const primaryLay = selObjs[0] && (selObjs[0].parentLayer || (selObjs[0].parent && selObjs[0].parent.parent)); toAdd.forEach(ci => proj.selection.select(ci)); if (primaryLay && tl.activeLayer !== primaryLay) { tl.activeLayer = primaryLay; }
                 if (proj.view) proj.view.render();
               } finally {
                 proj._waAutoSelecting = false;
