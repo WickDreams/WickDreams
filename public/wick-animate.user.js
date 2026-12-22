@@ -185,10 +185,10 @@
             const pf = pl.activeFrame;
             const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
             if (!po) { pl._waPrev = null; return; }
-            const cur = { x: po.x || 0, y: po.y || 0, r: po.rotation || 0, sx: po.scaleX || 1, sy: po.scaleY || 1, f: pf.uuid };
+            const cur = { x: po.x || 0, y: po.y || 0, r: po.rotation || 0, sx: po.scaleX || 1, sy: po.scaleY || 1, f: pf.uuid, pos: pos };
             const prv = pl._waPrev;
             pl._waPrev = cur;
-            if (!prv || prv.f !== cur.f) return;
+            if (!prv || prv.f !== cur.f || prv.pos !== cur.pos) return;
             const dx = cur.x - prv.x, dy = cur.y - prv.y, dr = cur.r - prv.r;
             const dsx = prv.sx ? cur.sx / prv.sx : 1, dsy = prv.sy ? cur.sy / prv.sy : 1;
             if (!proj.playing && isSelected(po) && (Math.abs(dx) + Math.abs(dy) + Math.abs(dr) + Math.abs(dsx - 1) + Math.abs(dsy - 1) > 0.0001)) {
