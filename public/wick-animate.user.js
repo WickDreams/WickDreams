@@ -106,8 +106,6 @@
       const origCreateTween = Wick.Frame.prototype.createTween;
       Wick.Frame.prototype.createTween = function () {
         const pLayer = this.parent, tl = this.parentTimeline, pos = tl && tl.playheadPosition;
-        const pf = pLayer && (pLayer.getFrameAtPlayheadPosition ? pLayer.getFrameAtPlayheadPosition(pos) : pLayer.activeFrame);
-        const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
         const res = origCreateTween.apply(this, arguments);
         if (!this._waTweening && pLayer && tl && tl.layers && pos) {
           tl.layers.forEach(cl => {
@@ -118,22 +116,6 @@
               if (cf && cf.createTween) {
                 cf._waTweening = true;
                 try { cf.createTween(); } finally { cf._waTweening = false; }
-                const ch = [].concat(cf.clips || [], cf.paths || [], cf.images || []);
-                if (po && ch.length) {
-                  const psx = po.scaleX || 1, psy = po.scaleY || 1, pRad = (po.rotation || 0) * Math.PI / 180, pCos = Math.cos(pRad), pSin = Math.sin(pRad);
-                  ch.forEach(ci => {
-                    if (!ci._waAnc) {
-                      const wdx = (ci.x || 0) - (po.x || 0), wdy = (ci.y || 0) - (po.y || 0);
-                      ci._waAnc = { lx: (wdx * pCos + wdy * pSin) / psx, ly: (-wdx * pSin + wdy * pCos) / psy, dr: (ci.rotation || 0) - (po.rotation || 0), rsx: (ci.scaleX || 1) / psx, rsy: (ci.scaleY || 1) / psy };
-                    }
-                    const a = ci._waAnc, sx = a.lx * psx, sy = a.ly * psy;
-                    ci.x = (po.x || 0) + (sx * pCos - sy * pSin);
-                    ci.y = (po.y || 0) + (sx * pSin + sy * pCos);
-                    if (ci.rotation !== undefined) ci.rotation = (po.rotation || 0) + a.dr;
-                    if (ci.scaleX !== undefined) ci.scaleX = a.rsx * psx;
-                    if (ci.scaleY !== undefined) ci.scaleY = a.rsy * psy;
-                  });
-                }
               }
             }
           });
@@ -192,57 +174,34 @@
             }));
           }
 
-          let needRender = false;
           const selObjs = (proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
-          const isSelected = (it) => selObjs.some(x => x && x.uuid === it.uuid);
-          const pos = tl.playheadPosition;
-          const pMoved = new Map();
-
-          tl.layers.forEach(pl => {
-            const pf = pl.activeFrame;
-            const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
-            if (!po) { pl._waPrev = null; return; }
-            const cur = { x: po.x || 0, y: po.y || 0, r: po.rotation || 0, sx: po.scaleX || 1, sy: po.scaleY || 1, f: pf.uuid, pos: pos };
-            const prv = pl._waPrev;
-            pl._waPrev = cur;
-            if (!prv || prv.f !== cur.f || prv.pos !== cur.pos) return;
-            const dx = cur.x - prv.x, dy = cur.y - prv.y, dr = cur.r - prv.r;
-            const dsx = prv.sx ? cur.sx / prv.sx : 1, dsy = prv.sy ? cur.sy / prv.sy : 1;
-            if (!proj.playing && isSelected(po) && (Math.abs(dx) + Math.abs(dy) + Math.abs(dr) + Math.abs(dsx - 1) + Math.abs(dsy - 1) > 0.0001)) {
-              pMoved.set(pl.uuid, { prv, cur, dx, dy, dr, dsx, dsy });
-            }
-          });
-
-          tl.layers.forEach(cl => {
-            const pU = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
-            if (!pU || pU === "none" || !cl.activeFrame) return;
-            const d = pMoved.get(pU);
-            if (!d) return;
-            // Auto-create keyframe on child layer if parent was posed on a new frame inside a multi-frame span
-            if (cl.activeFrame.length > 1 && cl.activeFrame.start < pos && cl.activeFrame.inPosition(pos)) {
-              cl.activeFrame._waCutting = true;
-              try { cl.activeFrame.cut(); } finally { cl.activeFrame._waCutting = false; }
-            }
-            const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
-            const ch = cf ? [].concat(cf.clips || [], cf.paths || [], cf.images || []) : [];
-            if (!ch.length) return;
-            const rad = d.dr * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
-            const po2 = d.cur, psx2 = po2.sx || 1, psy2 = po2.sy || 1, pRad2 = (po2.r || 0) * Math.PI / 180, pCos2 = Math.cos(pRad2), pSin2 = Math.sin(pRad2);
-            ch.forEach(ci => {
-              if (isSelected(ci)) return;
-              const rx = ((ci.x || 0) - d.prv.x) * d.dsx, ry = ((ci.y || 0) - d.prv.y) * d.dsy;
-              ci.x = d.cur.x + (rx * cos - ry * sin);
-              ci.y = d.cur.y + (rx * sin + ry * cos);
-              if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + d.dr;
-              if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * d.dsx;
-              if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * d.dsy;
-              const wdx2 = (ci.x || 0) - po2.x, wdy2 = (ci.y || 0) - po2.y;
-              ci._waAnc = { lx: (wdx2 * pCos2 + wdy2 * pSin2) / psx2, ly: (-wdx2 * pSin2 + wdy2 * pCos2) / psy2, dr: (ci.rotation || 0) - po2.r, rsx: (ci.scaleX || 1) / psx2, rsy: (ci.scaleY || 1) / psy2 };
-              needRender = true;
+          if (!proj.playing && selObjs.length > 0 && !proj._waAutoSelecting) {
+            const selectedMainLayerUUIDs = new Set();
+            selObjs.forEach(item => {
+              const lay = item && (item.parentLayer || (item.parent && item.parent.parent));
+              if (lay && lay.uuid) selectedMainLayerUUIDs.add(lay.uuid);
             });
-          });
-
-          if (needRender && proj.view) proj.view.render();
+            const toAdd = [];
+            tl.layers.forEach(cl => {
+              const mainUUID = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
+              if (!mainUUID || mainUUID === "none" || !selectedMainLayerUUIDs.has(mainUUID)) return;
+              if (cl.locked || cl.hidden || cl.name === "WickDreamsAddon") return;
+              const cf = cl.activeFrame;
+              if (!cf) return;
+              [].concat(cf.clips || [], cf.paths || [], cf.images || []).forEach(ci => {
+                if (ci && !selObjs.some(x => x && x.uuid === ci.uuid)) toAdd.push(ci);
+              });
+            });
+            if (toAdd.length > 0) {
+              proj._waAutoSelecting = true;
+              try {
+                toAdd.forEach(ci => proj.selection.select(ci));
+                if (proj.view) proj.view.render();
+              } finally {
+                proj._waAutoSelecting = false;
+              }
+            }
+          }
         }
       } catch (e) {}
       requestAnimationFrame(tick);
@@ -390,7 +349,7 @@
         const curParentUUID = curLayer ? (localStorage.getItem("wa_parent_" + curLayer.uuid) || curLayer.parentLayerUUID || "") : "";
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon").map(l => "<option value=\"" + l.uuid + "\" " + (curParentUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
-        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-split-frames-btn\">Split Frames</button><button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Layer Parent:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
+        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-split-frames-btn\">Split Frames</button><button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Connect to Layer:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
         insp.insertBefore(box, insp.firstChild);
         box.querySelector("#wa-parent-sel").onchange = (e) => {
           if (!curLayer) return;
@@ -398,7 +357,7 @@
           curLayer.parentLayerUUID = v || null;
           localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none");
           const pName = (layers.find(x => x.uuid === v) || {}).name || "None";
-          showToast(v ? ("Parented " + (curLayer.name || "Layer") + " to " + pName) : ("Unparented " + (curLayer.name || "Layer")));
+          showToast(v ? ("Connected " + (curLayer.name || "Layer") + " to " + pName) : ("Disconnected " + (curLayer.name || "Layer")));
         };
         box.querySelector("#wa-split-frames-btn").onclick = () => { const p = getProject(), tl = p && p.activeTimeline, pos = tl && tl.playheadPosition; if (!tl || !pos) return; const sel = p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects(); const targetLayer = (Array.isArray(sel) && sel[0] && (sel[0].classname === "Layer" ? sel[0] : (sel[0].parentLayer || sel[0].parent))) || tl.activeLayer; if (!targetLayer || targetLayer.locked || targetLayer.name === "WickDreamsAddon") return; const f = targetLayer.getFrameAtPlayheadPosition ? targetLayer.getFrameAtPlayheadPosition(pos) : targetLayer.activeFrame; if (f && f.length > 1 && f.inPosition(pos)) { f.cut(); const nf = targetLayer.getFrameAtPlayheadPosition ? targetLayer.getFrameAtPlayheadPosition(pos) : null; if (nf && p.selection) { p.selection.clear(); p.selection.select(nf); } if (p.projectDidChange) p.projectDidChange(); showToast("Split " + (targetLayer.name || "Layer") + " at frame " + pos); } else { showToast("Move playhead inside a multi-frame span to split"); } };
         box.querySelector("#wa-save-clip-btn").onclick = () => {
