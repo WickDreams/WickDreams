@@ -8,7 +8,7 @@
   window.__waCleanAddon = true;
 
   const st = {
-    hideBorders: localStorage.getItem("wa_hide_borders") === "true",  autoRAM: localStorage.getItem("wa_auto_ram") !== "false",
+    hideBorders: localStorage.getItem("wa_hide_borders") === "true",  
     filterClips: false,
     layout: "Desktop",
     pickerOpen: false,
@@ -123,7 +123,7 @@
   }
 
     window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
-    setInterval(() => { const p = getProject(); if (st.autoRAM && p && !p.playing) cleanRAM(false); }, 60000);
+    
 
     if (window.Wick && Wick.Frame && Wick.Frame.prototype.createTween && !Wick.Frame.prototype._waTweenHooked) {
       Wick.Frame.prototype._waTweenHooked = true;
@@ -259,7 +259,7 @@
           topG.querySelector("#wa-clean-now-btn").onclick = () => cleanRAM(true);
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div><div class=\"editor-settings-row\"><span>Auto RAM & Cache Cleaner</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-ram-chk\" " + (st.autoRAM ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
           botG.querySelector("#wa-ram-chk").onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem("wa_auto_ram", String(st.autoRAM)); };
