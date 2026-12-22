@@ -114,7 +114,7 @@
               cl.parentLayerUUID = pid;
               const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
               if (cf) {
-                if (cf.length > 1 && cf.start < pos && cf.inPosition(pos)) { cf._waCutting = true; try { cf.cut(); } finally { cf._waCutting = false; } }
+                
                 const targetF = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
                 if (targetF && targetF.createTween) { targetF._waTweening = true; try { targetF.createTween(); } finally { targetF._waTweening = false; } }
               }
