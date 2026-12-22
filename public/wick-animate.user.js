@@ -208,7 +208,7 @@
                 const p = getProject(), tl = p && p.activeTimeline;
                 if (!p || p.playing || !tl || !tl.layers || p._waAutoSelecting) return;
                 const s = (p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects()) || [];
-                if (s.length !== 1 || !s[0]) return;
+                if (!s.length || !s[0]) return; const now = Date.now(); const isMulti = s.length > 1; const cand = isMulti ? (s.slice().reverse().find(x => x && x.classname === "Clip") || s[0]) : s[0]; if (isMulti && p._waLastTapUUID === cand.uuid && (now - (p._waLastTapTime || 0)) < 380) { p._waSoloUUID = cand.uuid; p._waAutoSelecting = true; try { p.selection.clear(); p.selection.select(cand); if (p.projectDidChange) p.projectDidChange(); if (p.guiElement && p.guiElement.draw) p.guiElement.draw(); if (p.view) p.view.render(); } finally { p._waAutoSelecting = false; } showToast("Solo Edit active"); return; } p._waLastTapUUID = cand.uuid; p._waLastTapTime = now; if (isMulti) return;
                 const primaryObj = s[0];
                 if (p._waSoloUUID && primaryObj.uuid === p._waSoloUUID) return;
                 if (p._waSoloUUID && primaryObj.uuid !== p._waSoloUUID) p._waSoloUUID = null;
@@ -373,7 +373,7 @@
       const clip = Array.isArray(sel) && sel.length >= 1 && sel[0] && sel[0].classname === "Clip" ? sel[0] : null;
       const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");
       const tStr = tEl ? (tEl.innerText || tEl.textContent || "").replace(/\s+/g, " ").trim() : "";
-      const validClipView = insp && clip && /clip/i.test(tStr) && insp.querySelectorAll("input").length > 0;
+      const isMultiClip = /multi-clip/i.test(tStr); const validClipView = Boolean(insp && clip && /clip/i.test(tStr) && (insp.querySelectorAll("input").length > 0 || isMultiClip));
       if (!validClipView) {
         document.querySelectorAll(".wa-inspector-group").forEach(el => el.remove());
         return;
