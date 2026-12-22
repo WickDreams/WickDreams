@@ -217,7 +217,7 @@
                 try {
                   const pLay = s[0] && (s[0].parentLayer || (s[0].parent && s[0].parent.parent));
                   add.forEach(ci => p.selection.select(ci));
-                  if (pLay && tl.activeLayer !== pLay) tl.activeLayer = pLay;
+                  if (pLay) { tl.activeLayer = pLay; if (p.selection) p.selection._activeLayer = pLay; }
                   if (p.guiElement && p.guiElement.draw) p.guiElement.draw();
                   if (p.view) p.view.render();
                 } finally {
@@ -252,7 +252,7 @@
               try {
                 const primaryLay = selObjs[0] && (selObjs[0].parentLayer || (selObjs[0].parent && selObjs[0].parent.parent));
                 toAdd.forEach(ci => proj.selection.select(ci));
-                if (primaryLay && tl.activeLayer !== primaryLay) tl.activeLayer = primaryLay;
+                if (primaryLay) { tl.activeLayer = primaryLay; if (proj.selection) proj.selection._activeLayer = primaryLay; }
                 if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
                 if (proj.view) proj.view.render();
               } finally {
@@ -406,7 +406,7 @@
         const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
         const hasChildren = curLayer && layers.some(l => l !== curLayer && (localStorage.getItem("wa_parent_" + l.uuid) || l.parentLayerUUID) === curLayer.uuid);
         const curParentUUID = curLayer ? (localStorage.getItem("wa_parent_" + curLayer.uuid) || curLayer.parentLayerUUID || "") : "";
-        const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon" && l.activeFrame && l.activeFrame.clips && l.activeFrame.clips.length > 0).map(l => "<option value=\"" + l.uuid + "\" " + (curParentUUID === l.uuid ? "selected" : "") + ">" + (l.name || "Layer") + "</option>").join("");
+        const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon" && l.activeFrame && l.activeFrame.clips && l.activeFrame.clips.length > 0).map(l => { const idx = layers.indexOf(l) + 1; const dup = layers.filter(x => (x.name || "Layer") === (l.name || "Layer")).length > 1; const lbl = (dup ? "#" + idx + " " : "") + (l.name || "Layer"); return "<option value=\"" + l.uuid + "\" " + (curParentUUID === l.uuid ? "selected" : "") + ">" + lbl + "</option>"; }).join("");
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
         box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-split-frames-btn\">Split Frames</button><button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (hasChildren ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn" + (proj._waSoloUUID === clip.uuid ? " wa-orange-btn" : "") + "\" id=\"wa-solo-edit-btn\">" + (proj._waSoloUUID === clip.uuid ? "Exit Solo Edit" : "Solo Edit") + "</button>" : "") + "" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Layer Connector:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
         insp.insertBefore(box, insp.firstChild);
