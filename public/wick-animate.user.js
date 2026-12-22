@@ -369,27 +369,42 @@
         }
       }
       const insp = document.querySelector(".inspector .inspector-content");
-      const sel = proj && proj.selection && proj.selection.getSelectedObjects();
-      const clip = Array.isArray(sel) && sel.length >= 1 && sel[0] && sel[0].classname === "Clip" ? sel[0] : null;
+      const sel = (proj && proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
+      const layers = (proj && proj.activeTimeline && proj.activeTimeline.layers) || [];
       const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");
       const tStr = tEl ? (tEl.innerText || tEl.textContent || "").replace(/\s+/g, " ").trim() : "";
-      const isMultiClip = /multi-clip/i.test(tStr); const validClipView = Boolean(insp && clip && /clip/i.test(tStr) && (insp.querySelectorAll("input").length > 0 || isMultiClip));
+      const isMultiClip = /multi/i.test(tStr) || sel.length > 1;
+      const clip = sel.find(x => {
+        if (!x || x.classname !== "Clip") return false;
+        const l = x.parentLayer || (x.parent && x.parent.parent);
+        return l && layers.some(cl => (localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID) === l.uuid);
+      }) || sel.find(x => x && x.classname === "Clip") || null;
+      const validClipView = Boolean(insp && clip && /clip/i.test(tStr) && (insp.querySelectorAll("input").length > 0 || isMultiClip));
       if (!validClipView) {
         document.querySelectorAll(".wa-inspector-group").forEach(el => el.remove());
         return;
       }
+      const wantKey = clip.uuid + ":" + (isMultiClip ? "m" : "s") + ":" + (proj._waSoloUUID === clip.uuid ? "1" : "0");
       document.querySelectorAll(".wa-inspector-group").forEach(el => {
-        if (el.dataset.clipUuid !== clip.uuid) el.remove();
+        if (el.dataset.clipUuid !== wantKey) el.remove();
       });
       if (!insp.querySelector(".wa-inspector-group")) {
-        const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = clip.uuid;
+        const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = wantKey;
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
-        const layers = (proj.activeTimeline && proj.activeTimeline.layers) || [], curLayer = clip.parentLayer;
-        const hasChildren = curLayer && layers.some(l => l !== curLayer && (localStorage.getItem("wa_parent_" + l.uuid) || l.parentLayerUUID) === curLayer.uuid);
+        const curLayer = clip.parentLayer || (clip.parent && clip.parent.parent);
+        const hasChildren = Boolean(curLayer && layers.some(l => l !== curLayer && (localStorage.getItem("wa_parent_" + l.uuid) || l.parentLayerUUID) === curLayer.uuid));
         const curParentUUID = curLayer ? (localStorage.getItem("wa_parent_" + curLayer.uuid) || curLayer.parentLayerUUID || "") : "";
-        const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon" && l.activeFrame && l.activeFrame.clips && l.activeFrame.clips.length > 0).map(l => { const idx = layers.indexOf(l) + 1; const dup = layers.filter(x => (x.name || "Layer") === (l.name || "Layer")).length > 1; const lbl = (dup ? "#" + idx + " " : "") + (l.name || "Layer"); return "<option value=\"" + l.uuid + "\" " + (curParentUUID === l.uuid ? "selected" : "") + ">" + lbl + "</option>"; }).join("");
-        const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
-        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-split-frames-btn\">Split Frames</button><button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (hasChildren ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn" + (proj._waSoloUUID === clip.uuid ? " wa-orange-btn" : "") + "\" id=\"wa-solo-edit-btn\">" + (proj._waSoloUUID === clip.uuid ? "Exit Solo Edit" : "Solo Edit") + "</button>" : "") + "" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Layer Connector:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
+        const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon" && l.activeFrame && l.activeFrame.clips && l.activeFrame.clips.length > 0).map(l => {
+          const idx = layers.indexOf(l) + 1;
+          const dup = layers.filter(x => (x.name || "Layer") === (l.name || "Layer")).length > 1;
+          const lbl = (dup ? "#" + idx + " " : "") + (l.name || "Layer");
+          return "<option value=\"" + l.uuid + "\" " + (curParentUUID === l.uuid ? "selected" : "") + ">" + lbl + "</option>";
+        }).join("");
+        const soloActive = proj._waSoloUUID === clip.uuid;
+        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-split-frames-btn\">Split Frames</button>"
+          + (!isMultiClip ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" : "")
+          + (hasChildren ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn" + (soloActive ? " wa-orange-btn" : "") + "\" id=\"wa-solo-edit-btn\">" + (soloActive ? "Exit Solo Edit" : "Solo Edit") + "</button>" : "")
+          + (!isMultiClip ? "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Layer Connector:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>" : "");
         insp.insertBefore(box, insp.firstChild);
         const pSelEl = box.querySelector("#wa-parent-sel"); if (pSelEl) pSelEl.onchange = (e) => {
           if (!curLayer) return;
