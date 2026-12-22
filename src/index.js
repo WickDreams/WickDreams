@@ -1,3 +1,4 @@
+import './wickAnimateSync';
 
 window.wickCleanRAMAndCache = function(manual) {
   let freed = 0;
