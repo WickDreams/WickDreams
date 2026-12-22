@@ -159,6 +159,36 @@
     const tick = () => {
       try {
         const proj = getProject();
+        if (st.toonSquidFrames && window.Wick && Wick.GUIElement && Wick.GUIElement.project) {
+          try {
+            const guiProj = Wick.GUIElement.project;
+            (guiProj.layers || []).forEach(lay => {
+              (lay.children || []).forEach(item => {
+                if (!item || !item.data) return;
+                // Restyle frame background rectangles into rounded ToonSquid pills
+                if (item.data.wickType === "frame" && item.children) {
+                  item.children.forEach(ch => {
+                    if (ch instanceof paper.Path.Rectangle || (ch.segments && ch.segments.length === 4)) {
+                      ch.strokeColor = item.data.selected ? "#378EF0" : "rgba(255,255,255,0.28)";
+                      ch.strokeWidth = item.data.selected ? 2 : 1.25;
+                    }
+                    // Turn round keyframe dots into crisp white ToonSquid diamonds
+                    if (ch instanceof paper.Shape.Circle || (ch.bounds && Math.abs(ch.bounds.width - ch.bounds.height) < 2 && ch.bounds.width >= 6 && ch.bounds.width <= 14)) {
+                      if (!ch._waDiamond) {
+                        ch._waDiamond = true;
+                        ch.rotation = 45;
+                        ch.scaling = new paper.Point(0.85, 0.85);
+                      }
+                      ch.fillColor = "#FFFFFF";
+                      ch.strokeColor = "#1473E6";
+                      ch.strokeWidth = 1.2;
+                    }
+                  });
+                }
+              });
+            });
+          } catch (e) {}
+        }
          if (proj && proj.focus && proj.focus.identifier === "WickDreamsAddon") { proj.focus = proj.root; if (proj.view) proj.view.render(); }
         if (proj && proj.activeTimeline && proj.activeTimeline.layers) {
           const tl = proj.activeTimeline;
@@ -438,7 +468,7 @@
         st.toonSquidFrames = Boolean(e.target.checked);
         localStorage.setItem("wa_toonsquid_frames", String(st.toonSquidFrames));
         document.body.classList.toggle("wa-toonsquid-frames", st.toonSquidFrames);
-        showToast("Updated Frames: " + (st.toonSquidFrames ? "ON (Experimental)" : "OFF"));
+        if (window.Wick && Wick.GUIElement && Wick.GUIElement.project && Wick.GUIElement.project.view) Wick.GUIElement.project.view.update(); showToast("Updated Frames: " + (st.toonSquidFrames ? "ON (Experimental)" : "OFF"));
       }
     }, true);
   }
