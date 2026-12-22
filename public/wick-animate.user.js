@@ -358,7 +358,7 @@
       }
       const insp = document.querySelector(".inspector .inspector-content");
       const sel = proj && proj.selection && proj.selection.getSelectedObjects();
-      const clip = Array.isArray(sel) && sel.length === 1 && sel[0].classname === "Clip" ? sel[0] : null;
+      const clip = Array.isArray(sel) && sel.length >= 1 && sel[0] && sel[0].classname === "Clip" ? sel[0] : null;
       const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");
       const tStr = tEl ? (tEl.innerText || tEl.textContent || "").replace(/\s+/g, " ").trim() : "";
       const validClipView = insp && clip && /clip/i.test(tStr) && insp.querySelectorAll("input").length > 0;
