@@ -391,7 +391,7 @@
         const showFPBtn = st.layout !== "Desktop" && !(insp.textContent || "").includes("Toggle Frame Picker");
         box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-split-frames-btn\">Split Frames</button><button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" + (hasChildren ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn" + (proj._waSoloUUID === clip.uuid ? " wa-orange-btn" : "") + "\" id=\"wa-solo-edit-btn\">" + (proj._waSoloUUID === clip.uuid ? "Exit Solo Edit" : "Solo Edit") + "</button>" : "") + "" + (showFPBtn ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-toggle-fp-btn\">Toggle Frame Picker</button><div class=\"wa-fp-list\" id=\"wa-fp-list\" style=\"display:" + (st.pickerOpen ? "flex" : "none") + ";\"></div>" : "") + "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Layer Connector:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>";
         insp.insertBefore(box, insp.firstChild);
-        box.querySelector("#wa-parent-sel").onchange = (e) => {
+        const pSelEl = box.querySelector("#wa-parent-sel"); if (pSelEl) pSelEl.onchange = (e) => {
           if (!curLayer) return;
           const v = e.target.value || "";
           curLayer.parentLayerUUID = v || null;
@@ -421,7 +421,7 @@
             showToast("Solo Edit active — moving parent layer only");
           }
         };
-        box.querySelector("#wa-save-clip-btn").onclick = () => {
+        const saveBtnEl = box.querySelector("#wa-save-clip-btn"); if (saveBtnEl) saveBtnEl.onclick = () => {
           if (window.Wick && Wick.ClipAsset && Wick.ClipAsset.fromClip) {
             Wick.ClipAsset.fromClip(clip, proj, (asset) => {
               if (asset && !asset.name) asset.name = (clip.identifier || "Clip") + ".wickobj";
