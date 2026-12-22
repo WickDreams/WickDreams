@@ -206,13 +206,22 @@
             }, true);
             window.addEventListener("pointerup", () => {
               const p = getProject();
-              if (p) p._waDragging = false;
+              if (!p) return;
+              p._waDragging = false;
+              if (p.playing || p._waSoloUUID) return;
+              const s = (p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects()) || [];
+              const tl = p.activeTimeline;
+              if (!s.length || !tl || !tl.layers) return;
+              const mainIds = new Set(s.map(it => { const l = it && (it.parentLayer || (it.parent && it.parent.parent)); return l && l.uuid; }).filter(Boolean));
+              const add = [];
+              tl.layers.forEach(cl => { const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID; if (m && m !== "none" && mainIds.has(m) && !cl.locked && !cl.hidden && cl.name !== "WickDreamsAddon" && cl.activeFrame) { [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => { if (ci && !s.some(x => x && x.uuid === ci.uuid)) add.push(ci); }); } });
+              if (add.length) { p._waAutoSelecting = true; try { const pLay = s[0] && (s[0].parentLayer || (s[0].parent && s[0].parent.parent)); add.forEach(ci => p.selection.select(ci)); if (pLay && tl.activeLayer !== pLay) tl.activeLayer = pLay; if (p.guiElement && p.guiElement.draw) p.guiElement.draw(); if (p.view) p.view.render(); } finally { p._waAutoSelecting = false; } }
             }, true);
           }
           if (proj._waSoloUUID && (!selObjs.length || selObjs[0].uuid !== proj._waSoloUUID)) {
             proj._waSoloUUID = null;
           }
-          if (!proj.playing && !proj._waDragging && selObjs.length > 0 && !proj._waAutoSelecting && !proj._waSoloUUID) {
+          if (!proj.playing && selObjs.length > 0 && !proj._waAutoSelecting && !proj._waSoloUUID) {
             const selectedMainLayerUUIDs = new Set();
             selObjs.forEach(item => {
               const lay = item && (item.parentLayer || (item.parent && item.parent.parent));
