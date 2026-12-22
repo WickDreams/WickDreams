@@ -106,6 +106,8 @@
       const origCreateTween = Wick.Frame.prototype.createTween;
       Wick.Frame.prototype.createTween = function () {
         const pLayer = this.parent, tl = this.parentTimeline, pos = tl && tl.playheadPosition;
+        const pf = pLayer && (pLayer.getFrameAtPlayheadPosition ? pLayer.getFrameAtPlayheadPosition(pos) : pLayer.activeFrame);
+        const po = pf && ((pf.clips && pf.clips[0]) || (pf.paths && pf.paths[0]) || (pf.images && pf.images[0]));
         const res = origCreateTween.apply(this, arguments);
         if (!this._waTweening && pLayer && tl && tl.layers && pos) {
           tl.layers.forEach(cl => {
@@ -113,10 +115,25 @@
             if (pid === pLayer.uuid) {
               cl.parentLayerUUID = pid;
               const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
-              if (cf) {
-                
-                const targetF = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
-                if (targetF && targetF.createTween) { targetF._waTweening = true; try { targetF.createTween(); } finally { targetF._waTweening = false; } }
+              if (cf && cf.createTween) {
+                cf._waTweening = true;
+                try { cf.createTween(); } finally { cf._waTweening = false; }
+                const ch = [].concat(cf.clips || [], cf.paths || [], cf.images || []);
+                if (po && ch.length) {
+                  const psx = po.scaleX || 1, psy = po.scaleY || 1, pRad = (po.rotation || 0) * Math.PI / 180, pCos = Math.cos(pRad), pSin = Math.sin(pRad);
+                  ch.forEach(ci => {
+                    if (!ci._waAnc) {
+                      const wdx = (ci.x || 0) - (po.x || 0), wdy = (ci.y || 0) - (po.y || 0);
+                      ci._waAnc = { lx: (wdx * pCos + wdy * pSin) / psx, ly: (-wdx * pSin + wdy * pCos) / psy, dr: (ci.rotation || 0) - (po.rotation || 0), rsx: (ci.scaleX || 1) / psx, rsy: (ci.scaleY || 1) / psy };
+                    }
+                    const a = ci._waAnc, sx = a.lx * psx, sy = a.ly * psy;
+                    ci.x = (po.x || 0) + (sx * pCos - sy * pSin);
+                    ci.y = (po.y || 0) + (sx * pSin + sy * pCos);
+                    if (ci.rotation !== undefined) ci.rotation = (po.rotation || 0) + a.dr;
+                    if (ci.scaleX !== undefined) ci.scaleX = a.rsx * psx;
+                    if (ci.scaleY !== undefined) ci.scaleY = a.rsy * psy;
+                  });
+                }
               }
             }
           });
@@ -210,6 +227,7 @@
             const ch = cf ? [].concat(cf.clips || [], cf.paths || [], cf.images || []) : [];
             if (!ch.length) return;
             const rad = d.dr * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+            const po2 = d.cur, psx2 = po2.sx || 1, psy2 = po2.sy || 1, pRad2 = (po2.r || 0) * Math.PI / 180, pCos2 = Math.cos(pRad2), pSin2 = Math.sin(pRad2);
             ch.forEach(ci => {
               if (isSelected(ci)) return;
               const rx = ((ci.x || 0) - d.prv.x) * d.dsx, ry = ((ci.y || 0) - d.prv.y) * d.dsy;
@@ -218,6 +236,8 @@
               if (ci.rotation !== undefined) ci.rotation = (ci.rotation || 0) + d.dr;
               if (ci.scaleX !== undefined) ci.scaleX = (ci.scaleX || 1) * d.dsx;
               if (ci.scaleY !== undefined) ci.scaleY = (ci.scaleY || 1) * d.dsy;
+              const wdx2 = (ci.x || 0) - po2.x, wdy2 = (ci.y || 0) - po2.y;
+              ci._waAnc = { lx: (wdx2 * pCos2 + wdy2 * pSin2) / psx2, ly: (-wdx2 * pSin2 + wdy2 * pCos2) / psy2, dr: (ci.rotation || 0) - po2.r, rsx: (ci.scaleX || 1) / psx2, rsy: (ci.scaleY || 1) / psy2 };
               needRender = true;
             });
           });
