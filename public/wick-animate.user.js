@@ -25,30 +25,8 @@
   }
 
   function showToast(msg){let t=document.getElementById("wa-toast");if(!t){t=document.createElement("div");t.id="wa-toast";t.className="Toastify__toast info-toast-background";t.style.cssText="position:fixed;top:44px;right:12px;z-index:99999;background-color:#323232;color:#FFFFFF;padding:12px 38px 12px 14px;border-radius:3px;font-family:'Nunito Sans',sans-serif;font-size:24px;font-weight:800;line-height:1.25;box-shadow:0 1px 10px 0 rgba(0,0,0,0.1),0 2px 15px 0 rgba(0,0,0,0.05);width:320px;min-height:64px;box-sizing:border-box;transform:translateX(120%);opacity:0;transition:transform 0.32s cubic-bezier(0.22,1,0.36,1),opacity 0.25s ease;";const x=document.createElement("button");x.type="button";x.textContent="×";x.style.cssText="position:absolute;top:4px;right:10px;background:transparent;border:none;color:#FFFFFF;font-family:'Nunito Sans',sans-serif;font-size:24px;font-weight:800;line-height:1;cursor:pointer;opacity:0.7;";x.onclick=()=>{t.style.transform="translateX(120%)";t.style.opacity="0";t.style.pointerEvents="none";};const txt=document.createElement("div");txt.id="wa-toast-txt";t.appendChild(x);t.appendChild(txt);document.body.appendChild(t);}t.querySelector("#wa-toast-txt").textContent=msg;t.style.pointerEvents="auto";requestAnimationFrame(()=>{t.style.transform="translateX(0)";t.style.opacity="1";});clearTimeout(t._tid);t._tid=setTimeout(()=>{t.style.transform="translateX(120%)";t.style.opacity="0";t.style.pointerEvents="none";},3000);}function cleanRAM(m){let f=0;const p=getProject();if(p&&p.history){if(m){p.history._redoStack=[];if(Array.isArray(p.history._undoStack)&&p.history._undoStack.length>4)p.history._undoStack=p.history._undoStack.slice(-4);p.history._snapshots={};}else if(Array.isArray(p.history._undoStack)&&p.history._undoStack.length>16)p.history._undoStack=p.history._undoStack.slice(-16);}if(window.Wick&&Wick.ObjectCache){const b=Wick.ObjectCache.getAllObjects().length;Wick.ObjectCache.removeTemporaryObjects();if(p)Wick.ObjectCache.removeUnusedObjects(p);f=Math.max(0,b-Wick.ObjectCache.getAllObjects().length);}if(m)showToast("Cleared RAM & Cache ("+f+" unused objects freed)");}function getClipFrameSVGs(clip) {
-    if (!clip || !clip.timeline) return [];
-    const tl = clip.timeline;
-    tl._waSvgCache = tl._waSvgCache || {};
-    const len = tl.length || 1;
-    const origPos = tl.playheadPosition;
-    const out = [];
-    for (let i = 1; i <= len; i++) {
-      let svg = "";
-      try {
-        tl.playheadPosition = i;
-        if (clip.view && clip.view.render) clip.view.render();
-        const grp = clip.view && clip.view.group;
-        if (grp && grp.children && grp.children.length > 0 && grp.bounds && grp.bounds.width > 0) {
-          svg = grp.exportSVG({ asString: true, bounds: "content" });
-        }
-      } catch (e) {}
-      if (svg && svg.includes("<")) tl._waSvgCache[i] = svg;
-      else if (tl._waSvgCache[i]) svg = tl._waSvgCache[i];
-      out.push({ frame: i, svg: svg || "<svg viewBox=\"0 0 60 60\"></svg>" });
-    }
-    try { tl.playheadPosition = origPos; if (clip.view && clip.view.render) clip.view.render(); } catch (e) {}
-    return out;
-  }
-  function _unusedOldGetClipFrameSVGs(clip) {
+    const cacheKey = clip && clip.timeline && clip.timeline.uuid;
+    window.__waSvgMemo = window.__waSvgMemo || {};
     if (!clip || !clip.timeline || !clip.timeline.layers) return [];
     const layers = clip.timeline.layers.filter(l => !l.hidden).reverse();
     const marks = [];
@@ -71,6 +49,13 @@
       const raw = "<svg version=\"1.1\" xmlns=\"" + ns + "\" viewBox=\"" + vb + "\">" + svg + "</svg>";
       out.push({ image: "data:image/svg+xml;base64," + window.btoa(unescape(encodeURIComponent(raw))), name, index: idx });
     });
+    if (cacheKey && out && out.length) {
+      out.forEach((it, idx) => {
+        const k = cacheKey + ":" + (it.number || it.frame || (idx + 1));
+        if (it.src && it.src.length > 80 && !it.src.includes("0 0 60 60")) window.__waSvgMemo[k] = it.src;
+        else if (window.__waSvgMemo[k]) it.src = window.__waSvgMemo[k];
+      });
+    }
     return out;
   }
 
