@@ -202,44 +202,45 @@
           const selObjs = (proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
           if (!window.__waDblSoloHook) {
             window.__waDblSoloHook = true;
-            let lastTap = 0, lastUUID = null;
-            window.addEventListener("pointerdown", e => {
+            window.addEventListener("dblclick", e => {
               if (!e.target || e.target.tagName !== "CANVAS") return;
-              const p = getProject();
-              if (!p) return;
-              p._waDragging = true;
-              const now = Date.now();
-              const s = p.selection && p.selection.getSelectedObjects();
-              const curObj = Array.isArray(s) && s[0] ? s[0] : null;
-              if (curObj && curObj.uuid === lastUUID && (now - lastTap) < 380) {
+              const p = getProject(), s = p && p.selection && p.selection.getSelectedObjects();
+              if (Array.isArray(s) && s.length >= 1 && s[0]) {
                 e.stopImmediatePropagation();
-                p._waSoloUUID = curObj.uuid;
+                p._waSoloUUID = s[0].uuid;
                 p._waAutoSelecting = true;
                 try {
                   p.selection.clear();
-                  p.selection.select(curObj);
+                  p.selection.select(s[0]);
+                  if (p.guiElement && p.guiElement.draw) p.guiElement.draw();
                   if (p.view) p.view.render();
                 } finally {
                   p._waAutoSelecting = false;
                 }
-                lastTap = 0;
-              } else {
-                lastTap = now;
-                lastUUID = curObj ? curObj.uuid : null;
               }
             }, true);
-            window.addEventListener("pointerup", () => {
+            window.addEventListener("pointerup", e => {
+              if (!e.target || e.target.tagName !== "CANVAS") return;
               const p = getProject();
-              if (!p) return;
-              p._waDragging = false;
-              if (p.playing || p._waSoloUUID) return;
+              if (!p || p.playing || p._waSoloUUID) return;
               const s = (p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects()) || [];
               const tl = p.activeTimeline;
               if (!s.length || !tl || !tl.layers) return;
               const mainIds = new Set(s.map(it => { const l = it && (it.parentLayer || (it.parent && it.parent.parent)); return l && l.uuid; }).filter(Boolean));
               const add = [];
               tl.layers.forEach(cl => { const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID; if (m && m !== "none" && mainIds.has(m) && !cl.locked && !cl.hidden && cl.name !== "WickDreamsAddon" && cl.activeFrame) { [].concat(cl.activeFrame.clips || [], cl.activeFrame.paths || [], cl.activeFrame.images || []).forEach(ci => { if (ci && !s.some(x => x && x.uuid === ci.uuid)) add.push(ci); }); } });
-              if (add.length) { p._waAutoSelecting = true; try { const pLay = s[0] && (s[0].parentLayer || (s[0].parent && s[0].parent.parent)); add.forEach(ci => p.selection.select(ci)); if (pLay && tl.activeLayer !== pLay) tl.activeLayer = pLay; if (p.guiElement && p.guiElement.draw) p.guiElement.draw(); if (p.view) p.view.render(); } finally { p._waAutoSelecting = false; } }
+              if (add.length) {
+                p._waAutoSelecting = true;
+                try {
+                  const pLay = s[0] && (s[0].parentLayer || (s[0].parent && s[0].parent.parent));
+                  add.forEach(ci => p.selection.select(ci));
+                  if (pLay && tl.activeLayer !== pLay) tl.activeLayer = pLay;
+                  if (p.guiElement && p.guiElement.draw) p.guiElement.draw();
+                  if (p.view) p.view.render();
+                } finally {
+                  p._waAutoSelecting = false;
+                }
+              }
             }, true);
           }
           if (proj._waSoloUUID && (!selObjs.length || selObjs[0].uuid !== proj._waSoloUUID)) {
