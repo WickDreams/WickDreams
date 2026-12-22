@@ -318,8 +318,8 @@
 
       const fpTabPane = rightPanel && rightPanel.parentElement && rightPanel.parentElement.querySelector(".wa-desktop-fp-pane");
       if (fpTabPane && st.desktopTab === "framepicker") {
-        const s0 = (proj && proj.selection && proj.selection.getSelectedObjects()) || []; const actLay = proj && proj.activeTimeline && proj.activeTimeline.activeLayer; st.lastFPByLayer = st.lastFPByLayer || {};
-        let c0 = Array.isArray(s0) && s0.length >= 1 ? (s0.find(x => x && x.classname === "Clip") || null) : null; if (c0 && actLay) { st.lastFPByLayer[actLay.uuid] = c0; } else if (!c0 && s0.length === 0 && actLay) { const layClip = actLay.activeFrame && actLay.activeFrame.clips && actLay.activeFrame.clips[0]; if (layClip) { c0 = layClip; st.lastFPByLayer[actLay.uuid] = c0; } else if (st.lastFPByLayer[actLay.uuid]) { c0 = st.lastFPByLayer[actLay.uuid]; } } else if (!c0 && s0.length > 0 && actLay) { delete st.lastFPByLayer[actLay.uuid]; }
+        const s0 = (proj && proj.selection && proj.selection.getSelectedObjects()) || [];
+        const c0 = Array.isArray(s0) && s0.length >= 1 ? (s0.find(x => x && x.classname === "Clip") || null) : null;
         const fpKey = c0 ? (c0.uuid + ":" + c0.animationType + ":" + c0.singleFrameNumber + ":" + (c0.timeline ? c0.timeline.length : 0)) : "none";
         if (fpTabPane.dataset.fpKey !== fpKey) {
           fpTabPane.dataset.fpKey = fpKey;
