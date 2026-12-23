@@ -1048,9 +1048,7 @@ class Inspector extends Component {
               .filter(l => l !== currentLayer)
               .map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
           );
-          return (
-            
-          );
+              return null;
         })()}
         {this.renderIdentifier()}
         {this.renderSelectionTransformProperties()}
