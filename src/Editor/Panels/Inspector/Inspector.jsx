@@ -1521,6 +1521,10 @@ class Inspector extends Component {
   }
 
   render() {
+    if (window.__wdGroupEditActive && this.props.project && this.props.project.selection) {
+      const sel = this.props.project.selection.getSelectedObjects ? this.props.project.selection.getSelectedObjects() : [];
+      if (!sel || sel.length <= 1) window.__wdGroupEditActive = false;
+    }
     let selectionType = this.props.getSelectionType();
 
     if (this.props.activeTool === 'brush') {

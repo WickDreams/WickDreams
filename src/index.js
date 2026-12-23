@@ -76,3 +76,22 @@ window.addEventListener("beforeunload", function (e) {
   e.returnValue = "";
   return "";
 });
+
+window.__wdNativePolish = true;
+setInterval(() => {
+  try {
+    const p = window.project || (window.editor && window.editor.project);
+    if (!p || !p.root) return;
+    const hideBorders = localStorage.getItem("wa_hide_borders") === "true";
+    const walkClips = (tl) => {
+      if (!tl || !tl.layers) return;
+      tl.layers.forEach(l => (l.frames || []).forEach(f => (f.clips || []).forEach(c => {
+        if (c.view && c.view.group) {
+          c.view.group.selected = hideBorders ? false : c.view.group.selected;
+        }
+        if (c.timeline) walkClips(c.timeline);
+      })));
+    };
+    if (hideBorders) walkClips(p.root.timeline);
+  } catch (e) {}
+}, 250);
