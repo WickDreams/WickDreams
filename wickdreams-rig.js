@@ -2,7 +2,7 @@
   if (window.__wdRigOnly) return;
   window.__wdRigOnly = 1;
   const st = document.createElement("style");
-  st.textContent = ".wd-rig-btn{width:100%;height:28px;margin-bottom:6px;font-size:13px;font-weight:700;color:#fff;background:#1473E6;border:none;border-radius:3px;cursor:pointer}.wd-rig-btn:hover{background:#2680EB}.wd-rig-btn.on{background:#E67E22}.wd-rig-box{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.wd-rig-row{display:flex;align-items:center;gap:8px}.wd-rig-row span{color:#fff;font-size:14px;font-weight:700;white-space:nowrap}.wd-rig-row select{flex:1;min-width:0;padding:5px 8px;font-size:14px;background:#141414;color:#fff;border:1px solid #353535;border-radius:4px}#wd-dl-addon{display:inline-flex;align-items:center;margin-left:8px;padding:4px 10px;background:#1473E6;color:#fff;font-size:12px;font-weight:700;border-radius:4px;text-decoration:none;white-space:nowrap}";
+  st.textContent = ".wd-rig-btn{width:100%;height:28px;margin-bottom:6px;font-size:13px;font-weight:700;color:#fff;background:#1473E6;border:none;border-radius:3px;cursor:pointer}.wd-rig-btn:hover{background:#2680EB}.wd-rig-btn.on{background:#E67E22}.wd-rig-box{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;padding:0 8px}.wd-rig-row{display:flex;align-items:center;gap:8px}.wd-rig-row span{color:#fff;font-size:14px;font-weight:700;white-space:nowrap}.wd-rig-row select{flex:1;min-width:0;padding:5px 8px;font-size:14px;background:#141414;color:#fff;border:1px solid #353535;border-radius:4px}#wd-dl-addon{display:inline-flex;align-items:center;margin-left:8px;padding:4px 10px;background:#1473E6;color:#fff;font-size:12px;font-weight:700;border-radius:4px;text-decoration:none;white-space:nowrap}";
   document.head.appendChild(st);
   const gp = () => window.project || (window.editor && window.editor.project) || null;
   const ls = new Map();
@@ -131,21 +131,23 @@
         }
         ls.set(lay.uuid, c);
       });
-      const insp = document.querySelector(".inspector-panel,[class*='inspector-panel']");
-      if (!insp || !cur) return;
-      insp.querySelectorAll(".inspector-item,[class*='inspector']").forEach(el => {
-        if (el.textContent && el.textContent.trim().startsWith("Layer Parent:") && !el.closest("#wd-rig-box")) {
-          el.style.display = "none";
-        }
-      });
+
+      // Find the native "Layer Parent:" label anywhere in the Inspector and replace/mount directly beside it
+      const lpSpan = Array.from(document.querySelectorAll("span, div, label")).find(
+        el => el.children.length === 0 && el.textContent && el.textContent.trim() === "Layer Parent:"
+      );
+      if (!lpSpan || !cur) return;
+      const lpRow = lpSpan.closest(".inspector-item") || lpSpan.parentElement;
+      if (!lpRow) return;
+      lpRow.style.display = "none";
+
       let box = document.getElementById("wd-rig-box");
       if (!box) {
         box = document.createElement("div");
         box.id = "wd-rig-box";
         box.className = "wd-rig-box";
         box.innerHTML = "<button type=button id=wd-sp-btn class=wd-rig-btn>Split Frames</button><button type=button id=wd-ge-btn class=wd-rig-btn>Group Edit</button><div class=wd-rig-row><span>Layer Connector:</span><select id=wd-lc-sel></select></div>";
-        const body = insp.querySelector("[class*='body'],[class*='content']") || insp;
-        body.prepend(box);
+        lpRow.insertAdjacentElement("beforebegin", box);
         document.getElementById("wd-sp-btn").onclick = spl;
         document.getElementById("wd-ge-btn").onclick = togGE;
         document.getElementById("wd-lc-sel").onchange = e => {
