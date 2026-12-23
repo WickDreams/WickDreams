@@ -874,13 +874,21 @@ class Inspector extends Component {
     const p = this.props.project || (window.editor && window.editor.project);
     if (!p || !p.activeTimeline || !p.activeLayer) return null;
     const selObjs = (p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects()) || [];
+    if (selObjs.length === 0) {
+      window.__wdGroupEdit = false;
+      return null;
+    }
     const hasClip = selObjs.some(o => o && o.classname === "Clip");
-    if (!hasClip && !window.__wdGroupEdit) return null;
-        if (this._wdRenderedThisFrame) return null;
-    this._wdRenderedThisFrame = true;
-    setTimeout(() => { this._wdRenderedThisFrame = false; }, 0);
+    if (!hasClip) {
+      window.__wdGroupEdit = false;
+      return null;
+    }
     const layers = p.activeTimeline.layers || [];
     const currentLayer = p.activeLayer;
+    const hasChildren = layers.some(l => l && l.parentLayerUUID === currentLayer.uuid);
+    if (!hasChildren && selObjs.length <= 1) {
+      window.__wdGroupEdit = false;
+    }
     const options = [{ label: "None", value: "" }].concat(
       layers.filter(l => l !== currentLayer).map(l => ({ label: l.name || "Layer", value: l.uuid }))
     );
@@ -918,7 +926,7 @@ class Inspector extends Component {
         >
           Split Frames
         </button>
-        {(layers.some(l => l.parentLayerUUID === currentLayer.uuid) || window.__wdGroupEdit) && (
+        {(hasChildren || window.__wdGroupEdit) && (
           <button
             type="button"
             className="action-button inspector-action-button inspector-action-button-green"
@@ -934,17 +942,22 @@ class Inspector extends Component {
               cursor: "pointer"
             }}
             onClick={() => {
-              window.__wdGroupEdit = !window.__wdGroupEdit;
+              const nextState = !window.__wdGroupEdit;
+              window.__wdGroupEdit = nextState;
+              let root = currentLayer;
+              while (root && root.parentLayerUUID) {
+                const par = layers.find(x => x.uuid === root.parentLayerUUID);
+                if (!par || par === root) break;
+                root = par;
+              }
+              const pos = p.activeTimeline.playheadPosition;
               p.selection.clear();
-              if (!window.__wdGroupEdit) {
-                p.selection.select(currentLayer);
+              if (!nextState) {
+                if (root && root.activate) root.activate();
+                const rFrame = root && root.getFrameAtPlayheadPosition && root.getFrameAtPlayheadPosition(pos);
+                const rClip = rFrame && rFrame.clips && rFrame.clips[0];
+                if (rClip) p.selection.select(rClip);
               } else {
-                let root = currentLayer;
-                while (root && root.parentLayerUUID) {
-                  const par = layers.find(x => x.uuid === root.parentLayerUUID);
-                  if (!par || par === root) break;
-                  root = par;
-                }
                 const fam = [];
                 const collect = l => {
                   if (!l || fam.includes(l)) return;
@@ -953,7 +966,6 @@ class Inspector extends Component {
                 };
                 collect(root);
                 if (root && root.activate) root.activate();
-                const pos = p.activeTimeline.playheadPosition;
                 fam.forEach(lay => {
                   const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
                   if (fr) {
@@ -983,6 +995,25 @@ class Inspector extends Component {
               let cyclic = false;
               while (curr) {
                 if (curr === currentLayer) { cyclic = true; break; }
+                curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
+              }
+              if (!cyclic) {
+                currentLayer.parentLayerUUID = target ? target.uuid : null;
+                localStorage.setItem("wa_parent_" + currentLayer.uuid, target ? target.uuid : "none");
+              }
+              if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+              this.forceUpdate();
+            }}
+          >
+            {options.map(opt => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+    );
+  }
+
                 curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
               }
               if (!cyclic) {
