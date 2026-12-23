@@ -75,28 +75,7 @@
     return out;
   }
 
-  function startEngine() {
-    if (window.Wick && Wick.Project.prototype.playAudioScrubSounds && !Wick.Project.prototype.playAudioScrubSounds._waHooked) {
-      const origScrub = Wick.Project.prototype.playAudioScrubSounds;
-      const wrappedScrub = function () {
-        window.project = this;
-        const res = origScrub.apply(this, arguments);
-        try {
-          if (!this.playing && this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
-            const baseStart = (this.focus.parentFrame && this.focus.parentFrame.projectFrameStart) || 1;
-            const synced = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
-            if (this.root.timeline.playheadPosition !== synced) {
-              this.root.timeline.playheadPosition = synced;
-              origScrub.apply(this, arguments);
-            }
-          }
-        } catch (err) {}
-        return res;
-      };
-      wrappedScrub._waHooked = true;
-      Wick.Project.prototype.playAudioScrubSounds = wrappedScrub;
-    }
-    window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
+  function startEngine(){if(window.Wick&&Wick.Project.prototype.playAudioScrubSounds&&!Wick.Project.prototype.playAudioScrubSounds._waH){const o=Wick.Project.prototype.playAudioScrubSounds;const w=function(){window.project=this;const r=o.apply(this,arguments);try{if(!this.playing&&this.focus&&!this.focus.isRoot&&this.root&&this.root.timeline){const b=(this.focus.parentFrame&&this.focus.parentFrame.projectFrameStart)||1,sy=Math.max(1,b+this.activeTimeline.playheadPosition-1);if(this.root.timeline.playheadPosition!==sy){this.root.timeline.playheadPosition=sy;o.apply(this,arguments);}}}catch(err){}return r;};w._waH=true;Wick.Project.prototype.playAudioScrubSounds=w;}window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "q" || e.key === "Q" || e.key === "Alt" || e.key === "Control" || e.key === "Meta") {
