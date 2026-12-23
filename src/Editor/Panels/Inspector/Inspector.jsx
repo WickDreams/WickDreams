@@ -873,8 +873,8 @@ class Inspector extends Component {
   renderWickDreamsRigControls = () => {
     const p = this.props.project || (window.editor && window.editor.project);
     if (!p || !p.activeTimeline || !p.activeLayer) return null;
-    const selType = this.getSelectionType && this.getSelectionType();
-    if (selType !== "clip" && selType !== "multiclip" && !window.__wdGroupEdit) return null;
+    const selType = ((this.getSelectionType && this.getSelectionType()) || "").toLowerCase();
+    if (!selType.includes("clip") && !window.__wdGroupEdit) return null;
         if (this._wdRenderedThisFrame) return null;
     this._wdRenderedThisFrame = true;
     setTimeout(() => { this._wdRenderedThisFrame = false; }, 0);
