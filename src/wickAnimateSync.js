@@ -76,63 +76,63 @@
   }
 
   function startEngine() {
-    if (window.Wick && Wick.Project && Wick.Project.prototype && Wick.Project.prototype.playAudioScrubSounds && !Wick.Project.prototype.playAudioScrubSounds._waClean) {
-      const origScrub = Wick.Project.prototype.playAudioScrubSounds;
-      const wrapped = function () {
-        window.project = this;
-        try { if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume(); } catch (err) {}
-        return origScrub.apply(this, arguments);
-      };
-      wrapped._waClean = true;
-      Wick.Project.prototype.playAudioScrubSounds = wrapped;
+    if (!window.__waAudioUnlock) {
+      window.__waAudioUnlock = true;
+      const unlock = () => { try { if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume(); } catch (err) {} };
+      window.addEventListener("pointerdown", unlock, true);
+      window.addEventListener("touchstart", unlock, true);
     }
-    if (window.Wick && Wick.GUIElement && Wick.GUIElement.Frame && Wick.GUIElement.Frame.prototype && !Wick.GUIElement.Frame.prototype._waAlightHooked) {
-      Wick.GUIElement.Frame.prototype._waAlightHooked = true;
-      window.__waFrameThumbs = window.__waFrameThumbs || {};
-      const origFrameDraw = Wick.GUIElement.Frame.prototype.draw;
-      Wick.GUIElement.Frame.prototype.draw = function () {
-        const res = origFrameDraw.apply(this, arguments);
-        try {
-          if (!st.toonSquidFrames || !this.ctx || !this.model || !this.model.contentful) return res;
-          const widthPx = this.model.length * this.gridCellWidth - 1;
-          const heightPx = this.gridCellHeight - 1;
-          if (widthPx < 14 || heightPx < 14) return res;
-          const f = this.model;
-          const fObj = (f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]);
-          if (!fObj) return res;
-          const cacheId = f.uuid + ":" + fObj.uuid + ":" + Math.round(fObj.x || 0) + ":" + Math.round(fObj.y || 0) + ":" + Math.round(fObj.rotation || 0);
-          let img = window.__waFrameThumbs[cacheId];
-          if (!img) {
-            const grp = fObj.view && fObj.view.group;
-            if (grp && grp.bounds && grp.bounds.width > 0 && grp.bounds.height > 0) {
-              const ras = grp.rasterize({ resolution: 72, insert: false });
-              const dataUrl = ras.toDataURL();
-              img = new Image();
-              img.src = dataUrl;
-              img.onload = () => { try { const p = getProject(); if (p && p.guiElement) p.guiElement.draw(); } catch (e) {} };
-              window.__waFrameThumbs[cacheId] = img;
+    window.__waScrubNow = function(p) {
+      try {
+        p = p || getProject();
+        if (!p || p.playing || !p.activeTimeline) return;
+        if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume();
+        const fps = p.framerate || 24;
+        const stepMs = Math.max(45, Math.round(1000 / fps));
+        const scrubTL = (tl, pos) => {
+          if (!tl || !tl.layers || !pos) return;
+          tl.layers.forEach(layer => {
+            if (layer.hidden || layer.muted) return;
+            const frame = layer.getFrameAtPlayheadPosition ? layer.getFrameAtPlayheadPosition(pos) : null;
+            if (!frame || !frame.sound) return;
+            const snd = frame.sound;
+            const seekMS = Math.max(0, ((pos - frame.start) / fps) * 1000 + (frame.soundStart || 0));
+            if (typeof snd.play === "function") {
+              if (snd._waStopT) clearTimeout(snd._waStopT);
+              if (snd._waLastID !== undefined && typeof snd.stop === "function") {
+                try { snd.stop(snd._waLastID); } catch (err) {}
+              }
+              try {
+                const id = snd.play({ seekMS, volume: frame.soundVolume !== undefined ? frame.soundVolume : 1, loop: false });
+                snd._waLastID = id;
+                if (typeof snd.seek === "function" && id !== undefined) {
+                  try { snd.seek(seekMS / 1000, id); } catch (err) {}
+                }
+                snd._waStopT = setTimeout(() => {
+                  try { if (!p.playing && typeof snd.stop === "function") snd.stop(id); } catch (err) {}
+                }, stepMs);
+              } catch (err) {}
             }
+          });
+        };
+        const curPos = p.activeTimeline.playheadPosition;
+        scrubTL(p.activeTimeline, curPos);
+        if (p.focus && !p.focus.isRoot && p.root && p.root.timeline) {
+          let baseStart = 1, cur = p.focus;
+          while (cur && !cur.isRoot) {
+            if (cur.parentFrame && cur.parentFrame.start) baseStart += (cur.parentFrame.start - 1);
+            cur = cur.parentClip || (cur.parentTimeline && cur.parentTimeline.parentObject);
           }
-          const ctx = this.ctx;
-          ctx.save();
-          if (img && img.complete && img.naturalWidth > 0) {
-            const pad = 3;
-            const availW = Math.max(4, widthPx - pad * 2);
-            const availH = Math.max(4, heightPx - pad * 2);
-            const sc = Math.min(availW / img.naturalWidth, availH / img.naturalHeight);
-            const dw = img.naturalWidth * sc;
-            const dh = img.naturalHeight * sc;
-            ctx.beginPath();
-            ctx.rect(1, 1, widthPx - 2, heightPx - 2);
-            ctx.clip();
-            ctx.drawImage(img, (widthPx - dw) / 2, (heightPx - dh) / 2, dw, dh);
-          }
-          ctx.strokeStyle = this.isSelected ? "#378EF0" : "rgba(255,255,255,0.35)";
-          ctx.lineWidth = this.isSelected ? 2 : 1;
-          ctx.strokeRect(0.5, 0.5, widthPx - 1, heightPx - 1);
-          ctx.restore();
-        } catch (err) {}
-        return res;
+          const rootPos = Math.max(1, baseStart + curPos - 1);
+          if (p.root.timeline.playheadPosition !== rootPos) p.root.timeline.playheadPosition = rootPos;
+          scrubTL(p.root.timeline, rootPos);
+        }
+      } catch (err) {}
+    };
+    if (window.Wick && Wick.Project && Wick.Project.prototype) {
+      Wick.Project.prototype.playAudioScrubSounds = function () {
+        window.project = this;
+        window.__waScrubNow(this);
       };
     }
     window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
