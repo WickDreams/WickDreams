@@ -923,7 +923,7 @@ class Inspector extends Component {
                     color={window.__wdGroupEditActive ? "orange" : "blue"}
                     id="inspector-group-edit-button"
                     tooltip={window.__wdGroupEditActive ? "Exit Group Edit" : "Edit Parent & Connected Child Layers Together"}
-                    title={window.__wdGroupEditActive ? "Exit Group Edit" : "Group Edit"}
+                    text={window.__wdGroupEditActive ? "Exit Group Edit" : "Group Edit"}
                     action={() => {
                       const proj = this.props.project;
                       if (!currentLayer || !proj || !proj.activeTimeline) return;
@@ -967,7 +967,7 @@ class Inspector extends Component {
                     color="blue"
                     id="inspector-split-frames-button"
                     tooltip="Split Frame Across Parent & Connected Child Layers"
-                    title="Split Frames"
+                    text="Split Frames"
                     action={() => {
                       const proj = this.props.project;
                       if (!currentLayer || !proj || !proj.activeTimeline) return;
