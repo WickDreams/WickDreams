@@ -228,7 +228,7 @@ function syncRigUI() {
         if (el.children.length <= 2 && el.textContent && el.textContent.trim().startsWith("Layer Parent:") && !el.closest(".wa-layer-connector-box")) el.style.display = "none";
       });
       if (typeof tick === "function") tick();
-      if (typeof syncRigUI === "function") syncRigUI();
+      
     } catch (e) {}
   }, 100);
 })();

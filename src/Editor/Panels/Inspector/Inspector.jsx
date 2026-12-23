@@ -917,33 +917,114 @@ class Inspector extends Component {
               .map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
           );
           return (
-            <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-              <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer Parent:</span>
-              <select
-                className="wick-input"
-                style={{ flex: 1, padding: "5px 6px", fontSize: "13px", backgroundColor: "#4F4F4F", color: "#ffffff", border: "1px solid #191919", borderRadius: "3px" }}
-                value={(currentLayer && currentLayer.parentLayerUUID) || ""}
-                onChange={(e) => {
-                  if (currentLayer) {
-                    const target = allLayers.find(l => l.uuid === e.target.value) || null;
-                    let curr = target;
-                    let isCycle = false;
-                    while (curr) {
-                      if (curr === currentLayer) { isCycle = true; break; }
-                      curr = allLayers.find(l => l.uuid === curr.parentLayerUUID) || null;
-                    }
-                    if (!isCycle) {
-                      currentLayer.parentLayerUUID = target ? target.uuid : null;
-                    }
-                    if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-                    this.forceUpdate();
-                  }
-                }}>
-                {options.map(opt => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "8px" }}>
+                      <button
+                        type="button"
+                        className="action-button inspector-action-button inspector-action-button-green"
+                        style={{ backgroundColor: "#54B948", color: "#ffffff", fontWeight: "700" }}
+                        onClick={() => {
+                          const pos = proj.activeTimeline.playheadPosition;
+                          const toSplit = [];
+                          const collect = l => {
+                            if (!l || toSplit.includes(l)) return;
+                            toSplit.push(l);
+                            layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                          };
+                          collect(currentLayer);
+                          toSplit.forEach(lay => {
+                            const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
+                            if (!fr) return;
+                            if (fr.start < pos && fr.end >= pos && typeof fr.cut === "function") {
+                              fr.cut(pos);
+                            } else if (fr.start === pos && typeof fr.clone === "function") {
+                              const cl = fr.clone();
+                              cl.start = pos + 1;
+                              cl.end = Math.max(pos + 1, fr.end + 1);
+                              fr.end = pos;
+                              lay.addFrame(cl);
+                            }
+                          });
+                          if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
+                          if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                        }}
+                      >
+                        Split Frames
+                      </button>
+                      {layers.some(l => l.parentLayerUUID === currentLayer.uuid) && (
+                        <button
+                          type="button"
+                          className="action-button inspector-action-button inspector-action-button-green"
+                          style={{
+                            backgroundColor: window.__wdGroupEdit ? "#E67E22" : "#54B948",
+                            color: "#ffffff",
+                            fontWeight: "700"
+                          }}
+                          onClick={() => {
+                            window.__wdGroupEdit = !window.__wdGroupEdit;
+                            proj.selection.clear();
+                            if (!window.__wdGroupEdit) {
+                              proj.selection.select(currentLayer);
+                            } else {
+                              let root = currentLayer;
+                              while (root && root.parentLayerUUID) {
+                                const p = layers.find(x => x.uuid === root.parentLayerUUID);
+                                if (!p || p === root) break;
+                                root = p;
+                              }
+                              const fam = [];
+                              const collect = l => {
+                                if (!l || fam.includes(l)) return;
+                                fam.push(l);
+                                layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                              };
+                              collect(root);
+                              if (root && root.activate) root.activate();
+                              const pos = proj.activeTimeline.playheadPosition;
+                              fam.forEach(lay => {
+                                const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
+                                if (fr) {
+                                  (fr.clips || []).forEach(c => proj.selection.select(c));
+                                  (fr.paths || []).forEach(pa => proj.selection.select(pa));
+                                  (fr.images || []).forEach(im => proj.selection.select(im));
+                                }
+                              });
+                            }
+                            if (proj.view && proj.view.render) proj.view.render();
+                            if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                            this.forceUpdate();
+                          }}
+                        >
+                          {window.__wdGroupEdit ? "Exit Group Edit" : "Group Edit"}
+                        </button>
+                      )}
+                      <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "0" }}>
+                        <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer Connector:</span>
+                        <select
+                          className="wick-input"
+                          style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
+                          value={currentLayer.parentLayerUUID || ""}
+                          onChange={e => {
+                            const target = layers.find(l => l.uuid === e.target.value) || null;
+                            let curr = target;
+                            let cyclic = false;
+                            while (curr) {
+                              if (curr === currentLayer) { cyclic = true; break; }
+                              curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
+                            }
+                            if (!cyclic) {
+                              currentLayer.parentLayerUUID = target ? target.uuid : null;
+                              if ("parentLayer" in currentLayer) currentLayer.parentLayer = target || null;
+                            }
+                            if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                            this.forceUpdate();
+                          }}
+                        >
+                          {options.map(opt => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
           );
         })()}
         {this.renderIdentifier()}
