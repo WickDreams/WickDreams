@@ -1,4 +1,4 @@
-import './wickAnimateSync';
+import './WickDreamsSync';
 
 window.wickCleanRAMAndCache = function(manual) {
   let freed = 0;
@@ -27,7 +27,7 @@ window.wickCleanRAMAndCache = function(manual) {
   return freed;
 };
 setInterval(() => {
-  if (window.localStorage && localStorage.getItem("wickAnimateAutoCleanRAM") === "true") {
+  if (window.localStorage && localStorage.getItem("WickDreamsAutoCleanRAM") === "true") {
     window.wickCleanRAMAndCache(false);
   }
 }, 45000);

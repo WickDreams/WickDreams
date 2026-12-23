@@ -76,20 +76,20 @@
   }
 
   function startEngine() {
-    window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
-  window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
+    window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("WickDreamsUniformTransform", "true"); }, true);
+  window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("WickDreamsUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "q" || e.key === "Q" || e.key === "Alt" || e.key === "Control" || e.key === "Meta") {
       window.__waSkewShortcut = false;
     }
-    if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
+    if (e.key === "Shift") localStorage.setItem("WickDreamsUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
   }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "Control" || e.key === "Meta" || e.key === "Alt") {
       window.__waSkewShortcut = false;
     }
     if (e.key === "Shift") {
-      localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
+      localStorage.setItem("WickDreamsUniformTransform", st.scaleMode === "uniform" ? "true" : "false");
     }
   }, true);
   window.addEventListener("keyup", e => {

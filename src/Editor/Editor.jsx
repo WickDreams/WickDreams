@@ -302,7 +302,7 @@ class Editor extends EditorCore {
     }
 
     UNSAFE_componentWillMount = () => {
-        document.title = `Wick Animate ${this.editorVersion}`;
+        document.title = `WickDreams ${this.editorVersion}`;
         // Initialize "live" engine state
         this.project = new window.Wick.Project();
         this.attachErrorHandlers();
@@ -1014,8 +1014,8 @@ class Editor extends EditorCore {
      */
     getRenderSize = () => {
         if (typeof window !== "undefined" && window.localStorage) {
-            if (localStorage.getItem("wickAnimateMobileLayout") === "true") return "small";
-            if (localStorage.getItem("wickAnimateMobileLayout") === "false") return "large";
+            if (localStorage.getItem("WickDreamsMobileLayout") === "true") return "small";
+            if (localStorage.getItem("WickDreamsMobileLayout") === "false") return "large";
         }
         if (window.innerWidth > 1200) {
             return "large";
@@ -1194,7 +1194,7 @@ class Editor extends EditorCore {
                     {/* Main Editor Panel */}
 
                     <div id="editor-body">
-                        <div className={classNames({ "mobile-editor-body": (renderSize === "small") })} id="flexible-container" className={classNames({ "mobile-editor-body": (renderSize === "small"), "adobe-animate-layout": (renderSize !== "small" && localStorage.getItem("wickAnimateAdobeLayout") === "true") })}>
+                        <div className={classNames({ "mobile-editor-body": (renderSize === "small") })} id="flexible-container" className={classNames({ "mobile-editor-body": (renderSize === "small"), "adobe-animate-layout": (renderSize !== "small" && localStorage.getItem("WickDreamsAdobeLayout") === "true") })}>
                             {/*App*/}
                             <ReflexContainer windowResizeAware={true} orientation="vertical">
                                 {/* Middle Panel */}
@@ -1398,11 +1398,11 @@ class Editor extends EditorCore {
                                 {!(renderSize === "small") && 
 
                                     <ReflexElement
-                                        size={localStorage.getItem("wickAnimateAdobeLayout") === "true" ? 305 : 250}
+                                        size={localStorage.getItem("WickDreamsAdobeLayout") === "true" ? 305 : 250}
                                         maxSize={340} minSize={200}
                                         onResize={this.resizeProps.onResize}
                                         onStopResize={this.resizeProps.onStopInspectorResize}>
-                                        {renderSize === "large" && localStorage.getItem("wickAnimateAdobeLayout") === "true" ? (
+                                        {renderSize === "large" && localStorage.getItem("WickDreamsAdobeLayout") === "true" ? (
                                             <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%" }}>
                                                 <div className="adobe-sidebar-tabs">
                                                     <button type="button" className={classNames("adobe-sidebar-tab", { active: this.state.adobeSidebarTab === "properties" })} onClick={() => this.setState({ adobeSidebarTab: "properties" })}>Properties</button>

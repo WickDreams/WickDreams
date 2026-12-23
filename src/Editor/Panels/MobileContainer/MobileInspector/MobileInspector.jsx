@@ -636,18 +636,18 @@ class MobileInspector extends Component {
         {this.renderScale()}
         <MobileInspectorCheckbox
           tooltip="Uniform"
-          checked={localStorage.getItem('wickAnimateUniformTransform') === 'true'}
+          checked={localStorage.getItem('WickDreamsUniformTransform') === 'true'}
           onChange={() => {
-            const next = localStorage.getItem('wickAnimateUniformTransform') !== 'true';
-            localStorage.setItem('wickAnimateUniformTransform', String(next));
+            const next = localStorage.getItem('WickDreamsUniformTransform') !== 'true';
+            localStorage.setItem('WickDreamsUniformTransform', String(next));
             this.forceUpdate();
           }} />
         <MobileInspectorCheckbox
           tooltip="Skew"
-          checked={localStorage.getItem('wickAnimateMobileSkew') === 'true'}
+          checked={localStorage.getItem('WickDreamsMobileSkew') === 'true'}
           onChange={() => {
-            const next = localStorage.getItem('wickAnimateMobileSkew') !== 'true';
-            localStorage.setItem('wickAnimateMobileSkew', String(next));
+            const next = localStorage.getItem('WickDreamsMobileSkew') !== 'true';
+            localStorage.setItem('WickDreamsMobileSkew', String(next));
             this.forceUpdate();
           }} />
         <MobileInspectorShearSlider

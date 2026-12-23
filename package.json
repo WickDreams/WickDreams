@@ -3,7 +3,7 @@
   "version": "",
   "author": "Candlestickers",
   "private": true,
-  "homepage": "./",
+  "homepage": ".",
   "repository": {
     "type": "git",
     "url": "https://github.com/Candlestickers/Candlestick"
@@ -68,7 +68,8 @@
     "master-deploy": "npm run check-branch-prod && gh-pages -d build -b gh-pages -m \"deploy prod\"",
     "test-deploy": "PUBLIC_URL=/test/ npm run build:nocname && gh-pages -d build -b gh-pages --dest test --add -m \"deploy test\"",
     "phonegap-deploy": "npm run build && cd ../wick-editor-phonegap && npm run prepare-dir && cd ../wick-editor && shx cp -r build/* ../wick-editor-phonegap/www && cd ../wick-editor-phonegap && npm run prepare-app && git add . && git commit -m 'update phonegap build' && git push --force",
-    "phonegap-predeploy": "npm run build && cd ../wick-editor-phonegap && npm run prepare-dir && cd ../wick-editor && shx cp -r build/* ../wick-editor-phonegap/www && cd ../wick-editor-phonegap && npm run prepare-app"
+    "phonegap-predeploy": "npm run build && cd ../wick-editor-phonegap && npm run prepare-dir && cd ../wick-editor && shx cp -r build/* ../wick-editor-phonegap/www && cd ../wick-editor-phonegap && npm run prepare-app",
+    "deploy": "gh-pages -d build"
   },
   "eslintConfig": {
     "extends": "react-app"
