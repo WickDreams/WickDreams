@@ -463,22 +463,3 @@
 
   const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} startEngine(); startUI(); } }, 250);
 })(typeof this !== "undefined" ? this : null);
-
-
-setInterval(() => {
-  try {
-    if (!document.getElementById("wd-dl-addon")) {
-      const ab = document.querySelector("[class*='about'],[class*='logo'],[class*='menu-bar'] button,[class*='navigation'] button");
-      const tl = (ab && ab.parentElement) || document.querySelector("[class*='menu-bar'],[class*='navigation'],header");
-      if (tl) {
-        const a = document.createElement("a");
-        a.id = "wd-dl-addon";
-        a.href = "./WickDreamsAddon.wickobj";
-        a.download = "WickDreamsAddon.wickobj";
-        a.textContent = "Download Addon Version!!";
-        a.style.cssText = "display:inline-flex;align-items:center;margin-left:8px;padding:4px 10px;background:#1473E6;color:#fff;font-size:12px;font-weight:700;border-radius:4px;text-decoration:none;white-space:nowrap";
-        tl.appendChild(a);
-      }
-    }
-  } catch (e) {}
-}, 500);
