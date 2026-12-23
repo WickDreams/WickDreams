@@ -75,65 +75,25 @@
   }
 
   function startEngine() {
-    if (!window.Wick) return;
-    if (!window.__waAudioUnlock) {
-      window.__waAudioUnlock = true;
-      const unlock = () => { try { if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume(); } catch (e) {} };
-      window.addEventListener("pointerdown", unlock, true);
-      window.addEventListener("touchstart", unlock, true);
-    }
-    window.__waScrub = function(p) {
-      try {
-        p = p || getProject();
-        if (!p || p.playing || !p.activeTimeline) return;
-        if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume();
-        const fps = p.framerate || 24, ms = Math.max(45, Math.round(1000 / fps));
-        const run = (tl, pos) => {
-          if (!tl || !tl.layers || !pos) return;
-          tl.layers.forEach(l => {
-            if (l.hidden || l.muted) return;
-            const f = l.getFrameAtPlayheadPosition && l.getFrameAtPlayheadPosition(pos);
-            if (!f || !f.sound) return;
-            const sec = Math.max(0, ((pos - f.start) / fps) + ((f.soundStart || 0) / 1000));
-            const snd = f.sound;
-            const h = snd._howl || (snd.asset && snd.asset._howl) || (window.Howler && Array.isArray(Howler._howls) && Howler._howls.find(hw => hw && hw._src && snd.src && String(hw._src).includes(String(snd.src).slice(0, 32))));
-            if (h && typeof h.play === "function") {
-              clearTimeout(h._waT);
-              try {
-                h.stop();
-                const id = h.play();
-                h.seek(sec, id);
-                h._waT = setTimeout(() => { try { if (!p.playing) h.stop(id); } catch (e) {} }, ms);
-              } catch (err) {}
-            } else if (typeof snd.play === "function") {
-              clearTimeout(snd._waT);
-              try {
-                if (snd.stop) snd.stop();
-                snd.play({ offset: sec, loop: false });
-                snd._waT = setTimeout(() => { try { if (!p.playing && snd.stop) snd.stop(); } catch (e) {} }, ms);
-              } catch (err) {}
-            }
-          });
-        };
-        const pos = p.activeTimeline.playheadPosition;
-        run(p.activeTimeline, pos);
-        if (p.focus && !p.focus.isRoot && p.root && p.root.timeline) {
-          let b = 1, c = p.focus;
-          while (c && !c.isRoot) {
-            if (c.parentFrame && c.parentFrame.start) b += c.parentFrame.start - 1;
-            c = c.parentClip || (c.parentTimeline && c.parentTimeline.parentObject);
-          }
-          const rp = b + pos - 1;
-          p.root.timeline.playheadPosition = rp;
-          run(p.root.timeline, rp);
-        }
-      } catch (e) {}
-    };
-    if (Wick.Project && Wick.Project.prototype) {
-      Wick.Project.prototype.playAudioScrubSounds = function() {
+    if (window.Wick && Wick.Project.prototype.playAudioScrubSounds && !Wick.Project.prototype.playAudioScrubSounds._waHooked) {
+      const origScrub = Wick.Project.prototype.playAudioScrubSounds;
+      const wrappedScrub = function () {
         window.project = this;
-        window.__waScrub(this);
+        const res = origScrub.apply(this, arguments);
+        try {
+          if (!this.playing && this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
+            const baseStart = (this.focus.parentFrame && this.focus.parentFrame.projectFrameStart) || 1;
+            const synced = Math.max(1, baseStart + this.activeTimeline.playheadPosition - 1);
+            if (this.root.timeline.playheadPosition !== synced) {
+              this.root.timeline.playheadPosition = synced;
+              origScrub.apply(this, arguments);
+            }
+          }
+        } catch (err) {}
+        return res;
       };
+      wrappedScrub._waHooked = true;
+      Wick.Project.prototype.playAudioScrubSounds = wrappedScrub;
     }
     window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
@@ -217,7 +177,7 @@
 
     const tick = () => {
       try {
-        const proj=getProject();if(proj&&proj.activeTimeline){const k=proj.activeTimeline.uuid+":"+proj.activeTimeline.playheadPosition;if(proj._waK!==k){const h=Boolean(proj._waK);proj._waK=k;if(h&&!proj.playing&&window.__waScrub)window.__waScrub(proj);}}if(st.toonSquidFrames&&window.paper&&Array.isArray(paper.projects)){try{const pp=proj&&proj.view&&proj.view.paper?proj.view.paper:paper.project,gp=paper.projects.find(x=>x&&x!==pp&&x.layers&&x.layers.length);if(gp){gp.layers.forEach(l=>l.children.forEach(it=>{if(!it||!it.data||it.data.wickType!=="frame"||!it.children)return;const r=it.children.find(c=>c&&c.bounds&&c.bounds.width>12&&c.bounds.height>12);if(!r)return;r.strokeColor=it.data.selected?"#378EF0":"rgba(255,255,255,0.28)";r.strokeWidth=it.data.selected?2:1.25;const wf=it.data.wickUUID&&window.Wick&&Wick.ObjectCache&&Wick.ObjectCache.getObjectByUUID(it.data.wickUUID);if(wf&&wf.contentful&&!it._waP&&r.bounds.width>=18){it._waP=1;try{const fo=(wf.clips&&wf.clips[0])||(wf.paths&&wf.paths[0])||(wf.images&&wf.images[0]),g=fo&&fo.view&&fo.view.group;if(g&&g.bounds&&g.bounds.width>0&&g.bounds.height>0){const url=g.rasterize({resolution:72,insert:false}).toDataURL(),pv=paper.project;gp.activate();const ras=new paper.Raster({source:url,position:r.bounds.center});ras.scale(Math.min((r.bounds.width-4)/g.bounds.width,(r.bounds.height-4)/g.bounds.height,1));it.addChild(ras);if(pv)pv.activate();}}catch(e){}}}));if(gp.view)gp.view.update();}}catch(e){}}
+        const proj=getProject();if(st.toonSquidFrames&&window.paper&&Array.isArray(paper.projects)){try{const pp=proj&&proj.view&&proj.view.paper?proj.view.paper:paper.project,gp=paper.projects.find(x=>x&&x!==pp&&x.layers&&x.layers.length);if(gp){gp.layers.forEach(l=>l.children.forEach(it=>{if(!it||!it.data||it.data.wickType!=="frame"||!it.children)return;const r=it.children.find(c=>c&&c.bounds&&c.bounds.width>12&&c.bounds.height>12);if(!r)return;r.strokeColor=it.data.selected?"#378EF0":"rgba(255,255,255,0.28)";r.strokeWidth=it.data.selected?2:1.25;const wf=it.data.wickUUID&&window.Wick&&Wick.ObjectCache&&Wick.ObjectCache.getObjectByUUID(it.data.wickUUID);if(wf&&wf.contentful&&!it._waP&&r.bounds.width>=18){it._waP=1;try{const fo=(wf.clips&&wf.clips[0])||(wf.paths&&wf.paths[0])||(wf.images&&wf.images[0]),g=fo&&fo.view&&fo.view.group;if(g&&g.bounds&&g.bounds.width>0&&g.bounds.height>0){const url=g.rasterize({resolution:72,insert:false}).toDataURL(),pv=paper.project;gp.activate();const ras=new paper.Raster({source:url,position:r.bounds.center});ras.scale(Math.min((r.bounds.width-4)/g.bounds.width,(r.bounds.height-4)/g.bounds.height,1));it.addChild(ras);if(pv)pv.activate();}}catch(e){}}}));if(gp.view)gp.view.update();}}catch(e){}}
         if (st.toonSquidFrames && window.Wick && Wick.GUIElement && Wick.GUIElement.project) {
           try {
             const guiProj = Wick.GUIElement.project;
