@@ -879,11 +879,11 @@ class Inspector extends Component {
       layers.filter(l => l !== currentLayer).map(l => ({ label: l.name || "Layer", value: l.uuid }))
     );
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "8px" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "0 8px", marginBottom: "8px" }}>
         <button
           type="button"
           className="action-button inspector-action-button inspector-action-button-green"
-          style={{ backgroundColor: "#54B948", color: "#ffffff", fontWeight: "700" }}
+          style={{ width: "100%", height: "28px", backgroundColor: "#54B948", color: "#ffffff", fontSize: "13px", fontWeight: "600", border: "none", borderRadius: "3px", cursor: "pointer" }}
           onClick={() => {
             const pos = p.activeTimeline.playheadPosition;
             const toSplit = [];
@@ -917,9 +917,15 @@ class Inspector extends Component {
             type="button"
             className="action-button inspector-action-button inspector-action-button-green"
             style={{
+              width: "100%",
+              height: "28px",
               backgroundColor: window.__wdGroupEdit ? "#E67E22" : "#54B948",
               color: "#ffffff",
-              fontWeight: "700"
+              fontSize: "13px",
+              fontWeight: "600",
+              border: "none",
+              borderRadius: "3px",
+              cursor: "pointer"
             }}
             onClick={() => {
               window.__wdGroupEdit = !window.__wdGroupEdit;
@@ -959,7 +965,7 @@ class Inspector extends Component {
             {window.__wdGroupEdit ? "Exit Group Edit" : "Group Edit"}
           </button>
         )}
-        <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "0" }}>
+        <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: "8px", width: "100%" }}>
           <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer Connector:</span>
           <select
             className="wick-input"
