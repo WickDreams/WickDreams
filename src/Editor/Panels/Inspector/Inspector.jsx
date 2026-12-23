@@ -816,6 +816,7 @@ class Inspector extends Component {
   renderFrame = () => {
     return (
         <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderIdentifier()}
           {this.renderFrameLength()}
           {this.renderSoundContent()}
@@ -829,6 +830,7 @@ class Inspector extends Component {
   renderLayer = () => {
     return  (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderName()}
         {this.renderOpacity()}
       </div>
@@ -847,6 +849,7 @@ class Inspector extends Component {
    */
   renderMultiClip = () => {
     return ( <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
       {this.renderSelectionTransformProperties()}
       </div> );
   }
@@ -857,6 +860,7 @@ class Inspector extends Component {
   renderTween = () => {
     return (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderTweenEasingType()}
         {this.renderTweenFullRotations()}
       </div>
@@ -866,8 +870,129 @@ class Inspector extends Component {
   /**
    * Renders the inspector view for all properties of a multi-tween selection.
    */
+  renderWickDreamsRigControls = () => {
+    const p = this.props.project || (window.editor && window.editor.project);
+    if (!p || !p.activeTimeline || !p.activeLayer) return null;
+    const layers = p.activeTimeline.layers || [];
+    const currentLayer = p.activeLayer;
+    const options = [{ label: "None", value: "" }].concat(
+      layers.filter(l => l !== currentLayer).map(l => ({ label: l.name || "Layer", value: l.uuid }))
+    );
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "8px" }}>
+        <button
+          type="button"
+          className="action-button inspector-action-button inspector-action-button-green"
+          style={{ backgroundColor: "#54B948", color: "#ffffff", fontWeight: "700" }}
+          onClick={() => {
+            const pos = p.activeTimeline.playheadPosition;
+            const toSplit = [];
+            const collect = l => {
+              if (!l || toSplit.includes(l)) return;
+              toSplit.push(l);
+              layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+            };
+            collect(currentLayer);
+            toSplit.forEach(lay => {
+              const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
+              if (!fr) return;
+              if (fr.start < pos && fr.end >= pos && typeof fr.cut === "function") {
+                fr.cut(pos);
+              } else if (fr.start === pos && typeof fr.clone === "function") {
+                const cl = fr.clone();
+                cl.start = pos + 1;
+                cl.end = Math.max(pos + 1, fr.end + 1);
+                fr.end = pos;
+                lay.addFrame(cl);
+              }
+            });
+            if (p.guiElement && p.guiElement.draw) p.guiElement.draw();
+            if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+          }}
+        >
+          Split Frames
+        </button>
+        {(layers.some(l => l.parentLayerUUID === currentLayer.uuid) || window.__wdGroupEdit) && (
+          <button
+            type="button"
+            className="action-button inspector-action-button inspector-action-button-green"
+            style={{
+              backgroundColor: window.__wdGroupEdit ? "#E67E22" : "#54B948",
+              color: "#ffffff",
+              fontWeight: "700"
+            }}
+            onClick={() => {
+              window.__wdGroupEdit = !window.__wdGroupEdit;
+              p.selection.clear();
+              if (!window.__wdGroupEdit) {
+                p.selection.select(currentLayer);
+              } else {
+                let root = currentLayer;
+                while (root && root.parentLayerUUID) {
+                  const par = layers.find(x => x.uuid === root.parentLayerUUID);
+                  if (!par || par === root) break;
+                  root = par;
+                }
+                const fam = [];
+                const collect = l => {
+                  if (!l || fam.includes(l)) return;
+                  fam.push(l);
+                  layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                };
+                collect(root);
+                if (root && root.activate) root.activate();
+                const pos = p.activeTimeline.playheadPosition;
+                fam.forEach(lay => {
+                  const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
+                  if (fr) {
+                    (fr.clips || []).forEach(c => p.selection.select(c));
+                    (fr.paths || []).forEach(pa => p.selection.select(pa));
+                    (fr.images || []).forEach(im => p.selection.select(im));
+                  }
+                });
+              }
+              if (p.view && p.view.render) p.view.render();
+              if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+              this.forceUpdate();
+            }}
+          >
+            {window.__wdGroupEdit ? "Exit Group Edit" : "Group Edit"}
+          </button>
+        )}
+        <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "0" }}>
+          <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer Connector:</span>
+          <select
+            className="wick-input"
+            style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
+            value={currentLayer.parentLayerUUID || ""}
+            onChange={e => {
+              const target = layers.find(l => l.uuid === e.target.value) || null;
+              let curr = target;
+              let cyclic = false;
+              while (curr) {
+                if (curr === currentLayer) { cyclic = true; break; }
+                curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
+              }
+              if (!cyclic) {
+                currentLayer.parentLayerUUID = target ? target.uuid : null;
+                localStorage.setItem("wa_parent_" + currentLayer.uuid, target ? target.uuid : "none");
+              }
+              if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+              this.forceUpdate();
+            }}
+          >
+            {options.map(opt => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+    );
+  }
+
   renderMultiTween = () => {
     return ( <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
       {this.renderTweenEasingType()}
       {this.renderTweenFullRotations()}
     </div> );
@@ -879,6 +1004,7 @@ class Inspector extends Component {
   renderGroupContent = () => {
     return (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         <InspectorFramePicker
           project={this.props.project}
           isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
@@ -917,114 +1043,7 @@ class Inspector extends Component {
               .map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
           );
           return (
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "8px" }}>
-                      <button
-                        type="button"
-                        className="action-button inspector-action-button inspector-action-button-green"
-                        style={{ backgroundColor: "#54B948", color: "#ffffff", fontWeight: "700" }}
-                        onClick={() => {
-                          const pos = this.props.project.activeTimeline.playheadPosition;
-                          const toSplit = [];
-                          const collect = l => {
-                            if (!l || toSplit.includes(l)) return;
-                            toSplit.push(l);
-                            ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
-                          };
-                          collect(currentLayer);
-                          toSplit.forEach(lay => {
-                            const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
-                            if (!fr) return;
-                            if (fr.start < pos && fr.end >= pos && typeof fr.cut === "function") {
-                              fr.cut(pos);
-                            } else if (fr.start === pos && typeof fr.clone === "function") {
-                              const cl = fr.clone();
-                              cl.start = pos + 1;
-                              cl.end = Math.max(pos + 1, fr.end + 1);
-                              fr.end = pos;
-                              lay.addFrame(cl);
-                            }
-                          });
-                          if (this.props.project.guiElement && this.props.project.guiElement.draw) this.props.project.guiElement.draw();
-                          if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-                        }}
-                      >
-                        Split Frames
-                      </button>
-                      {((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).some(l => l && currentLayer && l.parentLayerUUID === currentLayer.uuid) && (
-                        <button
-                          type="button"
-                          className="action-button inspector-action-button inspector-action-button-green"
-                          style={{
-                            backgroundColor: window.__wdGroupEdit ? "#E67E22" : "#54B948",
-                            color: "#ffffff",
-                            fontWeight: "700"
-                          }}
-                          onClick={() => {
-                            window.__wdGroupEdit = !window.__wdGroupEdit;
-                            this.props.project.selection.clear();
-                            if (!window.__wdGroupEdit) {
-                              this.props.project.selection.select(currentLayer);
-                            } else {
-                              let root = currentLayer;
-                              while (root && root.parentLayerUUID) {
-                                const p = ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).find(x => x.uuid === root.parentLayerUUID);
-                                if (!p || p === root) break;
-                                root = p;
-                              }
-                              const fam = [];
-                              const collect = l => {
-                                if (!l || fam.includes(l)) return;
-                                fam.push(l);
-                                ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
-                              };
-                              collect(root);
-                              if (root && root.activate) root.activate();
-                              const pos = this.props.project.activeTimeline.playheadPosition;
-                              fam.forEach(lay => {
-                                const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
-                                if (fr) {
-                                  (fr.clips || []).forEach(c => this.props.project.selection.select(c));
-                                  (fr.paths || []).forEach(pa => this.props.project.selection.select(pa));
-                                  (fr.images || []).forEach(im => this.props.project.selection.select(im));
-                                }
-                              });
-                            }
-                            if (this.props.project.view && this.props.project.view.render) this.props.project.view.render();
-                            if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-                            this.forceUpdate();
-                          }}
-                        >
-                          {window.__wdGroupEdit ? "Exit Group Edit" : "Group Edit"}
-                        </button>
-                      )}
-                      <div className="inspector-item" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "0" }}>
-                        <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer Connector:</span>
-                        <select
-                          className="wick-input"
-                          style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
-                          value={currentLayer.parentLayerUUID || ""}
-                          onChange={e => {
-                            const target = ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).find(l => l.uuid === e.target.value) || null;
-                            let curr = target;
-                            let cyclic = false;
-                            while (curr) {
-                              if (curr === currentLayer) { cyclic = true; break; }
-                              curr = ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).find(l => l.uuid === curr.parentLayerUUID) || null;
-                            }
-                            if (!cyclic) {
-                              currentLayer.parentLayerUUID = target ? target.uuid : null;
-                              localStorage.setItem("wa_parent_" + currentLayer.uuid, target ? target.uuid : "none");
-                            }
-                            if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-                            this.forceUpdate();
-                          }}
-                        >
-                          {options.map(opt => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
+            
           );
         })()}
         {this.renderIdentifier()}
@@ -1106,6 +1125,7 @@ class Inspector extends Component {
   renderPathContent = () => {
     return(
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderSelectionTransformProperties()}
         {this.renderSelectionColor()}
       </div>
@@ -1126,6 +1146,7 @@ class Inspector extends Component {
   renderText = () => {
     return (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderIdentifier()}
         {this.renderSelectionTransformProperties()}
         {this.renderSelectionColor()}
@@ -1140,6 +1161,7 @@ class Inspector extends Component {
   renderAnimationSetting = () => {
     return (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderAnimationType()}
       </div>
     );
@@ -1151,6 +1173,7 @@ class Inspector extends Component {
   renderImage = () => {
     return (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderSelectionTransformProperties()}
       </div>
     )
@@ -1162,6 +1185,7 @@ class Inspector extends Component {
   renderMultiPath = () => {
     return (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderSelectionTransformProperties()}
         {this.renderSelectionColor()}
         {this.getSelectionAttribute('fontFamily') && this.renderFontContent()}
@@ -1192,6 +1216,7 @@ class Inspector extends Component {
   renderAsset = () => {
     return (
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {this.renderName()}
         {this.renderFilename()}
         {this.renderAssetPreview()}
@@ -1515,6 +1540,7 @@ class Inspector extends Component {
     return (
       <div>
         <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
           {/* Code for displaying console - H.A. */}
           {window.project.playing && (
         <div style={{ width: '110%', height: 'auto', overflowY: 'scroll', backgroundColor: '#242424' }}>
@@ -1576,6 +1602,7 @@ class Inspector extends Component {
 
     return(
       <div className="inspector-content">
+        {this.renderWickDreamsRigControls()}
         {actions.map((action, i) => {
             return this.renderActionButton(this.props.editorActions[action], i);
           })}
