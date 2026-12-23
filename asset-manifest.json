@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "./static/css/main.c5bb1d8f.css",
-    "main.js": "./static/js/main.046e497e.js",
+    "main.css": "./static/css/main.f37d82f5.css",
+    "main.js": "./static/js/main.de559287.js",
     "static/media/cool_field3.png": "./static/media/cool_field3.cff3d60773105047b4e7.png",
     "static/media/search.svg": "./static/media/search.d413dfd79072d9395349300cb7fde8a7.svg",
     "static/media/layersDropdown.png": "./static/media/layersDropdown.2e1ace034119a56320ac.png",
@@ -16,6 +16,7 @@
     "static/media/gapFillBlankFrames.png": "./static/media/gapFillBlankFrames.2fd0ed02c5c4a96324de.png",
     "static/media/layerTween.png": "./static/media/layerTween.9db29809c8e11b4add2d.png",
     "static/media/alignBottom.png": "./static/media/alignBottom.e07a7e620097276c5565.png",
+    "static/media/index.cjs": "./static/media/index.4ff1e2c727f56b4f930a.cjs",
     "static/media/brush-mode-outside.png": "./static/media/brush-mode-outside.1a1a8cf1ac82b7f3c421.png",
     "static/media/opacity-icon.svg": "./static/media/opacity-icon.d8c82630a9a06cc592cf47af9d5ff9ae.svg",
     "static/media/symbol.svg": "./static/media/symbol.8abd98ca8eba3fbcf083389912f6d1be.svg",
@@ -197,7 +198,7 @@
     "static/media/shear-icon.svg": "./static/media/shear-icon.996b82d45e069332a4b20e8f32b0e685.svg"
   },
   "entrypoints": [
-    "static/css/main.c5bb1d8f.css",
-    "static/js/main.046e497e.js"
+    "static/css/main.f37d82f5.css",
+    "static/js/main.de559287.js"
   ]
 }
