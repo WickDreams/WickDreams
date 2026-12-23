@@ -74,7 +74,67 @@
     return out;
   }
 
-  function startEngine(){if(window.Wick&&Wick.Project.prototype.playAudioScrubSounds&&!Wick.Project.prototype.playAudioScrubSounds._waH){const o=Wick.Project.prototype.playAudioScrubSounds;const w=function(){window.project=this;const r=o.apply(this,arguments);try{if(!this.playing&&this.focus&&!this.focus.isRoot&&this.root&&this.root.timeline){const b=(this.focus.parentFrame&&this.focus.parentFrame.projectFrameStart)||1,sy=Math.max(1,b+this.activeTimeline.playheadPosition-1);if(this.root.timeline.playheadPosition!==sy){this.root.timeline.playheadPosition=sy;o.apply(this,arguments);}}}catch(err){}return r;};w._waH=true;Wick.Project.prototype.playAudioScrubSounds=w;}window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
+  function startEngine() {
+    if (window.Wick && Wick.Project && Wick.Project.prototype && Wick.Project.prototype.playAudioScrubSounds && !Wick.Project.prototype.playAudioScrubSounds._waClean) {
+      const origScrub = Wick.Project.prototype.playAudioScrubSounds;
+      const wrapped = function () {
+        window.project = this;
+        try { if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume(); } catch (err) {}
+        return origScrub.apply(this, arguments);
+      };
+      wrapped._waClean = true;
+      Wick.Project.prototype.playAudioScrubSounds = wrapped;
+    }
+    if (window.Wick && Wick.GUIElement && Wick.GUIElement.Frame && Wick.GUIElement.Frame.prototype && !Wick.GUIElement.Frame.prototype._waAlightHooked) {
+      Wick.GUIElement.Frame.prototype._waAlightHooked = true;
+      window.__waFrameThumbs = window.__waFrameThumbs || {};
+      const origFrameDraw = Wick.GUIElement.Frame.prototype.draw;
+      Wick.GUIElement.Frame.prototype.draw = function () {
+        const res = origFrameDraw.apply(this, arguments);
+        try {
+          if (!st.toonSquidFrames || !this.ctx || !this.model || !this.model.contentful) return res;
+          const widthPx = this.model.length * this.gridCellWidth - 1;
+          const heightPx = this.gridCellHeight - 1;
+          if (widthPx < 14 || heightPx < 14) return res;
+          const f = this.model;
+          const fObj = (f.clips && f.clips[0]) || (f.paths && f.paths[0]) || (f.images && f.images[0]);
+          if (!fObj) return res;
+          const cacheId = f.uuid + ":" + fObj.uuid + ":" + Math.round(fObj.x || 0) + ":" + Math.round(fObj.y || 0) + ":" + Math.round(fObj.rotation || 0);
+          let img = window.__waFrameThumbs[cacheId];
+          if (!img) {
+            const grp = fObj.view && fObj.view.group;
+            if (grp && grp.bounds && grp.bounds.width > 0 && grp.bounds.height > 0) {
+              const ras = grp.rasterize({ resolution: 72, insert: false });
+              const dataUrl = ras.toDataURL();
+              img = new Image();
+              img.src = dataUrl;
+              img.onload = () => { try { const p = getProject(); if (p && p.guiElement) p.guiElement.draw(); } catch (e) {} };
+              window.__waFrameThumbs[cacheId] = img;
+            }
+          }
+          const ctx = this.ctx;
+          ctx.save();
+          if (img && img.complete && img.naturalWidth > 0) {
+            const pad = 3;
+            const availW = Math.max(4, widthPx - pad * 2);
+            const availH = Math.max(4, heightPx - pad * 2);
+            const sc = Math.min(availW / img.naturalWidth, availH / img.naturalHeight);
+            const dw = img.naturalWidth * sc;
+            const dh = img.naturalHeight * sc;
+            ctx.beginPath();
+            ctx.rect(1, 1, widthPx - 2, heightPx - 2);
+            ctx.clip();
+            ctx.drawImage(img, (widthPx - dw) / 2, (heightPx - dh) / 2, dw, dh);
+          }
+          ctx.strokeStyle = this.isSelected ? "#378EF0" : "rgba(255,255,255,0.35)";
+          ctx.lineWidth = this.isSelected ? 2 : 1;
+          ctx.strokeRect(0.5, 0.5, widthPx - 1, heightPx - 1);
+          ctx.restore();
+        } catch (err) {}
+        return res;
+      };
+    }
+    window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "q" || e.key === "Q" || e.key === "Alt" || e.key === "Control" || e.key === "Meta") {
