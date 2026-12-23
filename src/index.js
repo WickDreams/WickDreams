@@ -1,3 +1,4 @@
+import "./WickDreamsRigSync";
 window.wickCleanRAMAndCache = function(manual) {
   let freed = 0;
   const proj = window.project || (window.editor && window.editor.project);
