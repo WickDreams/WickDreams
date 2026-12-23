@@ -45,12 +45,12 @@ class EditorSettings extends Component {
         return legacy === 'small' ? 50 : legacy === 'large' ? 150 : 100;
       })(),
       fillGapsMethod: localStorage.getItem('wickEditorFillGapsMethod') || 'auto_extend',
-      paintBehind: localStorage.getItem('wickAnimatePaintBehind') === 'true',
-      vectorTrim: localStorage.getItem('wickAnimateVectorTrim') === 'true',
-      mobileLayout: localStorage.getItem('wickAnimateMobileLayout') === 'true',
-      adobeLayout: localStorage.getItem('wickAnimateAdobeLayout') === 'true',
-      hideClipBorders: localStorage.getItem('wickAnimateHideClipBorders') === 'true',
-      autoCleanRAM: localStorage.getItem('wickAnimateAutoCleanRAM') === 'true',
+      paintBehind: localStorage.getItem('WickDreamsPaintBehind') === 'true',
+      vectorTrim: localStorage.getItem('WickDreamsVectorTrim') === 'true',
+      mobileLayout: localStorage.getItem('WickDreamsMobileLayout') === 'true',
+      adobeLayout: localStorage.getItem('WickDreamsAdobeLayout') === 'true',
+      hideClipBorders: localStorage.getItem('WickDreamsHideClipBorders') === 'true',
+      autoCleanRAM: localStorage.getItem('WickDreamsAutoCleanRAM') === 'true',
     }
   }
 
@@ -142,8 +142,8 @@ class EditorSettings extends Component {
               const isMobile = mode === 'Mobile';
               const isDesktop = mode === 'Desktop';
               this.setState({ mobileLayout: isMobile, adobeLayout: isDesktop });
-              localStorage.setItem('wickAnimateMobileLayout', String(isMobile));
-              localStorage.setItem('wickAnimateAdobeLayout', String(isDesktop));
+              localStorage.setItem('WickDreamsMobileLayout', String(isMobile));
+              localStorage.setItem('WickDreamsAdobeLayout', String(isDesktop));
               if (window.editor && window.editor.forceUpdate) window.editor.forceUpdate();
               setTimeout(() => window.dispatchEvent(new Event("resize")), 0);
             }}
@@ -322,7 +322,7 @@ class EditorSettings extends Component {
               onChange={() => {
                 const next = !this.state.paintBehind;
                 this.setState({ paintBehind: next });
-                localStorage.setItem('wickAnimatePaintBehind', String(next));
+                localStorage.setItem('WickDreamsPaintBehind', String(next));
               }} />
           </div>
           <div className="editor-settings-row">
@@ -335,7 +335,7 @@ class EditorSettings extends Component {
               onChange={() => {
                 const next = !this.state.vectorTrim;
                 this.setState({ vectorTrim: next });
-                localStorage.setItem('wickAnimateVectorTrim', String(next));
+                localStorage.setItem('WickDreamsVectorTrim', String(next));
               }} />
           </div>
           
@@ -349,7 +349,7 @@ class EditorSettings extends Component {
               onChange={() => {
                 const next = !this.state.hideClipBorders;
                 this.setState({ hideClipBorders: next });
-                localStorage.setItem('wickAnimateHideClipBorders', String(next));
+                localStorage.setItem('WickDreamsHideClipBorders', String(next));
                 if (this.props.project && this.props.project.view) this.props.project.view.render();
               }} />
           </div>
@@ -363,7 +363,7 @@ class EditorSettings extends Component {
               onChange={() => {
                 const next = !this.state.autoCleanRAM;
                 this.setState({ autoCleanRAM: next });
-                localStorage.setItem('wickAnimateAutoCleanRAM', String(next));
+                localStorage.setItem('WickDreamsAutoCleanRAM', String(next));
                 if (next && window.wickCleanRAMAndCache) window.wickCleanRAMAndCache(false);
               }} />
           </div>

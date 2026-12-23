@@ -302,7 +302,7 @@ class Editor extends EditorCore {
     }
 
     UNSAFE_componentWillMount = () => {
-        document.title = `Wick Animate ${this.editorVersion}`;
+        document.title = `WickDreams ${this.editorVersion}`;
         // Initialize "live" engine state
         this.project = new window.Wick.Project();
         this.attachErrorHandlers();
@@ -1013,7 +1013,10 @@ class Editor extends EditorCore {
      * @returns {String} "large", "medium" or "small" depending on the width of the window.
      */
     getRenderSize = () => {
-        if (typeof window !== "undefined" && window.localStorage && localStorage.getItem("wickAnimateMobileLayout") === "true") return "small";
+        if (typeof window !== "undefined" && window.localStorage) {
+            if (localStorage.getItem("WickDreamsMobileLayout") === "true") return "small";
+            if (localStorage.getItem("WickDreamsMobileLayout") === "false") return "large";
+        }
         if (window.innerWidth > 1200) {
             return "large";
         } else if (window.innerWidth > 800) {
@@ -1191,7 +1194,7 @@ class Editor extends EditorCore {
                     {/* Main Editor Panel */}
 
                     <div id="editor-body">
-                        <div className={classNames({ "mobile-editor-body": (renderSize === "small") })} id="flexible-container" className={classNames({ "mobile-editor-body": (renderSize === "small"), "adobe-animate-layout": (renderSize !== "small" && localStorage.getItem("wickAnimateAdobeLayout") === "true") })}>
+                        <div className={classNames({ "mobile-editor-body": (renderSize === "small") })} id="flexible-container" className={classNames({ "mobile-editor-body": (renderSize === "small"), "adobe-animate-layout": (renderSize !== "small" && localStorage.getItem("WickDreamsAdobeLayout") === "true") })}>
                             {/*App*/}
                             <ReflexContainer windowResizeAware={true} orientation="vertical">
                                 {/* Middle Panel */}
@@ -1395,11 +1398,11 @@ class Editor extends EditorCore {
                                 {!(renderSize === "small") && 
 
                                     <ReflexElement
-                                        size={localStorage.getItem("wickAnimateAdobeLayout") === "true" ? 305 : 250}
+                                        size={localStorage.getItem("WickDreamsAdobeLayout") === "true" ? 305 : 250}
                                         maxSize={340} minSize={200}
                                         onResize={this.resizeProps.onResize}
                                         onStopResize={this.resizeProps.onStopInspectorResize}>
-                                        {renderSize === "large" && localStorage.getItem("wickAnimateAdobeLayout") === "true" ? (
+                                        {renderSize === "large" && localStorage.getItem("WickDreamsAdobeLayout") === "true" ? (
                                             <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%" }}>
                                                 <div className="adobe-sidebar-tabs">
                                                     <button type="button" className={classNames("adobe-sidebar-tab", { active: this.state.adobeSidebarTab === "properties" })} onClick={() => this.setState({ adobeSidebarTab: "properties" })}>Properties</button>
@@ -1441,8 +1444,26 @@ class Editor extends EditorCore {
                                                                         isSingleFrame={this.getAllSelectionAttributes().animationType === "single"}
                                                                         getActive={() => this.getAllSelectionAttributes().singleFrameNumber}
                                                                         onChange={(val) => {
+                                                                            const proj = this.project;
+                                                                            const sel = proj && proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects();
+                                                                            const obj = Array.isArray(sel) ? sel[0] : sel;
+                                                                            const frame = obj && obj.parentFrame;
+                                                                            const layer = (obj && obj.parentLayer) || (frame && frame.parent);
+                                                                            const playheadPos = proj && proj.activeTimeline && proj.activeTimeline.playheadPosition;
+                                                                            const clipIndex = frame && frame.clips ? frame.clips.indexOf(obj) : 0;
+                                                                            if (frame && typeof frame.cut === "function" && playheadPos && frame.start < playheadPos) {
+                                                                                frame.cut();
+                                                                                if (proj.view) proj.view.render();
+                                                                                const rightFrame = (layer && layer.frames && layer.frames.find(f => f.start === playheadPos)) || (layer && layer.activeFrame);
+                                                                                const newClip = (rightFrame && rightFrame.clips && rightFrame.clips[clipIndex >= 0 ? clipIndex : 0]) || (rightFrame && rightFrame.clips && rightFrame.clips[0]);
+                                                                                if (newClip) {
+                                                                                    proj.selection.clear();
+                                                                                    proj.selection.select(newClip);
+                                                                                }
+                                                                            }
                                                                             this.setSelectionAttribute("animationType", "single");
                                                                             this.setSelectionAttribute("singleFrameNumber", val);
+                                                                            if (proj && proj.guiElement) proj.guiElement.draw();
                                                                         }}
                                                                     />
                                                                 ) : (
