@@ -1,4 +1,4 @@
-/* Auto-synced */
+/* Auto-synced with WickDreamsAddon (Updated Layer Rigging & Adobe Animate UI) */
 (function (clipSelf) {
   "use strict";
   if (clipSelf && clipSelf.project) {
@@ -75,7 +75,8 @@
     return out;
   }
 
-  function startEngine(){if(window.Wick&&Wick.Project&&Wick.Project.prototype&&Wick.Project.prototype.playAudioScrubSounds&&!Wick.Project.prototype.playAudioScrubSounds._waMin){const orig=Wick.Project.prototype.playAudioScrubSounds;const wrap=function(){window.project=this;try{if(window.Howler&&Howler.ctx&&Howler.ctx.state==="suspended")Howler.ctx.resume();if(!this.playing&&this.focus&&!this.focus.isRoot&&this.root&&this.root.timeline){const base=(this.focus.parentFrame&&this.focus.parentFrame.projectFrameStart)||1;const sync=Math.max(1,base+this.activeTimeline.playheadPosition-1);if(this.root.timeline.playheadPosition!==sync)this.root.timeline.playheadPosition=sync;}}catch(err){}return orig.apply(this,arguments);};wrap._waMin=true;Wick.Project.prototype.playAudioScrubSounds=wrap;}window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
+  function startEngine() {
+    window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
   window.addEventListener("keyup", e => {
     if (e.key === "q" || e.key === "Q" || e.key === "Alt" || e.key === "Control" || e.key === "Meta") {
