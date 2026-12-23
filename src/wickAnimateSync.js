@@ -97,6 +97,7 @@
             if (!frame || !frame.sound) return;
             const snd = frame.sound;
             const seekMS = Math.max(0, ((pos - frame.start) / fps) * 1000 + (frame.soundStart || 0));
+            if (snd._howl && snd._howl.state && snd._howl.state() === "unloaded" && typeof snd._howl.load === "function") { try { snd._howl.load(); } catch (err) {} }
             if (typeof snd.play === "function") {
               if (snd._waStopT) clearTimeout(snd._waStopT);
               if (snd._waLastID !== undefined && typeof snd.stop === "function") {
