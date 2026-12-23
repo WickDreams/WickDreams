@@ -46,7 +46,7 @@ class MenuBar extends Component {
         <div className="menu-bar-actions-container">
 
           {localStorage.getItem("wickAnimateAdobeLayout") === "true" && this.props.editorActions && (
-            <div style={{ display: "flex", alignItems: "center", gap: "2px", marginRight: "24px", paddingRight: "12px", borderRight: "2px solid #2b2b2b" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "2px", marginRight: "6px" }}>
               <ToolButton getActiveToolName={() => ""} setActiveTool={() => {}} keyMap={this.props.keyMap} action={this.props.editorActions.delete.action} name={this.props.editorActions.delete.icon} tooltip={this.props.editorActions.delete.tooltip} className="toolbox-item" />
               <ToolButton getActiveToolName={() => ""} setActiveTool={() => {}} keyMap={this.props.keyMap} action={this.props.editorActions.copy.action} name={this.props.editorActions.copy.icon} tooltip={this.props.editorActions.copy.tooltip} className="toolbox-item" />
               <ToolButton getActiveToolName={() => ""} setActiveTool={() => {}} keyMap={this.props.keyMap} action={this.props.editorActions.paste.action} name={this.props.editorActions.paste.icon} tooltip={this.props.editorActions.paste.tooltip} className="toolbox-item" />

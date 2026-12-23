@@ -179,7 +179,7 @@
                         ch.scaling = new paper.Point(0.85, 0.85);
                       }
                       ch.fillColor = "#FFFFFF";
-                      ch.strokeColor = "#54B948";
+                      ch.strokeColor = "#1473E6";
                       ch.strokeWidth = 1.2;
                     }
                   });
@@ -218,7 +218,7 @@
     if (!document.body) { window.addEventListener("DOMContentLoaded", startUI, { once: true }); return; }
     if (!document.getElementById("wa-clean-css")) {
       const s = document.createElement("style"); s.id = "wa-clean-css";
-      s.textContent = ".editor-settings-body,.editor-settings-modal-body,.settings-modal-body,.inspector-content,.asset-library,.wa-fp-list,.wa-desktop-fp-pane{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;}.editor-settings-body,.editor-settings-modal-body,.settings-modal-body{max-height:60vh!important;padding-bottom:20px!important;}.wa-dark-select{min-height:38px!important;touch-action:manipulation!important;}.editor-settings-group{margin-top:8px!important;display:flex!important;flex-flow:column!important;width:100%!important;height:auto!important;min-height:0!important;color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-group-title{font-size:20px!important;color:#CCCCCC!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-row{height:40px!important;color:#FFFFFF!important;margin-top:15px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;font-size:16px!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-row span{color:#FFFFFF!important;font-size:16px!important;}.editor-settings-checkbox{min-width:20px!important;min-height:20px!important;width:20px!important;height:20px!important;}.wa-green-btn{width:100%!important;height:36px!important;background-color:#54B948!important;color:#FFFFFF!important;border:none!important;border-radius:4px!important;font-family:'Nunito Sans',sans-serif!important;font-size:16px!important;font-weight:400!important;cursor:pointer;margin-bottom:8px;}.wa-green-btn:hover{background-color:#65CC58!important;}.wa-orange-btn{background-color:#E67E22!important;}.wa-orange-btn:hover{background-color:#F39C12!important;}.wa-dark-select{width:100%!important;height:34px!important;background-color:#262626!important;color:#FFFFFF!important;border:1px solid #3C3C3C!important;border-radius:4px!important;padding:0 10px!important;font-family:'Nunito Sans',sans-serif!important;font-size:15px!important;margin-top:4px;cursor:pointer;}.wa-fp-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto;margin-top:6px;margin-bottom:6px;background:transparent;}.wa-fp-row{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;width:100%;background-color:transparent;border:none;padding:2px 4px;cursor:pointer;color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;font-size:15px!important;text-align:left;}.wa-fp-row:hover{background-color:rgba(0,0,0,0.1);}.wa-fp-row.active{background-color:#426180;}.wa-fp-row.active:hover{background-color:rgba(66,97,128,0.8);}.wa-desktop-tabs{display:flex;flex-direction:row;background:#181818;border-bottom:2px solid #141414;height:34px;flex-shrink:0;position:relative;z-index:50;pointer-events:auto;}.wa-desktop-tab{flex:1;background:transparent;border:none;border-right:1px solid #2B2B2B;color:#AAAAAA;font-family:'Nunito Sans',sans-serif;font-size:14px;cursor:pointer;white-space:nowrap;padding:0 6px;outline:none!important;}*:focus,*:focus-visible,button:focus,input:focus,select:focus,div:focus{outline:none!important;box-shadow:none!important;}.wa-desktop-tab.active{background:#232323;color:#378EF0;border-bottom:2px solid #378EF0;}.wa-clip-hidden{display:none!important;}.wick-frame-picker-button-container{width:100%;min-height:180px;height:100%;position:relative;}.wick-frame-picker-disabled{position:absolute;top:0;left:0;width:100%;height:100%;padding:12px 8px;display:flex;align-items:flex-start;justify-content:center;text-align:center;background-color:rgba(48,48,48,0.55);color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;font-size:16px!important;line-height:1.35;box-sizing:border-box;z-index:10;}.inspector button[id*='frame-picker' i],.inspector [class*='frame-picker' i]:not(.wa-fp-list):not(.wa-fp-row){display:none!important;}";
+      s.textContent = ".editor-settings-body,.editor-settings-modal-body,.settings-modal-body,.inspector-content,.asset-library,.wa-fp-list,.wa-desktop-fp-pane{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;}.editor-settings-body,.editor-settings-modal-body,.settings-modal-body{max-height:60vh!important;padding-bottom:20px!important;}.wa-dark-select{min-height:38px!important;touch-action:manipulation!important;}.editor-settings-group{margin-top:8px!important;display:flex!important;flex-flow:column!important;width:100%!important;height:auto!important;min-height:0!important;color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-group-title{font-size:20px!important;color:#CCCCCC!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-row{height:40px!important;color:#FFFFFF!important;margin-top:15px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;font-size:16px!important;font-family:'Nunito Sans',sans-serif!important;}.editor-settings-row span{color:#FFFFFF!important;font-size:16px!important;}.editor-settings-checkbox{min-width:20px!important;min-height:20px!important;width:20px!important;height:20px!important;}.wa-green-btn{width:100%!important;height:36px!important;background-color:#1473E6!important;color:#FFFFFF!important;border:none!important;border-radius:4px!important;font-family:'Nunito Sans',sans-serif!important;font-size:16px!important;font-weight:400!important;cursor:pointer;margin-bottom:8px;}.wa-green-btn:hover{background-color:#2680EB!important;}.wa-orange-btn{background-color:#E67E22!important;}.wa-orange-btn:hover{background-color:#F39C12!important;}.wa-dark-select{width:100%!important;height:34px!important;background-color:#262626!important;color:#FFFFFF!important;border:1px solid #3C3C3C!important;border-radius:4px!important;padding:0 10px!important;font-family:'Nunito Sans',sans-serif!important;font-size:15px!important;margin-top:4px;cursor:pointer;}.wa-fp-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto;margin-top:6px;margin-bottom:6px;background:transparent;}.wa-fp-row{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;width:100%;background-color:transparent;border:none;padding:2px 4px;cursor:pointer;color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;font-size:15px!important;text-align:left;}.wa-fp-row:hover{background-color:rgba(0,0,0,0.1);}.wa-fp-row.active{background-color:#426180;}.wa-fp-row.active:hover{background-color:rgba(66,97,128,0.8);}.wa-desktop-tabs{display:none!important;}.wa-desktop-tab{flex:1;background:transparent;border:none;border-right:1px solid #2B2B2B;color:#AAAAAA;font-family:'Nunito Sans',sans-serif;font-size:14px;cursor:pointer;white-space:nowrap;padding:0 6px;outline:none!important;}*:focus,*:focus-visible,button:focus,input:focus,select:focus,div:focus{outline:none!important;box-shadow:none!important;}.wa-desktop-tab.active{background:#232323;color:#378EF0;border-bottom:2px solid #378EF0;}.wa-clip-hidden{display:none!important;}.wick-frame-picker-button-container{width:100%;min-height:180px;height:100%;position:relative;}.wick-frame-picker-disabled{position:absolute;top:0;left:0;width:100%;height:100%;padding:12px 8px;display:flex;align-items:flex-start;justify-content:center;text-align:center;background-color:rgba(48,48,48,0.55);color:#FFFFFF!important;font-family:'Nunito Sans',sans-serif!important;font-size:16px!important;line-height:1.35;box-sizing:border-box;z-index:10;}.inspector button[id*='frame-picker' i],.inspector [class*='frame-picker' i]:not(.wa-fp-list):not(.wa-fp-row){display:none!important;}";
       document.head.appendChild(s); document.body.classList.toggle("wa-toonsquid-frames", Boolean(st.toonSquidFrames));
     }
 
@@ -461,94 +461,7 @@
     const matchNativeStyles=()=>{const refSel=document.querySelector(".inspector select:not(#wa-parent-sel)"),mySel=document.getElementById("wa-parent-sel");if(refSel&&mySel&&!mySel.dataset.styled){const cs=getComputedStyle(refSel);mySel.style.cssText="width:100%;height:"+cs.height+";background:"+cs.backgroundColor+";color:"+cs.color+";border:"+cs.border+";border-radius:"+cs.borderRadius+";font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+";padding:"+cs.padding+";margin-top:4px;";mySel.dataset.styled="1";}const refBtn=Array.from(document.querySelectorAll(".inspector button")).find(b=>!b.id.startsWith("wa-")&&b.offsetParent);document.querySelectorAll(".wa-green-btn").forEach(btn=>{if(refBtn&&!btn.dataset.styled){const bs=getComputedStyle(refBtn);btn.style.fontFamily=bs.fontFamily;btn.style.fontSize=bs.fontSize;btn.style.borderRadius=bs.borderRadius;btn.style.height=bs.height;btn.dataset.styled="1";}});};setInterval(()=>{hideNativeFP();syncDOM();matchNativeStyles();}, 300);
     }
 
-  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} startEngine(); /* disabled full addon UI */ } }, 250);
+  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} startEngine(); startUI(); } }, 250);
 })(typeof this !== "undefined" ? this : null);
 
-
-setInterval(() => {
-  try {
-    if (!document.getElementById("wd-dl-addon")) {
-      const ab = document.querySelector("[class*='about'],[class*='logo'],[class*='menu-bar'] button,[class*='navigation'] button");
-      const tl = (ab && ab.parentElement) || document.querySelector("[class*='menu-bar'],[class*='navigation'],header");
-      if (tl) {
-        const a = document.createElement("a");
-        a.id = "wd-dl-addon";
-        a.href = "./WickDreamsAddon.wickobj";
-        a.download = "WickDreamsAddon.wickobj";
-        a.textContent = "Download Addon Version!!";
-        a.style.cssText = "display:inline-flex;align-items:center;margin-left:8px;padding:4px 10px;background:#54B948;color:#fff;font-size:12px;font-weight:700;border-radius:4px;text-decoration:none;white-space:nowrap";
-        tl.appendChild(a);
-      }
-    }
-    document.querySelectorAll(".inspector-item, [class*='inspector']").forEach(el => {
-      if (el.textContent && el.textContent.trim().startsWith("Layer Parent:") && !el.closest(".wa-layer-connector-box")) el.style.display = "none";
-      if (el.tagName === "BUTTON" && el.textContent && el.textContent.trim() === "Save to Clip Library" && !el.classList.contains("wa-green-btn")) el.style.display = "none";
-    });
-  } catch (e) {}
-}, 150);
-(function(){
-  if (window.__wdRigBoxLoop) return;
-  window.__wdRigBoxLoop = 1;
-  const st = document.createElement("style");
-  st.textContent = ".wd-rig-box{display:flex;flex-direction:column;gap:6px;padding:8px 8px 4px}.wd-rig-btn{width:100%;height:28px;font-size:13px;font-weight:700;color:#fff;background:#54B948;border:none;border-radius:3px;cursor:pointer}.wd-rig-btn:hover{background:#65CC58}.wd-rig-btn.on{background:#E67E22}.wd-rig-row{display:flex;align-items:center;gap:8px}.wd-rig-row span{color:#fff;font-size:14px;font-weight:700;white-space:nowrap}.wd-rig-row select{flex:1;min-width:0;padding:5px 8px;font-size:14px;background:#141414;color:#fff;border:1px solid #353535;border-radius:4px}";
-  document.head.appendChild(st);
-  setInterval(() => {
-    try {
-      const p = window.project || (window.editor && window.editor.project);
-      if (!p || !p.activeTimeline || !p.activeLayer) return;
-      const L = p.activeTimeline.layers || [], cur = p.activeLayer;
-      const insp = document.querySelector(".inspector,.inspector-panel,[class*='inspector-body']");
-      if (!insp) return;
-      insp.querySelectorAll(".inspector-item,div").forEach(el => {
-        if (el.children.length <= 2 && el.textContent && el.textContent.trim().startsWith("Layer Parent:") && !el.closest("#wd-rig-box")) el.style.display = "none";
-      });
-      let box = document.getElementById("wd-rig-box");
-      if (!box) {
-        box = document.createElement("div");
-        box.id = "wd-rig-box";
-        box.className = "wd-rig-box";
-        box.innerHTML = '<button type="button" id="wd-sp-btn" class="wd-rig-btn">Split Frames</button><button type="button" id="wd-ge-btn" class="wd-rig-btn">Group Edit</button><div class="wd-rig-row"><span>Layer Connector:</span><select id="wd-lc-sel"></select></div>';
-        insp.prepend(box);
-        document.getElementById("wd-sp-btn").onclick = () => {
-          const pos = p.activeTimeline.playheadPosition, T = [], col = l => { if (!l || T.includes(l)) return; T.push(l); L.filter(x => x.parentLayerUUID === l.uuid).forEach(col); };
-          col(cur);
-          T.forEach(lay => {
-            const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
-            if (!fr) return;
-            if (fr.start < pos && fr.end >= pos && typeof fr.cut === "function") fr.cut(pos);
-            else if (fr.start === pos && typeof fr.clone === "function") { const cl = fr.clone(); cl.start = pos + 1; cl.end = Math.max(pos + 1, fr.end + 1); fr.end = pos; lay.addFrame(cl); }
-          });
-          if (p.guiElement && p.guiElement.draw) p.guiElement.draw();
-          if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-        };
-        document.getElementById("wd-ge-btn").onclick = () => {
-          window.__wdGE = !window.__wdGE;
-          p.selection.clear();
-          if (!window.__wdGE) { p.selection.select(cur); }
-          else {
-            let r = cur; while (r && r.parentLayerUUID) { const par = L.find(x => x.uuid === r.parentLayerUUID); if (!par || par === r) break; r = par; }
-            const fam = [], col = l => { if (!l || fam.includes(l)) return; fam.push(l); L.filter(x => x.parentLayerUUID === l.uuid).forEach(col); };
-            col(r); if (r && r.activate) r.activate();
-            const pos = p.activeTimeline.playheadPosition;
-            fam.forEach(lay => { const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos); if (fr) { (fr.clips||[]).forEach(c=>p.selection.select(c)); (fr.paths||[]).forEach(pa=>p.selection.select(pa)); (fr.images||[]).forEach(im=>p.selection.select(im)); } });
-          }
-          if (p.view && p.view.render) p.view.render();
-          if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-        };
-        document.getElementById("wd-lc-sel").onchange = e => {
-          const t = L.find(x => x.uuid === e.target.value) || null;
-          let c = t, cyc = false; while (c) { if (c === cur) { cyc = true; break; } c = L.find(x => x.uuid === c.parentLayerUUID) || null; }
-          if (!cyc) { cur.parentLayerUUID = t ? t.uuid : null; if ("parentLayer" in cur) cur.parentLayer = t || null; }
-          if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-        };
-      }
-      const hasKids = L.some(l => l.parentLayerUUID === cur.uuid), gb = document.getElementById("wd-ge-btn");
-      if (gb) { gb.style.display = hasKids ? "block" : "none"; gb.textContent = window.__wdGE ? "Exit Group Edit" : "Group Edit"; gb.classList.toggle("on", Boolean(window.__wdGE)); }
-      const sel = document.getElementById("wd-lc-sel");
-      if (sel && document.activeElement !== sel) {
-        const opts = '<option value="">None</option>' + L.filter(x => x !== cur).map(x => '<option value="' + x.uuid + '"' + (cur.parentLayerUUID === x.uuid ? ' selected' : '') + '>' + (x.name || 'Layer') + '</option>').join('');
-        if (sel.innerHTML !== opts) sel.innerHTML = opts;
-      }
-    } catch (e) {}
-  }, 100);
-})();
+setInterval(()=>{try{if(!document.getElementById("wd-dl-addon")){const ab=document.querySelector("[class*='about'],[class*='logo'],[class*='menu-bar'] button,[class*='navigation'] button"),tl=(ab&&ab.parentElement)||document.querySelector("[class*='menu-bar'],[class*='navigation'],header");if(tl){const a=document.createElement("a");a.id="wd-dl-addon";a.href="./WickDreamsAddon.wickobj";a.download="WickDreamsAddon.wickobj";a.textContent="Download Addon Version!!";a.style.cssText="display:inline-flex;align-items:center;margin-left:8px;padding:4px 10px;background:#54B948;color:#fff;font-size:12px;font-weight:700;border-radius:4px;text-decoration:none;white-space:nowrap";tl.appendChild(a);}}document.querySelectorAll(".inspector-item,div").forEach(el=>{if(el.children.length<=2&&el.textContent&&el.textContent.trim().startsWith("Layer Parent:")&&!el.closest("[class*='wa-']"))el.style.display="none";if(el.tagName==="BUTTON"&&el.textContent&&el.textContent.trim()==="Save to Clip Library"&&!el.classList.contains("wa-green-btn"))el.style.display="none";});}catch(e){}},150);

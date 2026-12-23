@@ -36,6 +36,7 @@ class EditorSettings extends Component {
     super();
 
     this.state = {
+      clipboardMode: localStorage.getItem('CandleClipboardMode') || 'wick',
       frameSizeValue: (() => {
         const stored = localStorage.getItem('wickEditorFrameSizeValue');
         if (stored !== null) return parseInt(stored);
@@ -124,6 +125,7 @@ class EditorSettings extends Component {
           </div>
         <div className="editor-settings-group">
           <label htmlFor="editor-settings-layout-select" className="editor-settings-group-title">Layout</label>
+          Mode:
           <WickInput
             type="select"
             id="editor-settings-layout-select"
@@ -150,12 +152,14 @@ class EditorSettings extends Component {
 
         <div className="editor-settings-group">
           <label htmlFor="clipboard-mode" className="editor-settings-group-title">Clipboard</label>
+            Mode:
             <WickInput
               type="select"
               id="clipboard-mode"
               value={this.state.clipboardMode}
               options={clipboardOptions}
               onChange={(val) => {
+                this.setState({ clipboardMode: val.value });
                 localStorage.setItem('CandleClipboardMode', val.value);
               }}
             />
