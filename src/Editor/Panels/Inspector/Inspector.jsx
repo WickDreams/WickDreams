@@ -985,29 +985,7 @@ class Inspector extends Component {
         )}
         <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: "8px", width: "100%" }}>
           <span style={{ color: "#ffffff", fontSize: "14px", fontWeight: "700", margin: 0, whiteSpace: "nowrap" }}>Layer Connector:</span>
-          <select
-            className="wick-input"
-            style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
-            value={currentLayer.parentLayerUUID || ""}
-            onChange={e => {
-              const target = layers.find(l => l.uuid === e.target.value) || null;
-              let curr = target;
-              let cyclic = false;
-              while (curr) {
-                if (curr === currentLayer) { cyclic = true; break; }
-                curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
-              }
-              if (!cyclic) {
-                currentLayer.parentLayerUUID = target ? target.uuid : null;
-                localStorage.setItem("wa_parent_" + currentLayer.uuid, target ? target.uuid : "none");
-              }
-              if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
-              this.forceUpdate();
-            }}
-          >
-            {options.map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
+          
           <select
             className="wick-input"
             style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
