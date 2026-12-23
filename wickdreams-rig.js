@@ -74,6 +74,49 @@ const tick = () => {
     }
 
 
+if (window.Wick && Wick.Frame && Wick.Frame.prototype.createTween && !Wick.Frame.prototype._waTweenHooked) {
+      Wick.Frame.prototype._waTweenHooked = true;
+      const origCreateTween = Wick.Frame.prototype.createTween;
+      Wick.Frame.prototype.createTween = function () {
+        const pLayer = this.parent, tl = this.parentTimeline, pos = tl && tl.playheadPosition;
+        const res = origCreateTween.apply(this, arguments);
+        if (!this._waTweening && pLayer && tl && tl.layers && pos) {
+          const getRootParent = (uid) => { let cur = uid, seen = new Set(); while (cur && !seen.has(cur)) { seen.add(cur); const nxt = localStorage.getItem("wa_parent_" + cur); if (!nxt || nxt === "none") break; cur = nxt; } return cur; };
+          const groupRoot = getRootParent(pLayer.uuid);
+          tl.layers.forEach(cl => {
+            if (cl === pLayer || cl.locked || cl.name === "WickDreamsAddon") return;
+            if (getRootParent(cl.uuid) === groupRoot) {
+              const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(pos) : cl.activeFrame;
+              if (cf && cf.createTween) {
+                cf._waTweening = true;
+                try { cf.createTween(); } finally { cf._waTweening = false; }
+              }
+            }
+          });
+        }
+        return res;
+      };
+    }
+
+if (window.Wick && Wick.Frame && Wick.Frame.prototype.cut) {
+      const origCut = Wick.Frame.prototype.cut;
+      Wick.Frame.prototype.cut = function () {
+        const pLayer = this.parent, tl = this.parentTimeline, pos = tl && tl.playheadPosition;
+        const res = origCut.apply(this, arguments);
+        if (!this._waCutting && pLayer && tl && tl.layers && pos) {
+          const pD=new Map();tl.layers.forEach(pl=>{const pf=pl.activeFrame,po=pf&&((pf.clips&&pf.clips[0])||(pf.paths&&pf.paths[0])||(pf.images&&pf.images[0]));if(!po){pl._waPrev=null;return;}const cur={x:po.x||0,y:po.y||0,r:po.rotation||0,sx:po.scaleX||1,sy:po.scaleY||1,f:pf.uuid},prv=pl._waPrev;pl._waPrev=cur;if(!prv||prv.f!==cur.f)return;const dx=cur.x-prv.x,dy=cur.y-prv.y,dr=cur.r-prv.r,dsx=prv.sx?cur.sx/prv.sx:1,dsy=prv.sy?cur.sy/prv.sy:1;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dr)+Math.abs(dsx-1)+Math.abs(dsy-1)>0.0001)pD.set(pl.uuid,{prv,cur,dx,dy,dr,dsx,dsy});});tl.layers.forEach(cl => {
+            const pid = cl.parentLayerUUID || localStorage.getItem("wa_parent_" + cl.uuid);
+            if (pid === pLayer.uuid) {
+              cl.parentLayerUUID = pid;
+              const cf = cl.activeFrame;
+              if (cf && cf.length > 1 && cf.inPosition(pos)) { cf._waCutting = true; try { cf.cut(); } finally { cf._waCutting = false; } }
+            }
+          });
+        }
+        return res;
+      };
+    }
+
 function syncRigUI() {
   const proj = getProject();
   if (!proj) return;
