@@ -1,5 +1,6 @@
 name: Build and Deploy WickDreams
 on:
+  workflow_dispatch:
   push:
     branches: [ "1.4.0" ]
 permissions:
