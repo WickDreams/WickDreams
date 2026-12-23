@@ -1,0 +1,39 @@
+[1mdiff --git a/public/wick-animate.user.js b/public/wick-animate.user.js[m
+[1mindex a9199651..b99aa8e2 100644[m
+[1m--- a/public/wick-animate.user.js[m
+[1m+++ b/public/wick-animate.user.js[m
+[36m@@ -2,7 +2,7 @@[m
+   "use strict";[m
+   if (clipSelf && clipSelf.project) {[m
+     window.project = clipSelf.project;[m
+[31m-    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0; try { const p = clipSelf.project; if (p && p.root && p.root.timeline && window.Wick) { let al = p.root.timeline.layers.find(l => l.name === "WickDreamsAddon"); if (!al) { al = new Wick.Layer({ name: "WickDreamsAddon" }); al.locked = true; al.hidden = true; p.root.timeline.addLayer(al); const af = new Wick.Frame({ start: 1, end: 1 }); al.addFrame(af); af.addClip(clipSelf); } } } catch (e) {}[m
+[32m+[m[32m    clipSelf.x = -99999; clipSelf.y = -99999; clipSelf.opacity = 0;[m
+   }[m
+   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;[m
+   window.__waCleanAddon = true;[m
+[36m@@ -318,8 +318,8 @@[m
+ [m
+       const fpTabPane = rightPanel && rightPanel.parentElement && rightPanel.parentElement.querySelector(".wa-desktop-fp-pane");[m
+       if (fpTabPane && st.desktopTab === "framepicker") {[m
+[31m-        const s0 = (proj && proj.selection && proj.selection.getSelectedObjects()) || []; const actLay = proj && proj.activeTimeline && proj.activeTimeline.activeLayer; st.lastFPByLayer = st.lastFPByLayer || {};[m
+[31m-        let c0 = Array.isArray(s0) && s0.length >= 1 ? (s0.find(x => x && x.classname === "Clip") || null) : null; if (c0 && actLay) { st.lastFPByLayer[actLay.uuid] = c0; } else if (!c0 && s0.length === 0 && actLay) { const layClip = actLay.activeFrame && actLay.activeFrame.clips && actLay.activeFrame.clips[0]; if (layClip) { c0 = layClip; st.lastFPByLayer[actLay.uuid] = c0; } else if (st.lastFPByLayer[actLay.uuid]) { c0 = st.lastFPByLayer[actLay.uuid]; } } else if (!c0 && s0.length > 0 && actLay) { delete st.lastFPByLayer[actLay.uuid]; }[m
+[32m+[m[32m        const s0 = (proj && proj.selection && proj.selection.getSelectedObjects()) || [];[m
+[32m+[m[32m        const c0 = Array.isArray(s0) && s0.length >= 1 ? (s0.find(x => x && x.classname === "Clip") || null) : null;[m
+         const fpKey = c0 ? (c0.uuid + ":" + c0.animationType + ":" + c0.singleFrameNumber + ":" + (c0.timeline ? c0.timeline.length : 0)) : "none";[m
+         if (fpTabPane.dataset.fpKey !== fpKey) {[m
+           fpTabPane.dataset.fpKey = fpKey;[m
+[36m@@ -330,6 +330,7 @@[m
+       const insp = document.querySelector(".inspector .inspector-content");[m
+       const sel = (proj && proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];[m
+       const layers = (proj && proj.activeTimeline && proj.activeTimeline.layers) || [];[m
+[32m+[m[32m      if (proj && proj._waGroupUUID && !sel.some(x => x && x.uuid === proj._waGroupUUID)) { proj._waGroupUUID = null; }[m
+       const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");[m
+       const tStr = tEl ? (tEl.innerText || tEl.textContent || "").replace(/\s+/g, " ").trim() : "";[m
+       const isMultiClip = /multi/i.test(tStr) || sel.length > 1;[m
+[36m@@ -453,5 +454,5 @@[m
+     const matchNativeStyles=()=>{const refSel=document.querySelector(".inspector select:not(#wa-parent-sel)"),mySel=document.getElementById("wa-parent-sel");if(refSel&&mySel&&!mySel.dataset.styled){const cs=getComputedStyle(refSel);mySel.style.cssText="width:100%;height:"+cs.height+";background:"+cs.backgroundColor+";color:"+cs.color+";border:"+cs.border+";border-radius:"+cs.borderRadius+";font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+";padding:"+cs.padding+";margin-top:4px;";mySel.dataset.styled="1";}const refBtn=Array.from(document.querySelectorAll(".inspector button")).find(b=>!b.id.startsWith("wa-")&&b.offsetParent);document.querySelectorAll(".wa-green-btn").forEach(btn=>{if(refBtn&&!btn.dataset.styled){const bs=getComputedStyle(refBtn);btn.style.fontFamily=bs.fontFamily;btn.style.fontSize=bs.fontSize;btn.style.borderRadius=bs.borderRadius;btn.style.height=bs.height;btn.dataset.styled="1";}});};setInterval(()=>{hideNativeFP();syncDOM();matchNativeStyles();}, 300);[m
+     }[m
+ [m
+[31m-  const boot = setInterval(() => { if (window.Wick && getProject()) { clearInterval(boot); startEngine(); startUI(); } }, 250);[m
+[32m+[m[32m  const boot = setInterval(() => { if (window.Wick && getProject()) { clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} startEngine(); startUI(); } }, 250);[m
+ })(typeof this !== "undefined" ? this : null);[m

@@ -336,6 +336,10 @@
       }
       const insp = document.querySelector(".inspector .inspector-content");
       const sel = (proj && proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
+      document.querySelectorAll(".inspector-row, .inspector-item, [class*='inspector']").forEach(el => {
+        if (el.textContent && el.textContent.trim().startsWith("Layer Parent:") && !el.closest(".wa-layer-connector-box")) el.style.display = "none";
+        if (el.tagName === "BUTTON" && el.textContent && el.textContent.trim() === "Save to Clip Library" && !el.classList.contains("wa-green-btn")) el.style.display = "none";
+      });
       const layers = (proj && proj.activeTimeline && proj.activeTimeline.layers) || [];
       if (proj && proj._waGroupUUID && !sel.some(x => x && x.uuid === proj._waGroupUUID)) { proj._waGroupUUID = null; }
       const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");
