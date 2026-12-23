@@ -203,7 +203,7 @@
 
     const tick = () => {
       try {
-        const proj = getProject();
+        const proj=getProject();if(proj&&proj.activeTimeline){const k=proj.activeTimeline.uuid+":"+proj.activeTimeline.playheadPosition;if(proj._waK!==k){const h=Boolean(proj._waK);proj._waK=k;if(h&&!proj.playing&&window.__waScrub)window.__waScrub(proj);}}if(st.toonSquidFrames&&window.paper&&Array.isArray(paper.projects)){try{const pp=proj&&proj.view&&proj.view.paper?proj.view.paper:paper.project,gp=paper.projects.find(x=>x&&x!==pp&&x.layers&&x.layers.length);if(gp){gp.layers.forEach(l=>l.children.forEach(it=>{if(!it||!it.data||it.data.wickType!=="frame"||!it.children)return;const r=it.children.find(c=>c&&c.bounds&&c.bounds.width>12&&c.bounds.height>12);if(!r)return;r.strokeColor=it.data.selected?"#378EF0":"rgba(255,255,255,0.28)";r.strokeWidth=it.data.selected?2:1.25;const wf=it.data.wickUUID&&window.Wick&&Wick.ObjectCache&&Wick.ObjectCache.getObjectByUUID(it.data.wickUUID);if(wf&&wf.contentful&&!it._waP&&r.bounds.width>=18){it._waP=1;try{const fo=(wf.clips&&wf.clips[0])||(wf.paths&&wf.paths[0])||(wf.images&&wf.images[0]),g=fo&&fo.view&&fo.view.group;if(g&&g.bounds&&g.bounds.width>0&&g.bounds.height>0){const url=g.rasterize({resolution:72,insert:false}).toDataURL(),pv=paper.project;gp.activate();const ras=new paper.Raster({source:url,position:r.bounds.center});ras.scale(Math.min((r.bounds.width-4)/g.bounds.width,(r.bounds.height-4)/g.bounds.height,1));it.addChild(ras);if(pv)pv.activate();}}catch(e){}}}));if(gp.view)gp.view.update();}}catch(e){}}
         if (st.toonSquidFrames && window.Wick && Wick.GUIElement && Wick.GUIElement.project) {
           try {
             const guiProj = Wick.GUIElement.project;
