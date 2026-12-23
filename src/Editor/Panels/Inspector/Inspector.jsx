@@ -917,7 +917,88 @@ class Inspector extends Component {
               .map((l, idx) => ({ label: l.name || ("Layer " + (idx + 1)), value: l.uuid }))
           );
           return (
-            <div style={{display:"flex",flexDirection:"column",gap:"6px",marginBottom:"10px"}}><div className="inspector-item" style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"0px"}}><span style={{color:"#ffffff",fontSize:"14px",fontWeight:"700",margin:0,whiteSpace:"nowrap"}}>Layer Connector:</span><select className="wick-input" style={{flex:1,minWidth:0,padding:"5px 8px",fontSize:"14px",backgroundColor:"#141414",color:"#ffffff",border:"1px solid #353535",borderRadius:"4px"}} value={(currentLayer&&currentLayer.parentLayerUUID)||""} onChange={e=>{if(!currentLayer)return;const t=allLayers.find(l=>l.uuid===e.target.value)||null;let c=t,cyc=false;while(c){if(c===currentLayer){cyc=true;break;}c=allLayers.find(l=>l.uuid===c.parentLayerUUID)||null;}if(!cyc){currentLayer.parentLayerUUID=t?t.uuid:null;if("parentLayer"in currentLayer)currentLayer.parentLayer=t||null;}if(window.editor&&window.editor.projectDidChange)window.editor.projectDidChange();this.forceUpdate();}}>{options.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}</select></div><div style={{display:"flex",gap:"6px"}}><button type="button" style={{flex:1,padding:"6px 8px",fontSize:"12px",fontWeight:"700",borderRadius:"4px",border:"none",cursor:"pointer",color:"#ffffff",backgroundColor:window.__wdGroupEditActive?"#E67E22":"#1473E6"}} onClick={()=>{if(!currentLayer||!this.props.project)return;if(window.__wdGroupEditActive){window.__wdGroupEditActive=false;this.props.project.selection.clear();this.props.project.selection.select(currentLayer);}else{window.__wdGroupEditActive=true;const rootL=(function f(l){const p=allLayers.find(x=>x.uuid===l.parentLayerUUID);return p?f(p):l;})(currentLayer);const fam=[];const col=l=>{fam.push(l);allLayers.filter(x=>x.parentLayerUUID===l.uuid).forEach(col);};col(rootL);const pos=this.props.project.activeTimeline.playheadPosition;this.props.project.selection.clear();fam.forEach(lay=>{const fr=lay.getFrameAtPlayheadPosition&&lay.getFrameAtPlayheadPosition(pos);if(fr){(fr.clips||[]).forEach(c=>this.props.project.selection.select(c));(fr.paths||[]).forEach(p=>this.props.project.selection.select(p));(fr.images||[]).forEach(im=>this.props.project.selection.select(im));}});}if(window.editor&&window.editor.projectDidChange)window.editor.projectDidChange();this.forceUpdate();}}>{window.__wdGroupEditActive?"Exit Group Edit":"Group Edit"}</button><button type="button" style={{flex:1,padding:"6px 8px",fontSize:"12px",fontWeight:"700",borderRadius:"4px",border:"none",cursor:"pointer",color:"#ffffff",backgroundColor:"#1473E6"}} onClick={()=>{if(!currentLayer||!this.props.project)return;const pos=this.props.project.activeTimeline.playheadPosition;const tars=[];const col=l=>{tars.push(l);allLayers.filter(x=>x.parentLayerUUID===l.uuid).forEach(col);};col(currentLayer);tars.forEach(lay=>{const fr=lay.getFrameAtPlayheadPosition&&lay.getFrameAtPlayheadPosition(pos);if(fr&&fr.start<pos&&fr.end>=pos&&typeof fr.cut==="function")fr.cut(pos);});if(window.editor&&window.editor.projectDidChange)window.editor.projectDidChange();this.forceUpdate();}}>Split Frames</button></div></div>
+            <div style={{display:"flex",flexDirection:"column",gap:"6px",marginBottom:"10px"}}><div className="inspector-item" style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"0px"}}><span style={{color:"#ffffff",fontSize:"14px",fontWeight:"700",margin:0,whiteSpace:"nowrap"}}>Layer Connector:</span><select className="wick-input" style={{flex:1,minWidth:0,padding:"5px 8px",fontSize:"14px",backgroundColor:"#141414",color:"#ffffff",border:"1px solid #353535",borderRadius:"4px"}} value={(currentLayer&&currentLayer.parentLayerUUID)||""} onChange={e=>{if(!currentLayer)return;const t=allLayers.find(l=>l.uuid===e.target.value)||null;let c=t,cyc=false;while(c){if(c===currentLayer){cyc=true;break;}c=allLayers.find(l=>l.uuid===c.parentLayerUUID)||null;}if(!cyc){currentLayer.parentLayerUUID=t?t.uuid:null;if("parentLayer"in currentLayer)currentLayer.parentLayer=t||null;}if(window.editor&&window.editor.projectDidChange)window.editor.projectDidChange();this.forceUpdate();}}>{options.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}</select></div>{(currentLayer && (currentLayer.parentLayerUUID || allLayers.some(l => l.parentLayerUUID === currentLayer.uuid))) && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "6px" }}>
+                  <InspectorActionButton
+                    color={window.__wdGroupEditActive ? "orange" : "blue"}
+                    id="inspector-group-edit-button"
+                    tooltip={window.__wdGroupEditActive ? "Exit Group Edit" : "Edit Parent & Connected Child Layers Together"}
+                    title={window.__wdGroupEditActive ? "Exit Group Edit" : "Group Edit"}
+                    action={() => {
+                      const proj = this.props.project;
+                      if (!currentLayer || !proj || !proj.activeTimeline) return;
+                      const layers = proj.activeTimeline.layers || [];
+                      if (window.__wdGroupEditActive) {
+                        window.__wdGroupEditActive = false;
+                        proj.selection.clear();
+                        proj.selection.select(currentLayer);
+                      } else {
+                        window.__wdGroupEditActive = true;
+                        let rootL = currentLayer;
+                        while (rootL && rootL.parentLayerUUID) {
+                          const p = layers.find(x => x.uuid === rootL.parentLayerUUID);
+                          if (!p || p === rootL) break;
+                          rootL = p;
+                        }
+                        const fam = [];
+                        const collect = (l) => {
+                          if (!l || fam.includes(l)) return;
+                          fam.push(l);
+                          layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                        };
+                        collect(rootL);
+                        const pos = proj.activeTimeline.playheadPosition;
+                        proj.selection.clear();
+                        fam.forEach(lay => {
+                          const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
+                          if (fr) {
+                            (fr.clips || []).forEach(c => proj.selection.select(c));
+                            (fr.paths || []).forEach(p => proj.selection.select(p));
+                            (fr.images || []).forEach(im => proj.selection.select(im));
+                          }
+                        });
+                      }
+                      if (proj.view && proj.view.render) proj.view.render();
+                      if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                      this.forceUpdate();
+                    }}
+                  />
+                  <InspectorActionButton
+                    color="blue"
+                    id="inspector-split-frames-button"
+                    tooltip="Split Frame Across Parent & Connected Child Layers"
+                    title="Split Frames"
+                    action={() => {
+                      const proj = this.props.project;
+                      if (!currentLayer || !proj || !proj.activeTimeline) return;
+                      const layers = proj.activeTimeline.layers || [];
+                      const pos = proj.activeTimeline.playheadPosition;
+                      const targets = [];
+                      const collect = (l) => {
+                        if (!l || targets.includes(l)) return;
+                        targets.push(l);
+                        layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                      };
+                      collect(currentLayer);
+                      targets.forEach(lay => {
+                        const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
+                        if (!fr) return;
+                        if (typeof fr.cut === "function" && fr.start < pos && fr.end >= pos) {
+                          fr.cut(pos);
+                        } else if (fr.start < pos && fr.end >= pos && window.Wick && Wick.Frame) {
+                          const origEnd = fr.end;
+                          fr.end = pos - 1;
+                          const nf = new Wick.Frame({ start: pos, end: origEnd });
+                          lay.addFrame(nf);
+                        }
+                      });
+                      if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
+                      if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
+                      this.forceUpdate();
+                    }}
+                  />
+                </div>
+              )}</div>
           );
         })()}
         {this.renderIdentifier()}
