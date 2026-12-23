@@ -169,13 +169,16 @@ class Toolbox extends Component {
 
           <CanvasActions {...this.props} />
         
-        <ToolboxBreak/>
+        {localStorage.getItem("wickAnimateAdobeLayout") !== "true" && (
+          <>
+            <ToolboxBreak/>
             {this.renderToolButtonFromAction(this.props.editorActions.delete)}
             {this.renderToolButtonFromAction(this.props.editorActions.copy)}
             {this.renderToolButtonFromAction(this.props.editorActions.paste)}
             {this.renderToolButtonFromAction(this.props.editorActions.undo)}
             {this.renderToolButtonFromAction(this.props.editorActions.redo)}
-          
+          </>
+        )}
       </div>
     </div>
     )

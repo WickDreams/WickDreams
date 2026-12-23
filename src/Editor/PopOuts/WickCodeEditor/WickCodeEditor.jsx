@@ -23,10 +23,9 @@ import WickInput from 'Editor/Util/WickInput/WickInput';
 import { Rnd } from 'react-rnd';
 import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 import AddScriptPanel from './AddScriptPanel/AddScriptPanel';
+import { Console } from 'console-feed'
 
 // Import Ace Editor and themes.
-import ace from 'ace-builds/src-noconflict/ace';
-if (typeof window !== 'undefined' && !window.ace) window.ace = ace;
 import AceEditor from 'react-ace';
 import 'ace-builds/src-noconflict/mode-javascript';
 import 'ace-builds/src-noconflict/ext-searchbox';
@@ -66,25 +65,6 @@ const editorThemes = [
 
 let classNames = require('classnames');
 let thValue = 'monokai';
-
-class SafeAceBoundary extends React.Component {
-  constructor(props) { super(props); this.state = { hasError: false }; }
-  static getDerivedStateFromError() { return { hasError: true }; }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <textarea
-          value={this.props.value || ""}
-          onChange={(e) => this.props.onChange && this.props.onChange(e.target.value)}
-          style={{ width: "100%", height: "100%", background: "#1e1e1e", color: "#f8f8f2", fontFamily: "monospace", fontSize: (this.props.fontSize || 14) + "px", border: "none", padding: "12px", resize: "none", outline: "none" }}
-          spellCheck={false}
-        />
-      );
-    }
-    return this.props.children;
-  }
-}
-
 export default function WickCodeEditor(props) {
 
   const [addScriptTab, setAddScriptTab] = useState('Mouse');
@@ -346,8 +326,7 @@ export default function WickCodeEditor(props) {
         }
         {
           props.scriptToEdit !== 'add' &&
-          <SafeAceBoundary value={scriptToShow} fontSize={props.codeEditorWindowProperties.fontSize} onChange={scriptOnChange}>
-            <AceEditor
+          <AceEditor
             value={scriptToShow}
             mode="javascript"
             theme={props.codeEditorWindowProperties.theme}
@@ -364,7 +343,6 @@ export default function WickCodeEditor(props) {
             annotations={mapErrorToAnnotations(props.error)}
             readOnly={!props.script}
           />
-          </SafeAceBoundary>
         }
       </div>
     )
@@ -498,13 +476,7 @@ export default function WickCodeEditor(props) {
 
                   </div>
 
-                  {consoleType === 'console' && <div style={{ padding: "6px 10px", fontFamily: "monospace", fontSize: "12px", color: "#e6e6e6", overflowY: "auto", height: "100%" }}>
-                        {(props.consoleLogs || []).map((log, idx) => (
-                          <div key={idx} style={{ padding: "2px 0", borderBottom: "1px solid #2a2a2a", color: log.method === "error" ? "#ff6b6b" : log.method === "warn" ? "#ffd166" : "#e6e6e6" }}>
-                            {Array.isArray(log.data) ? log.data.map(d => (typeof d === "object" ? JSON.stringify(d) : String(d))).join(" ") : String(log.data || "")}
-                          </div>
-                        ))}
-                      </div>}
+                  {consoleType === 'console' && <Console logs={props.consoleLogs} variant="dark" />}
                   {consoleType === 'options' && renderCodeEditorOptions()}
                 </div>
               </ReflexElement>
