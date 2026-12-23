@@ -928,7 +928,7 @@ class Inspector extends Component {
                           const collect = l => {
                             if (!l || toSplit.includes(l)) return;
                             toSplit.push(l);
-                            layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                            ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
                           };
                           collect(currentLayer);
                           toSplit.forEach(lay => {
@@ -950,7 +950,7 @@ class Inspector extends Component {
                       >
                         Split Frames
                       </button>
-                      {(layers || []).some(l => l && currentLayer && l.parentLayerUUID === currentLayer.uuid) && (
+                      {((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).some(l => l && currentLayer && l.parentLayerUUID === currentLayer.uuid) && (
                         <button
                           type="button"
                           className="action-button inspector-action-button inspector-action-button-green"
@@ -967,7 +967,7 @@ class Inspector extends Component {
                             } else {
                               let root = currentLayer;
                               while (root && root.parentLayerUUID) {
-                                const p = layers.find(x => x.uuid === root.parentLayerUUID);
+                                const p = ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).find(x => x.uuid === root.parentLayerUUID);
                                 if (!p || p === root) break;
                                 root = p;
                               }
@@ -975,7 +975,7 @@ class Inspector extends Component {
                               const collect = l => {
                                 if (!l || fam.includes(l)) return;
                                 fam.push(l);
-                                layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                                ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
                               };
                               collect(root);
                               if (root && root.activate) root.activate();
@@ -1004,12 +1004,12 @@ class Inspector extends Component {
                           style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
                           value={currentLayer.parentLayerUUID || ""}
                           onChange={e => {
-                            const target = layers.find(l => l.uuid === e.target.value) || null;
+                            const target = ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).find(l => l.uuid === e.target.value) || null;
                             let curr = target;
                             let cyclic = false;
                             while (curr) {
                               if (curr === currentLayer) { cyclic = true; break; }
-                              curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
+                              curr = ((this.props.project && this.props.project.activeTimeline && this.props.project.activeTimeline.layers) || []).find(l => l.uuid === curr.parentLayerUUID) || null;
                             }
                             if (!cyclic) {
                               currentLayer.parentLayerUUID = target ? target.uuid : null;
