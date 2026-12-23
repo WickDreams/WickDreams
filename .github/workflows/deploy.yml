@@ -13,9 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 18
-      - run: npm install --legacy-peer-deps
+      - run: npm install --legacy-peer-deps && npm install --no-save --legacy-peer-deps ajv@^8.12.0 ajv-keywords@^5.1.0
       - run: GENERATE_SOURCEMAP=false npm run build
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./build
+
