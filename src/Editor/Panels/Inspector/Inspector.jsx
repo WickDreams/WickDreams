@@ -1008,12 +1008,16 @@ class Inspector extends Component {
             {options.map(opt => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
-          </select>
-        </div>
-      </div>
-    );
-  }
-
+          <select
+            className="wick-input"
+            style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
+            value={currentLayer.parentLayerUUID || ""}
+            onChange={e => {
+              const target = layers.find(l => l.uuid === e.target.value) || null;
+              let curr = target;
+              let cyclic = false;
+              while (curr) {
+                if (curr === currentLayer) { cyclic = true; break; }
                 curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
               }
               if (!cyclic) {
@@ -1024,6 +1028,7 @@ class Inspector extends Component {
               this.forceUpdate();
             }}
           >
+
             {options.map(opt => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
