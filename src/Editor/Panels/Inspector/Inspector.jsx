@@ -893,12 +893,12 @@ class Inspector extends Component {
             const clipIndex = frame?.clips ? frame.clips.indexOf(obj) : 0;
             if (frame && typeof frame.cut === "function" && playheadPos && frame.start < playheadPos) {
               frame.cut();
-              if (_p.view) _p.view.render();
+              if (this.props.project.view) this.props.project.view.render();
               const rightFrame = layer?.frames?.find(f => f.start === playheadPos) || layer?.activeFrame;
               const newClip = rightFrame?.clips?.at(clipIndex >= 0 ? clipIndex : 0) || rightFrame?.clips?.at(0);
               if (newClip) {
-                _p.selection.clear();
-                _p.selection.select(newClip);
+                this.props.project.selection.clear();
+                this.props.project.selection.select(newClip);
               }
             }
             this.setSelectionAttribute('animationType', 'single');
@@ -906,7 +906,7 @@ class Inspector extends Component {
           }} />
                 {(() => {
           const proj = this.props.project || (window.editor && window.editor.project);
-          const sel = proj && _p.selection && _p.selection.getSelectedObjects();
+          const sel = proj && this.props.project.selection && this.props.project.selection.getSelectedObjects();
           const obj = Array.isArray(sel) ? sel.at(0) : sel;
           if (!obj || obj.classname !== "Clip") return null;
           const currentLayer = obj.parentLayer;
@@ -923,7 +923,7 @@ class Inspector extends Component {
                         className="action-button inspector-action-button inspector-action-button-green"
                         style={{ backgroundColor: "#54B948", color: "#ffffff", fontWeight: "700" }}
                         onClick={() => {
-                          const _p = this.props.project || (window.editor && window.editor.project); const pos = _p.activeTimeline.playheadPosition;
+                          const pos = this.props.project.activeTimeline.playheadPosition;
                           const toSplit = [];
                           const collect = l => {
                             if (!l || toSplit.includes(l)) return;
@@ -944,7 +944,7 @@ class Inspector extends Component {
                               lay.addFrame(cl);
                             }
                           });
-                          if (_p.guiElement && _p.guiElement.draw) _p.guiElement.draw();
+                          if (this.props.project.guiElement && this.props.project.guiElement.draw) this.props.project.guiElement.draw();
                           if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
                         }}
                       >
@@ -960,10 +960,10 @@ class Inspector extends Component {
                             fontWeight: "700"
                           }}
                           onClick={() => {
-                            const _p = this.props.project || (window.editor && window.editor.project); window.__wdGroupEdit = !window.__wdGroupEdit;
-                            _p.selection.clear();
+                            window.__wdGroupEdit = !window.__wdGroupEdit;
+                            this.props.project.selection.clear();
                             if (!window.__wdGroupEdit) {
-                              _p.selection.select(currentLayer);
+                              this.props.project.selection.select(currentLayer);
                             } else {
                               let root = currentLayer;
                               while (root && root.parentLayerUUID) {
@@ -979,17 +979,17 @@ class Inspector extends Component {
                               };
                               collect(root);
                               if (root && root.activate) root.activate();
-                              const pos = _p.activeTimeline.playheadPosition;
+                              const pos = this.props.project.activeTimeline.playheadPosition;
                               fam.forEach(lay => {
                                 const fr = lay.getFrameAtPlayheadPosition && lay.getFrameAtPlayheadPosition(pos);
                                 if (fr) {
-                                  (fr.clips || []).forEach(c => _p.selection.select(c));
-                                  (fr.paths || []).forEach(pa => _p.selection.select(pa));
-                                  (fr.images || []).forEach(im => _p.selection.select(im));
+                                  (fr.clips || []).forEach(c => this.props.project.selection.select(c));
+                                  (fr.paths || []).forEach(pa => this.props.project.selection.select(pa));
+                                  (fr.images || []).forEach(im => this.props.project.selection.select(im));
                                 }
                               });
                             }
-                            if (_p.view && _p.view.render) _p.view.render();
+                            if (this.props.project.view && this.props.project.view.render) this.props.project.view.render();
                             if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
                             this.forceUpdate();
                           }}
@@ -1059,13 +1059,13 @@ class Inspector extends Component {
             text="Save to Clip Library"
             action={() => {
               const proj = this.props.project || (window.editor && window.editor.project);
-              const sel = proj && _p.selection && _p.selection.getSelectedObjects();
+              const sel = proj && this.props.project.selection && this.props.project.selection.getSelectedObjects();
               const clip = Array.isArray(sel) ? sel.at(0) : sel;
               if (clip && clip.classname === "Clip") {
                 const cloned = clip.clone();
                 cloned.identifier = clip.identifier || "Clip";
                 window.Wick.ClipAsset.fromClip(cloned, proj, (clipAsset) => {
-                  _p.addAsset(clipAsset);
+                  this.props.project.addAsset(clipAsset);
                   if (typeof clipAsset.load === "function") {
                     clipAsset.load(() => {
                       if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
