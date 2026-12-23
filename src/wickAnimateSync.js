@@ -8,7 +8,7 @@
   if (window.__waCleanAddon || (document.title && document.title.includes("Wick Dreams"))) return;
   window.__waCleanAddon = true;
 
-  const st = { toonSquidFrames: localStorage.getItem("wa_toonsquid_frames") === "true",   
+  const st = {    
     hideBorders: localStorage.getItem("wa_hide_borders") === "true",  
     filterClips: false,
     layout: "Desktop",
@@ -76,41 +76,67 @@
   }
 
   function startEngine() {
+    window.__waAudioPool = window.__waAudioPool || {};
+    const primeAudio = () => {
+      try {
+        if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume();
+        const p = getProject();
+        if (p && Array.isArray(p.assets)) {
+          p.assets.forEach(a => {
+            if (a && a.classname === "SoundAsset" && a.src && !window.__waAudioPool[a.uuid]) {
+              const el = new Audio();
+              el.preload = "auto";
+              el.src = a.src;
+              window.__waAudioPool[a.uuid] = el;
+            }
+          });
+        }
+      } catch (e) {}
+    };
     if (!window.__waAudioUnlock) {
       window.__waAudioUnlock = true;
-      const unlock = () => { try { if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume(); } catch (e) {} };
-      window.addEventListener("pointerdown", unlock, true);
-      window.addEventListener("touchstart", unlock, true);
+      window.addEventListener("pointerdown", primeAudio, true);
+      window.addEventListener("touchstart", primeAudio, true);
     }
     window.__waScrubStep = function (p) {
       try {
         p = p || getProject();
-        if (!p || p.playing || !p.activeTimeline) return;
-        if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume();
+        if (!p || p.playing || p.muted || !p.activeTimeline) return;
+        primeAudio();
         const fps = p.framerate || 24;
-        const stepMs = Math.max(45, Math.round(1000 / fps));
-        const playAt = (tl, pos) => {
+        const stepMs = Math.max(50, Math.round(1000 / fps));
+        const scrubTL = (tl, pos) => {
           if (!tl || !tl.layers || !pos) return;
           tl.layers.forEach(layer => {
             if (layer.hidden || layer.muted) return;
             const frame = layer.getFrameAtPlayheadPosition ? layer.getFrameAtPlayheadPosition(pos) : null;
             if (!frame || !frame.sound) return;
             const snd = frame.sound;
-            const seekMS = Math.max(0, ((pos - frame.start) / fps) * 1000 + (frame.soundStart || 0));
-            if (!snd._howl && typeof snd.load === "function") { try { snd.load(); } catch (e) {} }
-            if (typeof snd.play === "function") {
-              if (snd._waT) clearTimeout(snd._waT);
-              if (snd._waID !== undefined && typeof snd.stop === "function") { try { snd.stop(snd._waID); } catch (e) {} }
-              try {
-                const id = snd.play({ seekMS, volume: frame.soundVolume !== undefined ? frame.soundVolume : 1, loop: false });
-                snd._waID = id;
-                snd._waT = setTimeout(() => { try { if (!p.playing && typeof snd.stop === "function") snd.stop(id); } catch (e) {} }, stepMs);
-              } catch (e) {}
+            if (!snd.src) return;
+            let el = window.__waAudioPool[snd.uuid];
+            if (!el) {
+              el = new Audio();
+              el.preload = "auto";
+              el.src = snd.src;
+              window.__waAudioPool[snd.uuid] = el;
             }
+            const seekSec = Math.max(0, ((pos - frame.start) / fps) + ((frame.soundStart || 0) / 1000));
+            if (el.duration && isFinite(el.duration) && seekSec >= el.duration) return;
+            clearTimeout(el._waStopTimer);
+            try {
+              el.pause();
+              el.volume = Math.max(0, Math.min(1, frame.soundVolume !== undefined ? frame.soundVolume : 1));
+              el.currentTime = seekSec;
+              const pr = el.play();
+              if (pr && typeof pr.catch === "function") pr.catch(() => {});
+              el._waStopTimer = setTimeout(() => {
+                try { if (!p.playing) el.pause(); } catch (e) {}
+              }, stepMs);
+            } catch (e) {}
           });
         };
         const pos = p.activeTimeline.playheadPosition;
-        playAt(p.activeTimeline, pos);
+        scrubTL(p.activeTimeline, pos);
         if (p.focus && !p.focus.isRoot && p.root && p.root.timeline) {
           let base = 1, cur = p.focus;
           while (cur && !cur.isRoot) {
@@ -119,7 +145,7 @@
           }
           const rPos = Math.max(1, base + pos - 1);
           if (p.root.timeline.playheadPosition !== rPos) p.root.timeline.playheadPosition = rPos;
-          playAt(p.root.timeline, rPos);
+          scrubTL(p.root.timeline, rPos);
         }
       } catch (e) {}
     };
@@ -129,7 +155,6 @@
         window.__waScrubStep(this);
       };
     }
-    
     window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
   window.addEventListener("keyup", e => {
@@ -320,7 +345,7 @@
           topG.querySelector("#wa-clean-now-btn").onclick = () => cleanRAM(true);
 
           const botG = document.createElement("div"); botG.className = "editor-settings-group wa-settings-bot";
-          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Updated Frames</span><input type=\"checkbox\" class=\"editor-settings-checkbox\" id=\"wa-toonsquid-frames\" " + (st.toonSquidFrames ? "checked" : "") + "></div><div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
+          botG.innerHTML = "<div class=\"editor-settings-row\"><span>Hide Clip Blue Borders</span><input type=\"checkbox\" class=\"wick-checkbox editor-settings-checkbox\" id=\"wa-borders-chk\" " + (st.hideBorders ? "checked" : "") + "/></div>";
           parent.appendChild(botG);
           botG.querySelector("#wa-borders-chk").onchange = (e) => { st.hideBorders = e.target.checked; localStorage.setItem("wa_hide_borders", String(st.hideBorders)); const p = getProject(); if (p && p.view) p.view.render(); };
           botG.querySelector("#wa-ram-chk").onchange = (e) => { st.autoRAM = e.target.checked; localStorage.setItem("wa_auto_ram", String(st.autoRAM)); };
@@ -515,17 +540,6 @@
     const matchNativeStyles=()=>{const refSel=document.querySelector(".inspector select:not(#wa-parent-sel)"),mySel=document.getElementById("wa-parent-sel");if(refSel&&mySel&&!mySel.dataset.styled){const cs=getComputedStyle(refSel);mySel.style.cssText="width:100%;height:"+cs.height+";background:"+cs.backgroundColor+";color:"+cs.color+";border:"+cs.border+";border-radius:"+cs.borderRadius+";font-family:"+cs.fontFamily+";font-size:"+cs.fontSize+";padding:"+cs.padding+";margin-top:4px;";mySel.dataset.styled="1";}const refBtn=Array.from(document.querySelectorAll(".inspector button")).find(b=>!b.id.startsWith("wa-")&&b.offsetParent);document.querySelectorAll(".wa-green-btn").forEach(btn=>{if(refBtn&&!btn.dataset.styled){const bs=getComputedStyle(refBtn);btn.style.fontFamily=bs.fontFamily;btn.style.fontSize=bs.fontSize;btn.style.borderRadius=bs.borderRadius;btn.style.height=bs.height;btn.dataset.styled="1";}});};setInterval(()=>{hideNativeFP();syncDOM();matchNativeStyles();}, 300);
     }
 
-  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} if (!window.__waTSBound) {
-    window.__waTSBound = true;
-    document.addEventListener("change", e => {
-      if (e.target && e.target.id === "wa-toonsquid-frames") {
-        st.toonSquidFrames = Boolean(e.target.checked);
-        localStorage.setItem("wa_toonsquid_frames", String(st.toonSquidFrames));
-        try { const p = getProject(); if (p && p.guiElement) p.guiElement.draw(); } catch (err) {}
-        showToast("Updated Frames: " + (st.toonSquidFrames ? "ON (Experimental)" : "OFF"));
-      }
-    }, true);
-  }
-  startEngine(); startUI(); } }, 250);
+  const boot = setInterval(() => { if (window.Wick && getProject()) { try { const p = getProject(); if (p && p.root && p.root.timeline && p.root.timeline.layers) { p.root.timeline.layers.filter(l => l && l.name === "WickDreamsAddon").forEach(l => { l.locked = false; l.hidden = false; l.remove(); }); } } catch (e) {} clearInterval(boot); try { const desc = Object.getOwnPropertyDescriptor(Wick.Project.prototype, "focus"); if (desc && desc.set && !desc.set._waGuarded) { const origSet = desc.set; const guardedSet = function(v) { if (!v && this.root) v = this.root; return origSet.call(this, v); }; guardedSet._waGuarded = true; Object.defineProperty(Wick.Project.prototype, "focus", { get: desc.get, set: guardedSet, configurable: true }); } } catch (e) {} startEngine(); startUI(); } }, 250);
 })(typeof this !== "undefined" ? this : null);
 
