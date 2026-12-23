@@ -1013,7 +1013,7 @@ class Inspector extends Component {
                             }
                             if (!cyclic) {
                               currentLayer.parentLayerUUID = target ? target.uuid : null;
-                              if ("parentLayer" in currentLayer) currentLayer.parentLayer = target || null;
+                              localStorage.setItem("wa_parent_" + currentLayer.uuid, target ? target.uuid : "none");
                             }
                             if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
                             this.forceUpdate();
