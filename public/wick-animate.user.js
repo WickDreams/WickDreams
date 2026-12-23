@@ -74,7 +74,52 @@
     return out;
   }
 
-  function startEngine() { if (window.Wick && Wick.Project && Wick.Project.prototype.playAudioScrubSounds) { Wick.Project.prototype.playAudioScrubSounds = function() { window.project = this; }; }  setInterval(()=>{const p=getProject();if(st.autoRAM&&p&&!p.playing)cleanRAM(false);},60000);
+  function startEngine() { if (window.Wick && Wick.Project && Wick.Project.prototype.playAudioScrubSounds) { if (!window.__waAudioUnlock) {
+      window.__waAudioUnlock = true;
+      window.addEventListener("pointerdown", () => {
+        try { if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume(); } catch (e) {}
+      }, true);
+    }
+    Wick.Project.prototype.playAudioScrubSounds = function() {
+      window.project = this;
+      try {
+        if (this.playing || !this.activeTimeline) return;
+        if (window.Howler && Howler.ctx && Howler.ctx.state === "suspended") Howler.ctx.resume();
+        const fps = this.framerate || 24;
+        const stepSec = Math.max(0.035, 1 / fps);
+        const scrubTimeline = (tl, pos) => {
+          if (!tl || !tl.layers || !pos) return;
+          tl.layers.forEach(layer => {
+            if (layer.hidden || layer.muted) return;
+            const frame = layer.getFrameAtPlayheadPosition ? layer.getFrameAtPlayheadPosition(pos) : null;
+            if (!frame || !frame.sound) return;
+            const offsetFrames = pos - frame.start;
+            const offsetSec = Math.max(0, (offsetFrames / fps) + ((frame.soundStart || 0) / 1000));
+            const sound = frame.sound;
+            if (typeof sound.play === "function") {
+              if (sound._waScrubTimer) clearTimeout(sound._waScrubTimer);
+              try {
+                if (typeof sound.stop === "function") sound.stop();
+                sound.play({ offset: offsetSec, loop: false });
+                sound._waScrubTimer = setTimeout(() => { try { if (!this.playing && sound.stop) sound.stop(); } catch (e) {} }, stepSec * 1000);
+              } catch (e) {}
+            }
+          });
+        };
+        const curPos = this.activeTimeline.playheadPosition;
+        scrubTimeline(this.activeTimeline, curPos);
+        if (this.focus && !this.focus.isRoot && this.root && this.root.timeline) {
+          let baseStart = 1, cur = this.focus;
+          while (cur && !cur.isRoot) {
+            if (cur.parentFrame && cur.parentFrame.start) baseStart += (cur.parentFrame.start - 1);
+            cur = cur.parentClip || (cur.parentTimeline && cur.parentTimeline.parentObject);
+          }
+          const rootPos = baseStart + curPos - 1;
+          this.root.timeline.playheadPosition = rootPos;
+          scrubTimeline(this.root.timeline, rootPos);
+        }
+      } catch (e) {}
+    }; }  setInterval(()=>{const p=getProject();if(st.autoRAM&&p&&!p.playing)cleanRAM(false);},60000);
 
   window.addEventListener("keydown", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", "true"); }, true);
   window.addEventListener("keyup", e => { if (e.key === "Shift") localStorage.setItem("wickAnimateUniformTransform", st.scaleMode === "uniform" ? "true" : "false"); }, true);
