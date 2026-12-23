@@ -74,6 +74,99 @@ const tick = () => {
     }
 
 
+function syncRigUI() {
+  const proj = getProject();
+  if (!proj) return;
+  const isWeb = true;
+      }
+      const insp = document.querySelector(".inspector .inspector-content");
+      const sel = (proj && proj.selection && proj.selection.getSelectedObjects && proj.selection.getSelectedObjects()) || [];
+      const layers = (proj && proj.activeTimeline && proj.activeTimeline.layers) || [];
+      if (proj && proj._waGroupUUID && !sel.some(x => x && x.uuid === proj._waGroupUUID)) { proj._waGroupUUID = null; }
+      const tEl = document.querySelector(".inspector .inspector-title") || document.querySelector(".inspector > div:first-child");
+      const tStr = tEl ? (tEl.innerText || tEl.textContent || "").replace(/\s+/g, " ").trim() : "";
+      const isMultiClip = /multi/i.test(tStr) || sel.length > 1;
+      const clip = sel.find(x => {
+        if (!x || x.classname !== "Clip") return false;
+        const l = x.parentLayer || (x.parent && x.parent.parent);
+        return l && layers.some(cl => (localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID) === l.uuid);
+      }) || sel.find(x => x && x.classname === "Clip") || null;
+      const validClipView = Boolean(insp && clip && /clip/i.test(tStr) && (insp.querySelectorAll("input").length > 0 || isMultiClip));
+      if (!validClipView) {
+        document.querySelectorAll(".wa-inspector-group").forEach(el => el.remove());
+        return;
+      }
+      const wantKey = clip.uuid + ":" + (isMultiClip ? "m" : "s") + ":" + (proj._waSoloUUID === clip.uuid ? "1" : "0");
+      document.querySelectorAll(".wa-inspector-group").forEach(el => {
+        if (el.dataset.clipUuid !== wantKey) el.remove();
+      });
+      if (!insp.querySelector(".wa-inspector-group")) {
+        const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = wantKey;
+        box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
+        const curLayer = clip.parentLayer || (clip.parent && clip.parent.parent);
+        const hasChildren = Boolean(curLayer && layers.some(l => l !== curLayer && (localStorage.getItem("wa_parent_" + l.uuid) || l.parentLayerUUID) === curLayer.uuid));
+        const curParentUUID = curLayer ? (localStorage.getItem("wa_parent_" + curLayer.uuid) || curLayer.parentLayerUUID || "") : "";
+        const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon" && l.activeFrame && l.activeFrame.clips && l.activeFrame.clips.length > 0).map(l => {
+          const idx = layers.indexOf(l) + 1;
+          const dup = layers.filter(x => (x.name || "Layer") === (l.name || "Layer")).length > 1;
+          const lbl = (dup ? "#" + idx + " " : "") + (l.name || "Layer");
+          return "<option value=\"" + l.uuid + "\" " + (curParentUUID === l.uuid ? "selected" : "") + ">" + lbl + "</option>";
+        }).join("");
+        const groupActive = proj._waGroupUUID === clip.uuid;
+        box.innerHTML = "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-split-frames-btn\">Split Frames</button>"
+          + (!isMultiClip ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn\" id=\"wa-save-clip-btn\">Save Clip to Library</button>" : "")
+          + (hasChildren ? "<button type=\"button\" class=\"action-button action-button-green wa-green-btn" + (groupActive ? " wa-orange-btn" : "") + "\" id=\"wa-group-edit-btn\">" + (groupActive ? "Exit Group Edit" : "Group Edit") + "</button>" : "")
+          + (!isMultiClip ? "<div style=\"text-align:center;font-size:15px;color:#FFFFFF;margin-top:6px;margin-bottom:4px;font-weight:700;\">Layer Connector:</div><select class=\"wick-select wa-dark-select\" id=\"wa-parent-sel\">" + opts + "</select>" : "");
+        insp.insertBefore(box, insp.firstChild);
+        const pSelEl = box.querySelector("#wa-parent-sel"); if (pSelEl) pSelEl.onchange = (e) => {
+          if (!curLayer) return;
+          const v = e.target.value || "";
+          curLayer.parentLayerUUID = v || null;
+          localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none");
+          const pName = (layers.find(x => x.uuid === v) || {}).name || "None";
+          showToast(v ? ("Connected " + (curLayer.name || "Layer") + " to " + pName) : ("Disconnected " + (curLayer.name || "Layer")));
+        };
+        box.querySelector("#wa-split-frames-btn").onclick = () => { const p = getProject(), tl = p && p.activeTimeline, pos = tl && tl.playheadPosition; if (!tl || !pos) return; const sel = p.selection && p.selection.getSelectedObjects && p.selection.getSelectedObjects(); let targetLayer = tl.activeLayer || (Array.isArray(sel) && sel[0] && (sel[0].classname === "Layer" ? sel[0] : (sel[0].parentLayer || sel[0].parent))); if (targetLayer) { let cur = targetLayer.uuid, seen = new Set(); while (cur && !seen.has(cur)) { seen.add(cur); const nxt = localStorage.getItem("wa_parent_" + cur); if (!nxt || nxt === "none") break; cur = nxt; } const rootL = tl.layers.find(x => x.uuid === cur); if (rootL) targetLayer = rootL; } if (!targetLayer || targetLayer.locked || targetLayer.name === "WickDreamsAddon") return; const f = targetLayer.getFrameAtPlayheadPosition ? targetLayer.getFrameAtPlayheadPosition(pos) : targetLayer.activeFrame; if (f && f.length > 1 && f.inPosition(pos)) { f.cut(); const nf = targetLayer.getFrameAtPlayheadPosition ? targetLayer.getFrameAtPlayheadPosition(pos) : null; if (nf && p.selection) { p.selection.clear(); p.selection.select(nf); } const refreshTimelineUI = () => { [document.querySelector(".timeline"), document.getElementById("root"), document.body].forEach(el => { if (!el) return; const fk = Object.keys(el).find(k => k.startsWith("__reactFiber") || k.startsWith("__reactInternalInstance")); let n = fk && el[fk]; while (n) { if (n.stateNode) { if (typeof n.stateNode.projectDidChange === "function") try { n.stateNode.projectDidChange(); } catch (e) {} if (typeof n.stateNode.forceUpdate === "function") try { n.stateNode.forceUpdate(); } catch (e) {} } n = n.return; } }); }; refreshTimelineUI(); if (p.projectDidChange) p.projectDidChange(); showToast("Split " + (targetLayer.name || "Layer") + " at frame " + pos); } else { showToast("Move playhead inside a multi-frame span to split"); } };
+        const grpBtn = box.querySelector("#wa-group-edit-btn");
+        if (grpBtn) grpBtn.onclick = () => {
+          const tl = proj.activeTimeline, posNow = tl && tl.playheadPosition, pLay = clip.parentLayer || (clip.parent && clip.parent.parent);
+          if (proj._waGroupUUID === clip.uuid) {
+            proj._waGroupUUID = null;
+            proj.selection.clear();
+            proj.selection.select(clip);
+            if (pLay && tl) { tl.activeLayer = pLay; if (proj.selection) proj.selection._activeLayer = pLay; }
+            if (proj.projectDidChange) proj.projectDidChange();
+            if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
+            if (proj.view) proj.view.render();
+            grpBtn.textContent = "Group Edit";
+            grpBtn.classList.remove("wa-orange-btn");
+            showToast("Group Edit off — parent layer selected");
+          } else {
+            const ch = [];
+            if (tl && tl.layers && pLay) {
+              tl.layers.forEach(cl => {
+                const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
+                if (m === pLay.uuid && !cl.locked && !cl.hidden && cl.name !== "WickDreamsAddon") {
+                  const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(posNow) : cl.activeFrame;
+                  if (cf && cf.clips && cf.clips.length) cf.clips.forEach(ci => { if (ci && ci.uuid !== clip.uuid) ch.push(ci); });
+                }
+              });
+            }
+            proj._waGroupUUID = clip.uuid;
+            proj.selection.clear();
+            proj.selection.select(clip);
+            ch.forEach(ci => proj.selection.select(ci));
+            if (pLay && tl) { tl.activeLayer = pLay; if (proj.selection) proj.selection._activeLayer = pLay; }
+            if (proj.projectDidChange) proj.projectDidChange();
+            if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
+            if (proj.view) proj.view.render();
+            grpBtn.textContent = "Exit Group Edit";
+            grpBtn.classList.add("wa-orange-btn");
+            showToast("Group Edit active — moving connected rig together");
+          }
+        };
+}
+
   setInterval(() => {
     try {
       if (!document.getElementById("wd-dl-addon")) {
