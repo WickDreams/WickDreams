@@ -919,12 +919,7 @@ class Inspector extends Component {
           return (
             <div style={{display:"flex",flexDirection:"column",gap:"6px",marginBottom:"10px"}}><div className="inspector-item" style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"0px"}}><span style={{color:"#ffffff",fontSize:"14px",fontWeight:"700",margin:0,whiteSpace:"nowrap"}}>Layer Connector:</span><select className="wick-input" style={{flex:1,minWidth:0,padding:"5px 8px",fontSize:"14px",backgroundColor:"#141414",color:"#ffffff",border:"1px solid #353535",borderRadius:"4px"}} value={(currentLayer&&currentLayer.parentLayerUUID)||""} onChange={e=>{if(!currentLayer)return;const t=allLayers.find(l=>l.uuid===e.target.value)||null;let c=t,cyc=false;while(c){if(c===currentLayer){cyc=true;break;}c=allLayers.find(l=>l.uuid===c.parentLayerUUID)||null;}if(!cyc){currentLayer.parentLayerUUID=t?t.uuid:null;if("parentLayer"in currentLayer)currentLayer.parentLayer=t||null;}if(window.editor&&window.editor.projectDidChange)window.editor.projectDidChange();this.forceUpdate();}}>{options.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}</select></div>{(currentLayer && (currentLayer.parentLayerUUID || allLayers.some(l => l.parentLayerUUID === currentLayer.uuid))) && (
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "6px" }}>
-                  <InspectorActionButton
-                    color={window.__wdGroupEditActive ? "orange" : "blue"}
-                    id="inspector-group-edit-button"
-                    tooltip={window.__wdGroupEditActive ? "Exit Group Edit" : "Edit Parent & Connected Child Layers Together"}
-                    text={window.__wdGroupEditActive ? "Exit Group Edit" : "Group Edit"}
-                    action={() => {
+                  <button type="button" id="inspector-group-edit-button" className={"inspector-action-button " + (window.__wdGroupEditActive ? "inspector-action-button-orange" : "inspector-action-button-blue")} style={{ width: "100%", height: "28px", fontSize: "13px", fontWeight: "700", border: "none", borderRadius: "3px", cursor: "pointer", color: "#ffffff" }} onClick={() => {
                       const proj = this.props.project;
                       if (!currentLayer || !proj || !proj.activeTimeline) return;
                       const layers = proj.activeTimeline.layers || [];
@@ -961,14 +956,8 @@ class Inspector extends Component {
                       if (proj.view && proj.view.render) proj.view.render();
                       if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
                       this.forceUpdate();
-                    }}
-                  />
-                  <InspectorActionButton
-                    color="blue"
-                    id="inspector-split-frames-button"
-                    tooltip="Split Frame Across Parent & Connected Child Layers"
-                    text="Split Frames"
-                    action={() => {
+                    }}>{window.__wdGroupEditActive ? "Exit Group Edit" : "Group Edit"}</button>
+                  <button type="button" id="inspector-split-frames-button" className="inspector-action-button inspector-action-button-blue" style={{ width: "100%", height: "28px", fontSize: "13px", fontWeight: "700", border: "none", borderRadius: "3px", cursor: "pointer", color: "#ffffff" }} onClick={() => {
                       const proj = this.props.project;
                       if (!currentLayer || !proj || !proj.activeTimeline) return;
                       const layers = proj.activeTimeline.layers || [];
@@ -995,8 +984,7 @@ class Inspector extends Component {
                       if (proj.guiElement && proj.guiElement.draw) proj.guiElement.draw();
                       if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
                       this.forceUpdate();
-                    }}
-                  />
+                    }}>Split Frames</button>
                 </div>
               )}</div>
           );
