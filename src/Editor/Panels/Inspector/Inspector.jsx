@@ -887,9 +887,9 @@ class Inspector extends Component {
     if (this._wdLastRender && now - this._wdLastRender < 10) return null;
     this._wdLastRender = now;
     const layers = p.activeTimeline.layers || [];
-    const currentLayer = p.activeLayer;
+    const currentLayer = (selObjs.length === 1 && selObjs[0] && selObjs[0].parentLayer) || p.activeLayer;
     const hasChildren = layers.some(l => l && l.parentLayerUUID === currentLayer.uuid);
-    if (!hasChildren && selObjs.length <= 1) {
+    if (selObjs.length <= 1) {
       window.__wdGroupEdit = false;
     }
     const options = [{ label: "None", value: "" }].concat(
