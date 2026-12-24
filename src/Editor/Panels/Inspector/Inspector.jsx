@@ -883,7 +883,9 @@ class Inspector extends Component {
       window.__wdGroupEdit = false;
       return null;
     }
-    if (this._wdRenderedCount++ > 0) return null;
+     if (this._wdRenderedCount > 0) return null;
+ this._wdRenderedCount = 1;
+ Promise.resolve().then(() => { this._wdRenderedCount = 0; });
     const layers = p.activeTimeline.layers || [];
     const currentLayer = (selObjs.length === 1 && selObjs[0] && selObjs[0].parentLayer) || p.activeLayer;
     const hasChildren = layers.some(l => l && l. _wdParentUUID === currentLayer.uuid);
@@ -1748,8 +1750,7 @@ class Inspector extends Component {
         </div>
       );
     }
-  render () {
-    this._wdRenderedCount = 0;
+    render = () => {
     return(
       <div className="docked-pane inspector" aria-label="Inspector Panel">
         {this.renderTitle(selectionType)}
