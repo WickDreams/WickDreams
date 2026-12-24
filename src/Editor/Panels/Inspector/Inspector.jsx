@@ -884,8 +884,8 @@ class Inspector extends Component {
       return null;
     }
      if (this._wdRenderedCount > 0) return null;
- this._wdRenderedCount = 1;
- Promise.resolve().then(() => { this._wdRenderedCount = 0; });
+     this._wdRenderedCount = 1;
+     requestAnimationFrame(() => { this._wdRenderedCount = 0; });
     const layers = p.activeTimeline.layers || [];
     const currentLayer = (selObjs.length === 1 && selObjs[0] && selObjs[0].parentLayer) || p.activeLayer;
     const hasChildren = layers.some(l => l && l. _wdParentUUID === currentLayer.uuid);
