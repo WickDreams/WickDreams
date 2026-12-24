@@ -57,7 +57,7 @@ const tick = () => {
 
           tl.layers.forEach(l => {
             const saved = localStorage.getItem("wa_parent_" + l.uuid);
-            if (saved && saved !== "none") l. = saved;
+            if (saved && saved !== "none") l._wdParentUUID = saved;
             else if (saved === "none") l._wdParentUUID = null;
           });
 
