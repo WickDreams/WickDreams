@@ -57,8 +57,8 @@ const tick = () => {
 
           tl.layers.forEach(l => {
             const saved = localStorage.getItem("wa_parent_" + l.uuid);
-            if (saved && saved !== "none") l.parentLayerUUID = saved;
-            else if (saved === "none") l.parentLayerUUID = null;
+            if (saved && saved !== "none") l. = saved;
+            else if (saved === "none") l._wdParentUUID = null;
           });
 
           if (st.hideBorders && pProj && pProj.layers) {
@@ -105,9 +105,9 @@ if (window.Wick && Wick.Frame && Wick.Frame.prototype.cut) {
         const res = origCut.apply(this, arguments);
         if (!this._waCutting && pLayer && tl && tl.layers && pos) {
           const pD=new Map();tl.layers.forEach(pl=>{const pf=pl.activeFrame,po=pf&&((pf.clips&&pf.clips[0])||(pf.paths&&pf.paths[0])||(pf.images&&pf.images[0]));if(!po){pl._waPrev=null;return;}const cur={x:po.x||0,y:po.y||0,r:po.rotation||0,sx:po.scaleX||1,sy:po.scaleY||1,f:pf.uuid},prv=pl._waPrev;pl._waPrev=cur;if(!prv||prv.f!==cur.f)return;const dx=cur.x-prv.x,dy=cur.y-prv.y,dr=cur.r-prv.r,dsx=prv.sx?cur.sx/prv.sx:1,dsy=prv.sy?cur.sy/prv.sy:1;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dr)+Math.abs(dsx-1)+Math.abs(dsy-1)>0.0001)pD.set(pl.uuid,{prv,cur,dx,dy,dr,dsx,dsy});});tl.layers.forEach(cl => {
-            const pid = cl.parentLayerUUID || localStorage.getItem("wa_parent_" + cl.uuid);
+            const pid = cl._wdParentUUID || localStorage.getItem("wa_parent_" + cl.uuid);
             if (pid === pLayer.uuid) {
-              cl.parentLayerUUID = pid;
+              cl._wdParentUUID = pid;
               const cf = cl.activeFrame;
               if (cf && cf.length > 1 && cf.inPosition(pos)) { cf._waCutting = true; try { cf.cut(); } finally { cf._waCutting = false; } }
             }
@@ -132,7 +132,7 @@ function syncRigUI() {
       const clip = sel.find(x => {
         if (!x || x.classname !== "Clip") return false;
         const l = x.parentLayer || (x.parent && x.parent.parent);
-        return l && layers.some(cl => (localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID) === l.uuid);
+        return l && layers.some(cl => (localStorage.getItem("wa_parent_" + cl.uuid) || cl._wdParentUUID) === l.uuid);
       }) || sel.find(x => x && x.classname === "Clip") || null;
       const validClipView = Boolean(insp && clip && /clip/i.test(tStr) && (insp.querySelectorAll("input").length > 0 || isMultiClip));
       if (!validClipView) {
@@ -147,8 +147,8 @@ function syncRigUI() {
         const box = document.createElement("div"); box.className = "inspector-item wa-inspector-group"; box.dataset.clipUuid = wantKey;
         box.style.cssText = "padding:8px 10px;border-bottom:3px solid #141414;";
         const curLayer = clip.parentLayer || (clip.parent && clip.parent.parent);
-        const hasChildren = Boolean(curLayer && layers.some(l => l !== curLayer && (localStorage.getItem("wa_parent_" + l.uuid) || l.parentLayerUUID) === curLayer.uuid));
-        const curParentUUID = curLayer ? (localStorage.getItem("wa_parent_" + curLayer.uuid) || curLayer.parentLayerUUID || "") : "";
+        const hasChildren = Boolean(curLayer && layers.some(l => l !== curLayer && (localStorage.getItem("wa_parent_" + l.uuid) || l._wdParentUUID) === curLayer.uuid));
+        const curParentUUID = curLayer ? (localStorage.getItem("wa_parent_" + curLayer.uuid) || curLayer._wdParentUUID || "") : "";
         const opts = "<option value=\"\">None</option>" + layers.filter(l => l !== curLayer && l.name !== "WickDreamsAddon" && l.activeFrame && l.activeFrame.clips && l.activeFrame.clips.length > 0).map(l => {
           const idx = layers.indexOf(l) + 1;
           const dup = layers.filter(x => (x.name || "Layer") === (l.name || "Layer")).length > 1;
@@ -164,7 +164,7 @@ function syncRigUI() {
         const pSelEl = box.querySelector("#wa-parent-sel"); if (pSelEl) pSelEl.onchange = (e) => {
           if (!curLayer) return;
           const v = e.target.value || "";
-          curLayer.parentLayerUUID = v || null;
+          curLayer._wdParentUUID = v || null;
           localStorage.setItem("wa_parent_" + curLayer.uuid, v || "none");
           const pName = (layers.find(x => x.uuid === v) || {}).name || "None";
           showToast(v ? ("Connected " + (curLayer.name || "Layer") + " to " + pName) : ("Disconnected " + (curLayer.name || "Layer")));
@@ -188,7 +188,7 @@ function syncRigUI() {
             const ch = [];
             if (tl && tl.layers && pLay) {
               tl.layers.forEach(cl => {
-                const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl.parentLayerUUID;
+                const m = localStorage.getItem("wa_parent_" + cl.uuid) || cl._wdParentUUID;
                 if (m === pLay.uuid && !cl.locked && !cl.hidden && cl.name !== "WickDreamsAddon") {
                   const cf = cl.getFrameAtPlayheadPosition ? cl.getFrameAtPlayheadPosition(posNow) : cl.activeFrame;
                   if (cf && cf.clips && cf.clips.length) cf.clips.forEach(ci => { if (ci && ci.uuid !== clip.uuid) ch.push(ci); });
