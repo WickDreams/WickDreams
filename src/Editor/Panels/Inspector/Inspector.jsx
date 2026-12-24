@@ -1750,18 +1750,23 @@ class Inspector extends Component {
         </div>
       );
     }
-   render() { 
-    return(
-      <div className="docked-pane inspector" aria-label="Inspector Panel">
-        {this.renderTitle(selectionType)}
-        <div className="inspector-body">
-          {this.renderDisplay(selectionType)}
-          {this.renderActions()}
-          {this.props.selectionIsScriptable() && this.renderScripts()}
-          {selectionType === 'clip' && this.renderAnimationSetting()}
-        </div>
-      </div>
-    )
-  }
+        />
+    </div>
+  </div>
+);
 }
+return(
+  <div className="docked-pane inspector" aria-label="Inspector Panel">
+    {this.renderTitle(selectionType)}
+    <div className="inspector-body">
+      {this.renderDisplay(selectionType)}
+      {this.renderActions()}
+      {this.props.selectionIsScriptable() && this.renderScripts()}
+      {selectionType === 'clip' && this.renderAnimationSetting()}
+    </div>
+  </div>
+)
+}
+}
+
 export default Inspector
