@@ -888,7 +888,7 @@ class Inspector extends Component {
     this._wdLastRender = now;
     const layers = p.activeTimeline.layers || [];
     const currentLayer = (selObjs.length === 1 && selObjs[0] && selObjs[0].parentLayer) || p.activeLayer;
-    const hasChildren = layers.some(l => l && l.parentLayerUUID === currentLayer.uuid);
+    const hasChildren = layers.some(l => l && l. _wdParentUUID === currentLayer.uuid);
     if (selObjs.length <= 1) {
       window.__wdGroupEdit = false;
     }
@@ -907,7 +907,7 @@ class Inspector extends Component {
             const collect = l => {
               if (!l || toSplit.includes(l)) return;
               toSplit.push(l);
-              layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+              layers.filter(x => x._wdParentUUID === l.uuid).forEach(collect);
             };
             collect(currentLayer);
             toSplit.forEach(lay => {
@@ -948,8 +948,8 @@ class Inspector extends Component {
               const nextState = !window.__wdGroupEdit;
               window.__wdGroupEdit = nextState;
               let root = currentLayer;
-              while (root && root.parentLayerUUID) {
-                const par = layers.find(x => x.uuid === root.parentLayerUUID);
+              while (root && root. _wdParentUUID) {
+                const par = layers.find(x => x.uuid === root. _wdParentUUID);
                 if (!par || par === root) break;
                 root = par;
               }
@@ -965,7 +965,7 @@ class Inspector extends Component {
                 const collect = l => {
                   if (!l || fam.includes(l)) return;
                   fam.push(l);
-                  layers.filter(x => x.parentLayerUUID === l.uuid).forEach(collect);
+                  layers.filter(x => x. _wdParentUUID === l.uuid).forEach(collect);
                 };
                 collect(root);
                 if (root && root.activate) root.activate();
@@ -992,17 +992,17 @@ class Inspector extends Component {
           <select
             className="wick-input"
             style={{ flex: 1, padding: "4px 6px", fontSize: "13px", backgroundColor: "#141414", color: "#ffffff", border: "1px solid #353535", borderRadius: "4px" }}
-            value={currentLayer.parentLayerUUID || ""}
+            value={currentLayer. _wdParentUUID || ""}
             onChange={e => {
               const target = layers.find(l => l.uuid === e.target.value) || null;
               let curr = target;
               let cyclic = false;
               while (curr) {
                 if (curr === currentLayer) { cyclic = true; break; }
-                curr = layers.find(l => l.uuid === curr.parentLayerUUID) || null;
+                curr = layers.find(l => l.uuid === curr. _wdParentUUID) || null;
               }
               if (!cyclic) {
-                currentLayer.parentLayerUUID = target ? target.uuid : null;
+                currentLayer._wdParentUUID = target ? target.uuid : null;
                 localStorage.setItem("wa_parent_" + currentLayer.uuid, target ? target.uuid : "none");
               }
               if (window.editor && window.editor.projectDidChange) window.editor.projectDidChange();
