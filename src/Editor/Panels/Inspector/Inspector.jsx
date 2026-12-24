@@ -1750,6 +1750,7 @@ class Inspector extends Component {
         </div>
       );
     }
+   render() { 
     return(
       <div className="docked-pane inspector" aria-label="Inspector Panel">
         {this.renderTitle(selectionType)}
@@ -1762,5 +1763,5 @@ class Inspector extends Component {
       </div>
     )
   }
-
+}
 export default Inspector
