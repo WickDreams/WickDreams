@@ -883,9 +883,6 @@ class Inspector extends Component {
       window.__wdGroupEdit = false;
       return null;
     }
-        const now = performance.now();
-    if (this._wdLastRender && now - this._wdLastRender < 10) return null;
-    this._wdLastRender = now;
     const layers = p.activeTimeline.layers || [];
     const currentLayer = (selObjs.length === 1 && selObjs[0] && selObjs[0].parentLayer) || p.activeLayer;
     const hasChildren = layers.some(l => l && l. _wdParentUUID === currentLayer.uuid);
